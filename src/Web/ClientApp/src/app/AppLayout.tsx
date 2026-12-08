@@ -1,41 +1,11 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { CContainer, CFooter } from '@coreui/react';
-import { Layers, Star } from 'lucide-react';
+import { Layers } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
 import { NavMenu } from '../components/NavMenu';
 import { SideMenu } from '../components/SideMenu';
-import { pageFor, readFavorites, toggleFavorite } from './favorites';
 import { readCollapsed, writeCollapsed } from './menuState';
 import { isBareShellPath, isPanelAuthPath, isPanelPath } from './surfaces';
-
-function PageFavorite() {
-  const { pathname } = useLocation();
-  const page = pageFor(pathname, import.meta.env.DEV);
-  const [saved, setSaved] = useState(readFavorites().includes(pathname));
-
-  useEffect(() => {
-    const refresh = () => setSaved(readFavorites().includes(pathname));
-    refresh();
-    window.addEventListener('tasko-favorites', refresh);
-    return () => window.removeEventListener('tasko-favorites', refresh);
-  }, [pathname]);
-
-  if (!page) return null;
-
-  return (
-    <button
-      id="page-favorite"
-      type="button"
-      className={saved ? 'page-favorite saved' : 'page-favorite'}
-      aria-pressed={saved}
-      title={saved ? 'Favorilerden çıkar' : 'Favorilere ekle'}
-      onClick={() => toggleFavorite(pathname)}
-    >
-      <Star size={15} fill={saved ? 'currentColor' : 'none'} aria-hidden="true" />
-      {saved ? 'Favorilerde' : 'Favoriye ekle'}
-    </button>
-  );
-}
 
 export function AppLayout({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
@@ -64,8 +34,6 @@ export function AppLayout({ children }: { children: ReactNode }) {
     );
   }
 
-  const hideTopFavorite = pathname.startsWith('/panel/stok/kartlar');
-
   return (
     <div className="tasko-cui-shell">
       <SideMenu
@@ -81,11 +49,6 @@ export function AppLayout({ children }: { children: ReactNode }) {
         <NavMenu collapsed={sidebarNarrow} onToggleCollapse={toggleSidebar} />
         <main className="body tasko-cui-body">
           <CContainer fluid>
-            {!hideTopFavorite && (
-              <div className="panel-content-top">
-                <PageFavorite />
-              </div>
-            )}
             {children}
           </CContainer>
         </main>

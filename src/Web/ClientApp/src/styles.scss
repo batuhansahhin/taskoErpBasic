@@ -1786,23 +1786,6 @@ table.clickable-table tbody tr.clickable-row {
   color: var(--pico-color);
 }
 
-.page-favorite {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  margin: 0 0 0.75rem;
-  padding: 0.25rem 0.6rem;
-  width: auto;
-  background: transparent;
-  border: 1px solid var(--pico-muted-border-color);
-  color: var(--pico-muted-color);
-}
-
-.page-favorite.saved {
-  color: var(--pico-primary);
-  border-color: var(--pico-primary);
-}
-
 .storefront {
   --store-ink: #171717;
   --store-muted: #6b6b6b;
@@ -3683,12 +3666,6 @@ table.clickable-table tbody tr.clickable-row {
   padding: 1.25rem 1.75rem 2rem;
   max-width: none;
   margin: 0;
-}
-
-.panel-content-top {
-  display: flex;
-  justify-content: flex-end;
-  margin-bottom: 0.35rem;
 }
 
 // ── Sidebar (Corporate White) ────────────────────────────────────────────────

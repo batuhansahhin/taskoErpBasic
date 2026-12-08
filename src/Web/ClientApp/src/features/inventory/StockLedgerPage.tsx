@@ -1,4 +1,5 @@
 import { type FormEvent, useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { errorText } from '../../shared/api/httpClient';
 import {
   type LookupItem,
@@ -45,7 +46,8 @@ function directionLabel(direction: number) {
 
 export function StockLedgerPage() {
   const [warehouses, setWarehouses] = useState<LookupItem[]>([]);
-  const [filters, setFilters] = useState({ from: '', to: '', documentType: '', channel: '', warehouseId: '', search: '' });
+  const [searchParams] = useSearchParams();
+  const [filters, setFilters] = useState({ from: '', to: '', documentType: '', channel: '', warehouseId: searchParams.get('depo') ?? '', search: '' });
   const [page, setPage] = useState<LedgerPage>({ items: [], page: 1, pageSize: 50, totalCount: 0 });
   const [error, setError] = useState('');
 

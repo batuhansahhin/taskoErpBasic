@@ -1,32 +1,30 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import {
-  CAlert,
-  CButton,
-  CCard,
-  CCardBody,
-  CCol,
-  CFormInput,
-  CFormLabel,
-  CRow,
-  CTable,
-  CTableBody,
-  CTableDataCell,
-  CTableHead,
-  CTableHeaderCell,
-  CTableRow,
-} from '@coreui/react';
-import { Trash2, Warehouse as WarehouseIcon } from 'lucide-react';
-import { ErpPageHeader } from '../../shared/components/coreui';
+import { CButton, CFormInput, CFormLabel } from '@coreui/react';
+import { ClipboardList, Pencil, Plus, Trash2, Warehouse as WarehouseIcon } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { panelPath } from '../../app/surfaces';
+import { ErpFormDrawer, ErpListView, type ErpListColumn } from '../../shared/components/coreui';
 import { errorText } from '../../shared/api/httpClient';
 import { createWarehouse, deleteWarehouse, listWarehouses, updateWarehouse, type Warehouse } from './api/inventoryApi';
 
-const blank = { code: '', name: '' };
+type WarehouseDraft = { code: string; name: string };
+
+const blank: WarehouseDraft = { code: '', name: '' };
+
+function matches(row: Warehouse, term: string) {
+  if (!term) return true;
+  const needle = term.toLocaleLowerCase('tr-TR');
+  return [row.code, row.name].some(value => value.toLocaleLowerCase('tr-TR').includes(needle));
+}
 
 export function WarehousesPage() {
+  const navigate = useNavigate();
   const [rows, setRows] = useState<Warehouse[]>([]);
-  const [draft, setDraft] = useState(blank);
-  const [editingId, setEditingId] = useState<number | null>(null);
+  const [search, setSearch] = useState('');
+  const [editor, setEditor] = useState<'new' | Warehouse | null>(null);
+  const [draft, setDraft] = useState<WarehouseDraft>(blank);
   const [error, setError] = useState('');
+  const [formError, setFormError] = useState('');
   const [message, setMessage] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -36,139 +34,140 @@ export function WarehousesPage() {
     load();
   }, []);
 
-  const edit = (row: Warehouse) => {
-    setEditingId(row.id);
-    setDraft({ code: row.code, name: row.name });
-    setError('');
-    setMessage('');
-  };
-
-  const reset = () => {
-    setEditingId(null);
+  const openNew = () => {
     setDraft(blank);
+    setFormError('');
+    setMessage('');
+    setEditor('new');
   };
 
-  const save = async (event: FormEvent) => {
-    event.preventDefault();
-    setSaving(true);
-    setError('');
+  const openEdit = (row: Warehouse) => {
+    setDraft({ code: row.code, name: row.name });
+    setFormError('');
     setMessage('');
+    setEditor(row);
+  };
+
+  const close = () => {
+    setEditor(null);
+    setDraft(blank);
+    setFormError('');
+  };
+
+  const save = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!editor) return;
+    setSaving(true);
+    setFormError('');
     try {
-      if (editingId) {
-        await updateWarehouse(editingId, draft);
-        setMessage('Depo güncellendi.');
-      } else {
+      if (editor === 'new') {
         await createWarehouse(draft);
         setMessage('Depo eklendi.');
+      } else {
+        await updateWarehouse(editor.id, draft);
+        setMessage('Depo güncellendi.');
       }
-      reset();
+      close();
       await load();
     } catch (reason) {
-      setError(errorText(reason));
+      setFormError(errorText(reason));
     } finally {
       setSaving(false);
     }
   };
 
   const remove = async (row: Warehouse) => {
-    if (!window.confirm(`${row.code} deposunu silmek istiyor musunuz?`)) return;
+    if (!window.confirm(`${row.code} — ${row.name} deposunu silmek istiyor musunuz?`)) return;
     setError('');
+    setMessage('');
     try {
       await deleteWarehouse(row.id);
       setMessage('Depo silindi.');
-      if (editingId === row.id) reset();
+      if (editor !== 'new' && editor?.id === row.id) close();
       await load();
     } catch (reason) {
       setError(errorText(reason));
     }
   };
 
+  const columns: ErpListColumn<Warehouse>[] = [
+    { key: 'code', label: 'Kod', locked: true, render: row => <span className="tasko-code-link">{row.code}</span> },
+    { key: 'name', label: 'Ad', locked: true, render: row => <strong>{row.name}</strong> },
+  ];
+
+  const visibleRows = rows.filter(row => matches(row, search.trim()));
+
   return (
-    <div className="d-flex flex-column gap-3">
-      <ErpPageHeader
+    <>
+      <ErpListView
+        storageKey="warehouses"
+        tableId="warehouse-list"
+        searchId="warehouse-search"
         icon={<WarehouseIcon size={20} strokeWidth={2.1} />}
         title="Depolar"
         subtitle="Stok takibi yapılan depo ve şube tanımları"
+        error={error}
+        message={message}
+        searchValue={search}
+        searchPlaceholder="Depo kodu veya adı ara..."
+        onSearchChange={setSearch}
+        headerActions={(
+          <CButton id="warehouse-new" type="button" size="sm" color="primary" onClick={openNew}>
+            <Plus size={14} aria-hidden="true" />
+            <span>Yeni Depo</span>
+          </CButton>
+        )}
+        columns={columns}
+        rows={visibleRows}
+        rowKey={row => row.id}
+        onRowClick={openEdit}
+        emptyText="Depo bulunamadı."
+        rowActions={row => [
+          { key: 'edit', label: 'Değiştir', icon: <Pencil size={14} aria-hidden="true" />, onClick: () => openEdit(row) },
+          { key: 'delete', label: 'Sil', icon: <Trash2 size={14} aria-hidden="true" />, danger: true, onClick: () => remove(row) },
+          { type: 'divider', key: 'div-1' },
+          {
+            key: 'movements',
+            label: 'Stok Hareket Listesi',
+            icon: <ClipboardList size={14} aria-hidden="true" />,
+            onClick: () => navigate(`${panelPath('/stok/defter')}?depo=${row.id}`),
+          },
+        ]}
       />
 
-      {error && <CAlert color="danger" className="mb-0">{error}</CAlert>}
-      {message && <CAlert color="success" className="mb-0">{message}</CAlert>}
-
-      <CCard className="tasko-cui-card">
-        <CCardBody>
-          <form id="warehouse-form" onSubmit={save}>
-            <CRow className="g-3 align-items-end">
-              <CCol md={4}>
-                <CFormLabel htmlFor="warehouse-code">Depo Kodu</CFormLabel>
-                <CFormInput
-                  id="warehouse-code"
-                  maxLength={32}
-                  required
-                  value={draft.code}
-                  onChange={event => setDraft(current => ({ ...current, code: event.target.value }))}
-                />
-              </CCol>
-              <CCol md={5}>
-                <CFormLabel htmlFor="warehouse-name">Depo Adı</CFormLabel>
-                <CFormInput
-                  id="warehouse-name"
-                  maxLength={200}
-                  required
-                  value={draft.name}
-                  onChange={event => setDraft(current => ({ ...current, name: event.target.value }))}
-                />
-              </CCol>
-              <CCol md={3} className="d-flex gap-2">
-                <CButton type="submit" color="primary" disabled={saving}>
-                  {editingId ? 'Güncelle' : 'Ekle'}
-                </CButton>
-                {editingId && (
-                  <CButton type="button" color="light" className="tasko-btn-outline" onClick={reset}>
-                    Vazgeç
-                  </CButton>
-                )}
-              </CCol>
-            </CRow>
-          </form>
-        </CCardBody>
-      </CCard>
-
-      <CCard className="tasko-cui-card">
-        <CTable hover responsive className="tasko-cui-table mb-0" id="warehouse-list">
-          <CTableHead>
-            <CTableRow>
-              <CTableHeaderCell>Kod</CTableHeaderCell>
-              <CTableHeaderCell>Ad</CTableHeaderCell>
-              <CTableHeaderCell className="text-end">İşlemler</CTableHeaderCell>
-            </CTableRow>
-          </CTableHead>
-          <CTableBody>
-            {rows.length === 0 && (
-              <CTableRow>
-                <CTableDataCell colSpan={3} className="text-center text-body-secondary py-4">
-                  Depo yok.
-                </CTableDataCell>
-              </CTableRow>
-            )}
-            {rows.map(row => (
-              <CTableRow key={row.id}>
-                <CTableDataCell><span className="tasko-code-link">{row.code}</span></CTableDataCell>
-                <CTableDataCell><strong>{row.name}</strong></CTableDataCell>
-                <CTableDataCell className="text-end">
-                  <div className="d-inline-flex gap-1">
-                    <CButton type="button" size="sm" color="primary" variant="ghost" className="tasko-row-btn-primary" onClick={() => edit(row)}>
-                      Düzenle
-                    </CButton>
-                    <CButton type="button" size="sm" color="danger" variant="ghost" onClick={() => remove(row)} aria-label="Sil">
-                      <Trash2 size={14} aria-hidden="true" />
-                    </CButton>
-                  </div>
-                </CTableDataCell>
-              </CTableRow>
-            ))}
-          </CTableBody>
-        </CTable>
-      </CCard>
-    </div>
+      <ErpFormDrawer
+        visible={editor !== null}
+        title={editor === 'new' ? 'Yeni Depo' : 'Depoyu Değiştir'}
+        icon={<WarehouseIcon size={16} aria-hidden="true" />}
+        formId="warehouse-form"
+        onClose={close}
+        onSubmit={save}
+        error={formError}
+        saving={saving}
+      >
+        <div>
+          <CFormLabel htmlFor="warehouse-code">Depo Kodu</CFormLabel>
+          <CFormInput
+            id="warehouse-code"
+            size="sm"
+            maxLength={32}
+            required
+            value={draft.code}
+            onChange={event => setDraft(current => ({ ...current, code: event.target.value }))}
+          />
+        </div>
+        <div>
+          <CFormLabel htmlFor="warehouse-name">Depo Adı</CFormLabel>
+          <CFormInput
+            id="warehouse-name"
+            size="sm"
+            maxLength={200}
+            required
+            value={draft.name}
+            onChange={event => setDraft(current => ({ ...current, name: event.target.value }))}
+          />
+        </div>
+      </ErpFormDrawer>
+    </>
   );
 }

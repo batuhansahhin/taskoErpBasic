@@ -1,5 +1,4 @@
 import { type ReactNode, useEffect, useState } from 'react';
-import { useLocation } from 'react-router-dom';
 import {
   CAlert,
   CBadge,
@@ -16,8 +15,7 @@ import {
   CTableHeaderCell,
   CTableRow,
 } from '@coreui/react';
-import { Search, SlidersHorizontal, Star, X } from 'lucide-react';
-import { readFavorites, toggleFavorite } from '../../../app/favorites';
+import { Search, SlidersHorizontal, X } from 'lucide-react';
 import { isStringArray, readPreference, removePreference, writePreference } from '../../storage/preferences';
 import { ErpFilterColumnDrawer } from './ErpFilterColumnDrawer';
 import { ErpPageHeader } from './ErpPageHeader';
@@ -98,26 +96,17 @@ export function ErpListView<T>({
   emptyText = 'Kayıt bulunamadı.',
   pageSize = 15,
 }: ErpListViewProps<T>) {
-  const { pathname } = useLocation();
   const defaultKeys = columns.filter(c => !c.defaultHidden).map(c => c.key);
   const allKeys = columns.map(c => c.key);
 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [page, setPage] = useState(1);
-  const [favSaved, setFavSaved] = useState(() => readFavorites().includes(pathname));
   const [visibleKeys, setVisibleKeys] = useState<string[]>(() => loadSavedColumns(storageKey, defaultKeys, allKeys));
 
   useEffect(() => {
     setVisibleKeys(loadSavedColumns(storageKey, defaultKeys, allKeys));
     setPage(1);
   }, [storageKey]);
-
-  useEffect(() => {
-    const refresh = () => setFavSaved(readFavorites().includes(pathname));
-    refresh();
-    window.addEventListener('tasko-favorites', refresh);
-    return () => window.removeEventListener('tasko-favorites', refresh);
-  }, [pathname]);
 
   const toggleColumn = (key: string) => {
     const col = columns.find(c => c.key === key);
@@ -165,17 +154,6 @@ export function ErpListView<T>({
               )}
             </CButton>
             {headerActions}
-            <CButton
-              type="button"
-              size="sm"
-              color="light"
-              className={favSaved ? 'tasko-fav-icon-btn is-saved' : 'tasko-fav-icon-btn'}
-              title={favSaved ? 'Favorilerden çıkar' : 'Favorilere ekle'}
-              aria-label={favSaved ? 'Favorilerden çıkar' : 'Favorilere ekle'}
-              onClick={() => toggleFavorite(pathname)}
-            >
-              <Star size={15} fill={favSaved ? 'currentColor' : 'none'} aria-hidden="true" />
-            </CButton>
           </>
         )}
       />
