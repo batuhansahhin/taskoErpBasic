@@ -14,9 +14,14 @@ public class CiceksepetiMarketplaceProvider : IMarketplaceProvider
 
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly MarketplaceEndpointOptions _endpoints;
+    private readonly ISecretProtector _secrets;
 
-    public CiceksepetiMarketplaceProvider(IHttpClientFactory httpClientFactory, IOptions<MarketplaceEndpointOptions> endpoints)
+    public CiceksepetiMarketplaceProvider(
+        IHttpClientFactory httpClientFactory,
+        IOptions<MarketplaceEndpointOptions> endpoints,
+        ISecretProtector secrets)
     {
+        _secrets = secrets;
         _httpClientFactory = httpClientFactory;
         _endpoints = endpoints.Value;
     }
@@ -129,10 +134,10 @@ public class CiceksepetiMarketplaceProvider : IMarketplaceProvider
 
     private HttpClient Client() => _httpClientFactory.CreateClient(HttpClientName);
 
-    private static HttpRequestMessage Authorized(MarketplaceCredential credential, string url, HttpContent? content)
+    private HttpRequestMessage Authorized(MarketplaceCredential credential, string url, HttpContent? content)
     {
         var request = MarketplaceHttp.Request(HttpMethod.Post, url, content);
-        request.Headers.TryAddWithoutValidation("x-api-key", credential.ApiKey);
+        request.Headers.TryAddWithoutValidation("x-api-key", _secrets.Unprotect(credential.ApiKey));
         MarketplaceHttp.UserAgent(request, "Tasko-Integration");
         return request;
     }

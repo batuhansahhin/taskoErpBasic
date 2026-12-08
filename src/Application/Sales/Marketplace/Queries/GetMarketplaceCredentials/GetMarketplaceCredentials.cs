@@ -44,8 +44,11 @@ public class GetMarketplaceCredentialsQueryHandler : IRequestHandler<GetMarketpl
 {
     private readonly IApplicationDbContext _context;
 
-    public GetMarketplaceCredentialsQueryHandler(IApplicationDbContext context)
+    private readonly ISecretProtector _secrets;
+
+    public GetMarketplaceCredentialsQueryHandler(IApplicationDbContext context, ISecretProtector secrets)
     {
+        _secrets = secrets;
         _context = context;
     }
 
@@ -74,8 +77,8 @@ public class GetMarketplaceCredentialsQueryHandler : IRequestHandler<GetMarketpl
             Channel = item.Channel,
             StoreName = item.StoreName,
             SupplierOrMerchantId = item.SupplierOrMerchantId,
-            ApiKey = item.ApiKey,
-            ApiSecret = MarketplaceSecrets.Mask(item.ApiSecret),
+            ApiKey = MarketplaceSecrets.Mask(_secrets.Unprotect(item.ApiKey)),
+            ApiSecret = MarketplaceSecrets.Mask(_secrets.Unprotect(item.ApiSecret)),
             IsActive = item.IsActive,
             IsSandbox = item.IsSandbox,
             SyncIntervalMinutes = item.SyncIntervalMinutes,

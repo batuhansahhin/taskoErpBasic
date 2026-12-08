@@ -14,9 +14,14 @@ public class TrendyolMarketplaceProvider : IMarketplaceProvider
 
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly MarketplaceEndpointOptions _endpoints;
+    private readonly ISecretProtector _secrets;
 
-    public TrendyolMarketplaceProvider(IHttpClientFactory httpClientFactory, IOptions<MarketplaceEndpointOptions> endpoints)
+    public TrendyolMarketplaceProvider(
+        IHttpClientFactory httpClientFactory,
+        IOptions<MarketplaceEndpointOptions> endpoints,
+        ISecretProtector secrets)
     {
+        _secrets = secrets;
         _httpClientFactory = httpClientFactory;
         _endpoints = endpoints.Value;
     }
@@ -137,10 +142,10 @@ public class TrendyolMarketplaceProvider : IMarketplaceProvider
 
     private HttpClient Client() => _httpClientFactory.CreateClient(HttpClientName);
 
-    private static HttpRequestMessage Authorized(HttpMethod method, string url, MarketplaceCredential credential)
+    private HttpRequestMessage Authorized(HttpMethod method, string url, MarketplaceCredential credential)
     {
         var request = MarketplaceHttp.Request(method, url);
-        MarketplaceHttp.Basic(request, credential.ApiKey, credential.ApiSecret);
+        MarketplaceHttp.Basic(request, _secrets.Unprotect(credential.ApiKey), _secrets.Unprotect(credential.ApiSecret));
         MarketplaceHttp.UserAgent(request, $"{credential.SupplierOrMerchantId} - SelfIntegration");
         return request;
     }

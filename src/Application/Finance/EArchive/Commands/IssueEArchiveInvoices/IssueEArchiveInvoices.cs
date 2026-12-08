@@ -41,12 +41,15 @@ public class IssueEArchiveInvoicesCommandHandler : IRequestHandler<IssueEArchive
     private readonly IApplicationDbContext _context;
     private readonly IEnumerable<IEArchiveInvoiceProvider> _providers;
     private readonly TimeProvider _timeProvider;
+    private readonly ISecretProtector _secrets;
 
     public IssueEArchiveInvoicesCommandHandler(
         IApplicationDbContext context,
         IEnumerable<IEArchiveInvoiceProvider> providers,
-        TimeProvider timeProvider)
+        TimeProvider timeProvider,
+        ISecretProtector secrets)
     {
+        _secrets = secrets;
         _context = context;
         _providers = providers;
         _timeProvider = timeProvider;
@@ -63,8 +66,8 @@ public class IssueEArchiveInvoicesCommandHandler : IRequestHandler<IssueEArchive
             ? null
             : new EArchiveConnection(
                 credential.BaseUrl,
-                credential.ApiKey,
-                credential.ApiSecret,
+                _secrets.Unprotect(credential.ApiKey),
+                _secrets.Unprotect(credential.ApiSecret),
                 credential.CompanyOrSupplierId);
 
         var documents = await _context.StockDocuments

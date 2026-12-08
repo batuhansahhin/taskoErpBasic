@@ -1,3 +1,4 @@
+using Tasko.Application.Common.Interfaces;
 using Tasko.Domain.Constants;
 using Tasko.Domain.Entities;
 using Tasko.Domain.Enums;
@@ -29,9 +30,16 @@ public class ApplicationDbContextInitialiser
     private readonly ApplicationDbContext _context;
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly RoleManager<IdentityRole> _roleManager;
+    private readonly ISecretProtector _secrets;
 
-    public ApplicationDbContextInitialiser(ILogger<ApplicationDbContextInitialiser> logger, ApplicationDbContext context, UserManager<ApplicationUser> userManager, RoleManager<IdentityRole> roleManager)
+    public ApplicationDbContextInitialiser(
+        ILogger<ApplicationDbContextInitialiser> logger,
+        ApplicationDbContext context,
+        UserManager<ApplicationUser> userManager,
+        RoleManager<IdentityRole> roleManager,
+        ISecretProtector secrets)
     {
+        _secrets = secrets;
         _logger = logger;
         _context = context;
         _userManager = userManager;
@@ -73,8 +81,41 @@ public class ApplicationDbContextInitialiser
         }
     }
 
+    /// <summary>Sprint 1.9: düz metin kalmış entegrasyon sırlarını bir kez şifreler (idempotent).</summary>
+    public async Task ProtectLegacySecretsAsync()
+    {
+        var prefix = ISecretProtector.Prefix;
+        var marketplace = await _context.MarketplaceCredentials
+            .Where(item => (item.ApiKey != "" && !item.ApiKey.StartsWith(prefix))
+                || (item.ApiSecret != "" && !item.ApiSecret.StartsWith(prefix)))
+            .ToListAsync();
+        foreach (var item in marketplace)
+        {
+            item.ApiKey = _secrets.Protect(item.ApiKey);
+            item.ApiSecret = _secrets.Protect(item.ApiSecret);
+        }
+
+        var eArchive = await _context.EArchiveCredentials
+            .Where(item => (item.ApiKey != "" && !item.ApiKey.StartsWith(prefix))
+                || (item.ApiSecret != "" && !item.ApiSecret.StartsWith(prefix)))
+            .ToListAsync();
+        foreach (var item in eArchive)
+        {
+            item.ApiKey = _secrets.Protect(item.ApiKey);
+            item.ApiSecret = _secrets.Protect(item.ApiSecret);
+        }
+
+        if (marketplace.Count + eArchive.Count > 0)
+        {
+            await _context.SaveChangesAsync();
+            _logger.LogInformation("Encrypted {Count} legacy integration credential rows.", marketplace.Count + eArchive.Count);
+        }
+    }
+
     public async Task TrySeedAsync()
     {
+        await ProtectLegacySecretsAsync();
+
         foreach (var roleName in Roles.All)
         {
             if (_roleManager.Roles.All(role => role.Name != roleName))

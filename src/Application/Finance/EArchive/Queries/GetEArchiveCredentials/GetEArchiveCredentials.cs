@@ -1,3 +1,4 @@
+using Tasko.Application.Sales.Marketplace;
 using Tasko.Application.Common;
 using Tasko.Application.Common.Interfaces;
 using Tasko.Application.Common.Security;
@@ -27,8 +28,11 @@ public class GetEArchiveCredentialsQueryHandler : IRequestHandler<GetEArchiveCre
 {
     private readonly IApplicationDbContext _context;
 
-    public GetEArchiveCredentialsQueryHandler(IApplicationDbContext context)
+    private readonly ISecretProtector _secrets;
+
+    public GetEArchiveCredentialsQueryHandler(IApplicationDbContext context, ISecretProtector secrets)
     {
+        _secrets = secrets;
         _context = context;
     }
 
@@ -47,8 +51,8 @@ public class GetEArchiveCredentialsQueryHandler : IRequestHandler<GetEArchiveCre
                 {
                     Provider = provider,
                     BaseUrl = row?.BaseUrl ?? string.Empty,
-                    ApiKey = row?.ApiKey ?? string.Empty,
-                    ApiSecret = row?.ApiSecret ?? string.Empty,
+                    ApiKey = MarketplaceSecrets.Mask(_secrets.Unprotect(row?.ApiKey ?? string.Empty)),
+                    ApiSecret = MarketplaceSecrets.Mask(_secrets.Unprotect(row?.ApiSecret ?? string.Empty)),
                     CompanyOrSupplierId = row?.CompanyOrSupplierId ?? string.Empty,
                     HasApiKey = !string.IsNullOrWhiteSpace(row?.ApiKey)
                 };

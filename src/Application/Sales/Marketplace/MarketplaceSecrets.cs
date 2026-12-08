@@ -17,7 +17,8 @@ public static class MarketplaceSecrets
         return new string('•', secret.Length - 4) + secret[^4..];
     }
 
-    public static bool Unchanged(string? incoming, string stored)
+    /// <summary>Gelen değer boş veya kayıtlı düz değerin maskesi ise değişiklik yoktur.</summary>
+    public static bool Unchanged(string? incoming, string storedPlaintext)
     {
         if (string.IsNullOrWhiteSpace(incoming))
         {
@@ -30,6 +31,6 @@ public static class MarketplaceSecrets
             return true;
         }
 
-        return value == Mask(stored);
+        return value == Mask(storedPlaintext);
     }
 }

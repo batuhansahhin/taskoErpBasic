@@ -1,3 +1,4 @@
+using Tasko.Application.Sales.Marketplace;
 using Tasko.Application.Common;
 using Tasko.Application.Common.Interfaces;
 using Tasko.Application.Common.Security;
@@ -36,8 +37,11 @@ public class SaveEArchiveCredentialCommandHandler : IRequestHandler<SaveEArchive
 {
     private readonly IApplicationDbContext _context;
 
-    public SaveEArchiveCredentialCommandHandler(IApplicationDbContext context)
+    private readonly ISecretProtector _secrets;
+
+    public SaveEArchiveCredentialCommandHandler(IApplicationDbContext context, ISecretProtector secrets)
     {
+        _secrets = secrets;
         _context = context;
     }
 
@@ -54,8 +58,16 @@ public class SaveEArchiveCredentialCommandHandler : IRequestHandler<SaveEArchive
         }
 
         existing.BaseUrl = request.BaseUrl.Trim();
-        existing.ApiKey = request.ApiKey.Trim();
-        existing.ApiSecret = request.ApiSecret.Trim();
+        // Sırlar şifreli saklanır; ekrandan maskeli geri gelen değer mevcut kaydı korur.
+        if (!MarketplaceSecrets.Unchanged(request.ApiKey, _secrets.Unprotect(existing.ApiKey)))
+        {
+            existing.ApiKey = _secrets.Protect(request.ApiKey.Trim());
+        }
+
+        if (!MarketplaceSecrets.Unchanged(request.ApiSecret, _secrets.Unprotect(existing.ApiSecret)))
+        {
+            existing.ApiSecret = _secrets.Protect(request.ApiSecret.Trim());
+        }
         existing.CompanyOrSupplierId = request.CompanyOrSupplierId.Trim();
         await _context.SaveChangesAsync(cancellationToken);
     }

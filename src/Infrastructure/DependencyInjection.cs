@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.DataProtection;
 using Tasko.Application.Common.Interfaces;
 using Tasko.Application.Common.Security;
 using Tasko.Infrastructure.Data;
@@ -110,6 +111,14 @@ public static class DependencyInjection
 
         builder.Services.AddSingleton(TimeProvider.System);
         builder.Services.AddSingleton<IDealerPasswordHasher, DealerPasswordHasher>();
+        var dataProtection = builder.Services.AddDataProtection().SetApplicationName("Tasko");
+        // Derleme sırasındaki OpenAPI üretimi (GetDocument.Insider) veritabanına bağlanmamalı.
+        if (System.Reflection.Assembly.GetEntryAssembly()?.GetName().Name != "GetDocument.Insider")
+        {
+            dataProtection.PersistKeysToDbContext<ApplicationDbContext>();
+        }
+
+        builder.Services.AddSingleton<ISecretProtector, SecretProtector>();
         builder.Services.AddSingleton<IDealerSession, DealerSession>();
         builder.Services.AddSingleton<IStorefrontCustomerSession, StorefrontCustomerSession>();
         builder.Services.AddTransient<IIdentityService, IdentityService>();

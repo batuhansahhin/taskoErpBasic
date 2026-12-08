@@ -64,9 +64,11 @@ public class UpsertMarketplaceCredentialCommandHandler : IRequestHandler<UpsertM
 {
     private readonly IApplicationDbContext _context;
     private readonly TimeProvider _timeProvider;
+    private readonly ISecretProtector _secrets;
 
-    public UpsertMarketplaceCredentialCommandHandler(IApplicationDbContext context, TimeProvider timeProvider)
+    public UpsertMarketplaceCredentialCommandHandler(IApplicationDbContext context, TimeProvider timeProvider, ISecretProtector secrets)
     {
+        _secrets = secrets;
         _context = context;
         _timeProvider = timeProvider;
     }
@@ -104,10 +106,16 @@ public class UpsertMarketplaceCredentialCommandHandler : IRequestHandler<UpsertM
         credential.Channel = request.Channel;
         credential.StoreName = request.StoreName.Trim();
         credential.SupplierOrMerchantId = request.SupplierOrMerchantId.Trim();
-        credential.ApiKey = request.ApiKey.Trim();
-        if (credential.Id == 0 || !MarketplaceSecrets.Unchanged(request.ApiSecret, credential.ApiSecret))
+        // Sırlar şifreli saklanır; ekrandan maskeli geri gelen değer mevcut kaydı korur.
+        var incomingKey = request.ApiKey.Trim();
+        if (isNew || incomingKey.Length == 0 || !MarketplaceSecrets.Unchanged(incomingKey, _secrets.Unprotect(credential.ApiKey)))
         {
-            credential.ApiSecret = request.ApiSecret?.Trim() ?? string.Empty;
+            credential.ApiKey = _secrets.Protect(incomingKey);
+        }
+
+        if (isNew || !MarketplaceSecrets.Unchanged(request.ApiSecret, _secrets.Unprotect(credential.ApiSecret)))
+        {
+            credential.ApiSecret = _secrets.Protect(request.ApiSecret?.Trim() ?? string.Empty);
         }
 
         credential.IsActive = request.IsActive;

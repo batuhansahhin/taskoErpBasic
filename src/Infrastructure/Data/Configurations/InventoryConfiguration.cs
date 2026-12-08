@@ -202,8 +202,8 @@ public class EArchiveCredentialConfiguration : IEntityTypeConfiguration<EArchive
     public void Configure(EntityTypeBuilder<EArchiveCredential> builder)
     {
         builder.Property(c => c.BaseUrl).HasMaxLength(300);
-        builder.Property(c => c.ApiKey).HasMaxLength(200);
-        builder.Property(c => c.ApiSecret).HasMaxLength(200);
+        builder.Property(c => c.ApiKey).HasMaxLength(1000);
+        builder.Property(c => c.ApiSecret).HasMaxLength(1000);
         builder.Property(c => c.CompanyOrSupplierId).HasMaxLength(80);
         builder.HasIndex(c => new { c.CompanyId, c.Provider }).IsUnique();
         builder.HasOne(c => c.Company).WithMany().HasForeignKey(c => c.CompanyId).OnDelete(DeleteBehavior.Restrict);
@@ -476,8 +476,8 @@ public class MarketplaceCredentialConfiguration : IEntityTypeConfiguration<Marke
         builder.ToTable("MarketplaceCredential");
         builder.Property(c => c.StoreName).HasMaxLength(120).IsRequired();
         builder.Property(c => c.SupplierOrMerchantId).HasMaxLength(64).IsRequired();
-        builder.Property(c => c.ApiKey).HasMaxLength(256).IsRequired();
-        builder.Property(c => c.ApiSecret).HasMaxLength(256).IsRequired();
+        builder.Property(c => c.ApiKey).HasMaxLength(1000).IsRequired();
+        builder.Property(c => c.ApiSecret).HasMaxLength(1000).IsRequired();
         builder.Property(c => c.LastErrorMessage).HasMaxLength(500);
         builder.Property(c => c.SyncIntervalMinutes).HasDefaultValue(2);
         builder.HasIndex(c => new { c.CompanyId, c.Channel });

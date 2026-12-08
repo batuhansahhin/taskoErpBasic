@@ -116,7 +116,7 @@ export function EArchivePoolPage() {
         </label>
         <label>
           API secret
-          <input value={credDraft.apiSecret} onChange={event => setCredDraft(current => ({ ...current, apiSecret: event.target.value }))} />
+          <input type="password" autoComplete="new-password" value={credDraft.apiSecret} onChange={event => setCredDraft(current => ({ ...current, apiSecret: event.target.value }))} />
         </label>
         <label>
           Firma / satıcı no

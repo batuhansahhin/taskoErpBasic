@@ -14,9 +14,14 @@ public class HepsiburadaMarketplaceProvider : IMarketplaceProvider
 
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly MarketplaceEndpointOptions _endpoints;
+    private readonly ISecretProtector _secrets;
 
-    public HepsiburadaMarketplaceProvider(IHttpClientFactory httpClientFactory, IOptions<MarketplaceEndpointOptions> endpoints)
+    public HepsiburadaMarketplaceProvider(
+        IHttpClientFactory httpClientFactory,
+        IOptions<MarketplaceEndpointOptions> endpoints,
+        ISecretProtector secrets)
     {
+        _secrets = secrets;
         _httpClientFactory = httpClientFactory;
         _endpoints = endpoints.Value;
     }
@@ -149,10 +154,10 @@ public class HepsiburadaMarketplaceProvider : IMarketplaceProvider
 
     private HttpClient Client() => _httpClientFactory.CreateClient(HttpClientName);
 
-    private static HttpRequestMessage Authorized(HttpMethod method, string url, MarketplaceCredential credential)
+    private HttpRequestMessage Authorized(HttpMethod method, string url, MarketplaceCredential credential)
     {
         var request = MarketplaceHttp.Request(method, url);
-        MarketplaceHttp.Basic(request, credential.SupplierOrMerchantId, string.IsNullOrWhiteSpace(credential.ApiSecret) ? credential.ApiKey : credential.ApiSecret);
+        MarketplaceHttp.Basic(request, credential.SupplierOrMerchantId, _secrets.Unprotect(string.IsNullOrWhiteSpace(credential.ApiSecret) ? credential.ApiKey : credential.ApiSecret));
         MarketplaceHttp.UserAgent(request, $"{credential.SupplierOrMerchantId}_dev");
         return request;
     }

@@ -46,7 +46,7 @@ public class MarketplaceAdapterApiTests
 
         var saved = await client.GetStringAsync("/api/marketplace-credentials");
         saved.ShouldNotContain("ty-secret");
-        saved.ShouldContain("ty-key");
+        saved.ShouldNotContain("ty-key"); // Sprint 1.9: API anahtarı da maskeli döner.
 
         _factory.Stub.Handler = request => Json(request.RequestUri!.AbsolutePath.Contains("/orders", StringComparison.Ordinal)
             ? """
