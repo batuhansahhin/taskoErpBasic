@@ -25,7 +25,7 @@ public class CampaignApiTests
     public async Task TearDown() => await _factory.DisposeAsync();
 
     [Test]
-    public async Task B2CCampaignLowersStorefrontPriceWhilePosOnlyDoesNotAndBestDiscountWins()
+    public async Task B2CCampaignLowersStorefrontPriceAndPosScopeIsRejectedAndBestDiscountWins()
     {
         using var client = await LoginAsync();
         var lookups = await client.GetFromJsonAsync<StockEntryLookupsDto>("/api/StockEntries/lookups");
@@ -51,10 +51,11 @@ public class CampaignApiTests
         })).StatusCode.ShouldBe(HttpStatusCode.OK);
 
         var now = DateTimeOffset.UtcNow;
+        // Sprint 2.7: POS kapsam dışı; eski PosOnly (2) değeri artık kabul edilmez.
         var posOnly = await client.PostAsJsonAsync("/api/Campaigns", new SaveCampaignCommand
         {
             Name = "POS İndirim",
-            ChannelScope = CampaignChannelScope.PosOnly,
+            ChannelScope = (CampaignChannelScope)2,
             DiscountType = CampaignDiscountType.Percentage,
             DiscountValue = 50m,
             TargetMode = CampaignTargetMode.SelectedProducts,
@@ -63,7 +64,7 @@ public class CampaignApiTests
             IsActive = true,
             Targets = [new CampaignTargetInput { StockCardId = card.Id }]
         });
-        posOnly.StatusCode.ShouldBe(HttpStatusCode.Created, await posOnly.Content.ReadAsStringAsync());
+        posOnly.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
 
         using var anon = _factory.CreateClient();
         var before = (await anon.GetFromJsonAsync<List<StorefrontProductDto>>("/api/storefront/products"))!

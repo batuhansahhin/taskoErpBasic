@@ -13,8 +13,6 @@ public record AddStockCardPriceCommand : IRequest<int>
 
     public PriceKind Kind { get; init; }
 
-    public string CurrencyCode { get; init; } = string.Empty;
-
     public decimal Amount { get; init; }
 
     public DateOnly ValidFrom { get; init; }
@@ -45,7 +43,6 @@ public class AddStockCardPriceCommandHandler : IRequestHandler<AddStockCardPrice
             CompanyId = companyId,
             StockCardId = card.Id,
             Kind = request.Kind,
-            CurrencyCode = request.CurrencyCode.Trim().ToUpperInvariant(),
             Amount = request.Amount,
             ValidFrom = request.ValidFrom,
             SupplierId = request.Kind == PriceKind.Purchase && request.SupplierId is > 0 ? request.SupplierId : null,

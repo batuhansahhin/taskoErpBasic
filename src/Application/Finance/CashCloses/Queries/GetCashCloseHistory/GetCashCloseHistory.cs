@@ -41,9 +41,8 @@ public class GetCashCloseHistoryQueryHandler : IRequestHandler<GetCashCloseHisto
             .Select(item => new CashCloseDto
             {
                 BusinessDate = item.BusinessDate,
-                PosCash = item.PosCash,
                 CollectionCash = item.CollectionCash,
-                ExpectedCash = item.PosCash + item.CollectionCash,
+                ExpectedCash = item.CollectionCash,
                 CardTotal = item.CardTotal,
                 CountedCash = item.CountedCash,
                 Difference = item.Difference,

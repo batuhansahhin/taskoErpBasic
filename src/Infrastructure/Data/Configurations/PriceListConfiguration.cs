@@ -10,7 +10,6 @@ public class PriceListConfiguration : IEntityTypeConfiguration<PriceList>
     {
         builder.Property(p => p.Code).HasMaxLength(32).IsRequired();
         builder.Property(p => p.Name).HasMaxLength(200).IsRequired();
-        builder.Property(p => p.CurrencyCode).HasMaxLength(8).IsRequired();
         builder.Property(p => p.Description).HasMaxLength(500);
         builder.HasIndex(p => new { p.CompanyId, p.Code }).IsUnique();
         builder.HasIndex(p => new { p.CompanyId, p.Kind, p.IsActive });

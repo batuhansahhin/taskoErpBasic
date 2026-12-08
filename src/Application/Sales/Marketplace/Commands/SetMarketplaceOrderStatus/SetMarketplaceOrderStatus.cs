@@ -1,3 +1,4 @@
+using Tasko.Application.Inventory;
 using Tasko.Application.Common;
 using Tasko.Application.Common.Interfaces;
 using Tasko.Application.Common.Security;
@@ -34,15 +35,18 @@ public class SetMarketplaceOrderStatusCommandHandler : IRequestHandler<SetMarket
     private readonly IApplicationDbContext _context;
     private readonly IMarketplaceStockQueue _marketplace;
     private readonly TimeProvider _timeProvider;
+    private readonly IStockPostingService _stockPosting;
 
     public SetMarketplaceOrderStatusCommandHandler(
         IApplicationDbContext context,
         IMarketplaceStockQueue marketplace,
-        TimeProvider timeProvider)
+        TimeProvider timeProvider,
+        IStockPostingService stockPosting)
     {
         _context = context;
         _marketplace = marketplace;
         _timeProvider = timeProvider;
+        _stockPosting = stockPosting;
     }
 
     public async Task Handle(SetMarketplaceOrderStatusCommand request, CancellationToken cancellationToken)
@@ -66,7 +70,7 @@ public class SetMarketplaceOrderStatusCommandHandler : IRequestHandler<SetMarket
                 .ToListAsync(cancellationToken);
             try
             {
-                await MarketplaceFulfillment.PostAsync(_context, _marketplace, _timeProvider, companyId, order.StockDocument, mappings, cancellationToken);
+                await MarketplaceFulfillment.PostAsync(_context, _marketplace, _stockPosting, companyId, order.StockDocument, mappings, cancellationToken);
             }
             catch (DocumentPostingException ex)
             {

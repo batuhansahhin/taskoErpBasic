@@ -38,10 +38,12 @@ public class RecordSupplierPaymentCommandValidator : AbstractValidator<RecordSup
 public class RecordSupplierPaymentCommandHandler : IRequestHandler<RecordSupplierPaymentCommand, SupplierBalanceDto>
 {
     private readonly IApplicationDbContext _context;
+    private readonly IPartyLedgerService _ledger;
     private readonly TimeProvider _timeProvider;
 
-    public RecordSupplierPaymentCommandHandler(IApplicationDbContext context, TimeProvider timeProvider)
+    public RecordSupplierPaymentCommandHandler(IApplicationDbContext context, TimeProvider timeProvider, IPartyLedgerService ledger)
     {
+        _ledger = ledger;
         _context = context;
         _timeProvider = timeProvider;
     }
@@ -67,17 +69,13 @@ public class RecordSupplierPaymentCommandHandler : IRequestHandler<RecordSupplie
             throw new ValidationException([new ValidationFailure(nameof(request.Amount), "Ödeme güncel borçtan büyük olamaz.")]);
         }
 
-        _context.SupplierLedgerEntries.Add(new SupplierLedgerEntry
-        {
-            CompanyId = companyId,
-            SupplierId = supplier.Id,
-            EntryType = SupplierLedgerEntryType.Payment,
-            TransactionDate = DateOnly.FromDateTime(_timeProvider.GetUtcNow().UtcDateTime),
-            Amount = -request.Amount,
-            PaymentMethod = request.PaymentMethod,
-            DocumentNo = await NumberSeriesBook.NextAsync(_context, companyId, "SupplierPayment", cancellationToken),
-            Note = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim()
-        });
+        _ledger.RecordSupplier(
+            companyId, supplier.Id, SupplierLedgerEntryType.Payment,
+            DateOnly.FromDateTime(_timeProvider.GetUtcNow().UtcDateTime), request.Amount,
+            new PartyLedgerReference(
+                await NumberSeriesBook.NextAsync(_context, companyId, "SupplierPayment", cancellationToken),
+                PaymentMethod: request.PaymentMethod,
+                Note: request.Note));
 
         await _context.SaveChangesAsync(cancellationToken);
         return new SupplierBalanceDto { Balance = balance - request.Amount };

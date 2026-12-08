@@ -50,7 +50,7 @@ internal static class MarketplaceFulfillment
     public static async Task PostAsync(
         IApplicationDbContext context,
         IMarketplaceStockQueue marketplace,
-        TimeProvider timeProvider,
+        IStockPostingService stockPosting,
         int companyId,
         StockDocument document,
         IEnumerable<MarketplaceProductMapping> mappings,
@@ -65,26 +65,24 @@ internal static class MarketplaceFulfillment
         if (useTransaction)
         {
             await context.ExecuteInTransactionAsync(
-                ct => ApplyPostAsync(context, marketplace, timeProvider, companyId, document, mappings, ct),
+                ct => ApplyPostAsync(context, marketplace, stockPosting, companyId, document, mappings, ct),
                 cancellationToken);
             return;
         }
 
-        await ApplyPostAsync(context, marketplace, timeProvider, companyId, document, mappings, cancellationToken);
+        await ApplyPostAsync(context, marketplace, stockPosting, companyId, document, mappings, cancellationToken);
     }
 
     private static async Task ApplyPostAsync(
         IApplicationDbContext context,
         IMarketplaceStockQueue marketplace,
-        TimeProvider timeProvider,
+        IStockPostingService stockPosting,
         int companyId,
         StockDocument document,
         IEnumerable<MarketplaceProductMapping> mappings,
         CancellationToken cancellationToken)
     {
-        var posting = document.Post(DocumentPostingRules.For(document.DocumentType), timeProvider.GetUtcNow());
-        context.StockLedgerEntries.AddRange(posting.StockEntries);
-        var balances = await StockBalanceBook.ApplyAsync(context, document, posting, cancellationToken);
+        var (_, balances) = await stockPosting.PostAsync(document, cancellationToken);
         foreach (var balance in balances.GroupBy(item => item.StockCardId).Select(group => group.Last()))
         {
             marketplace.QueueStock(companyId, balance.WarehouseId, balance.StockCardId, balance.Quantity);

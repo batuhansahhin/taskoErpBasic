@@ -23,10 +23,12 @@ public record RecordCustomerOpeningBalanceCommand : IRequest<CustomerBalanceDto>
 public class RecordCustomerOpeningBalanceCommandHandler : IRequestHandler<RecordCustomerOpeningBalanceCommand, CustomerBalanceDto>
 {
     private readonly IApplicationDbContext _context;
+    private readonly IPartyLedgerService _ledger;
     private readonly TimeProvider _timeProvider;
 
-    public RecordCustomerOpeningBalanceCommandHandler(IApplicationDbContext context, TimeProvider timeProvider)
+    public RecordCustomerOpeningBalanceCommandHandler(IApplicationDbContext context, TimeProvider timeProvider, IPartyLedgerService ledger)
     {
+        _ledger = ledger;
         _context = context;
         _timeProvider = timeProvider;
     }
@@ -43,16 +45,12 @@ public class RecordCustomerOpeningBalanceCommandHandler : IRequestHandler<Record
         }
 
         var balance = await CustomerBalances.OfAsync(_context, companyId, customer.Id, cancellationToken);
-        _context.CustomerLedgerEntries.Add(new CustomerLedgerEntry
-        {
-            CompanyId = companyId,
-            CustomerId = customer.Id,
-            EntryType = CustomerLedgerEntryType.OpeningBalance,
-            TransactionDate = DateOnly.FromDateTime(_timeProvider.GetUtcNow().UtcDateTime),
-            Amount = request.Amount,
-            DocumentNo = await NumberSeriesBook.NextAsync(_context, companyId, "OpeningBalance", cancellationToken),
-            Note = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim()
-        });
+        _ledger.RecordCustomer(
+            companyId, customer.Id, CustomerLedgerEntryType.OpeningBalance,
+            DateOnly.FromDateTime(_timeProvider.GetUtcNow().UtcDateTime), request.Amount,
+            new PartyLedgerReference(
+                await NumberSeriesBook.NextAsync(_context, companyId, "OpeningBalance", cancellationToken),
+                Note: request.Note));
 
         await _context.SaveChangesAsync(cancellationToken);
 

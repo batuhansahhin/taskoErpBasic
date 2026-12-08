@@ -10,8 +10,6 @@ public class PriceList : BaseAuditableEntity
 
     public PriceKind Kind { get; set; }
 
-    public string CurrencyCode { get; set; } = "TRY";
-
     public DateOnly? ValidFrom { get; set; }
 
     public DateOnly? ValidTo { get; set; }

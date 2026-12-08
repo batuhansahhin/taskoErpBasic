@@ -189,7 +189,6 @@ export function CampaignsPage() {
           Kanal
           <select value={form.channelScope} onChange={event => setForm(current => ({ ...current, channelScope: event.target.value as CampaignInput['channelScope'] }))}>
             <option value="B2COnly">B2C Vitrin</option>
-            <option value="PosOnly">Kasa (POS)</option>
             <option value="All">Her İkisi</option>
           </select>
         </label>

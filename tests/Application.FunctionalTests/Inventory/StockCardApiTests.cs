@@ -82,7 +82,6 @@ public class StockCardApiTests
         var missingDate = await client.PostAsJsonAsync($"/api/StockCards/{card.Id}/prices", new AddStockCardPriceCommand
         {
             Kind = PriceKind.Purchase,
-            CurrencyCode = "TRY",
             Amount = 10m
         });
         missingDate.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
@@ -90,7 +89,6 @@ public class StockCardApiTests
         var purchase = await client.PostAsJsonAsync($"/api/StockCards/{card.Id}/prices", new AddStockCardPriceCommand
         {
             Kind = PriceKind.Purchase,
-            CurrencyCode = "try",
             Amount = 12.5m,
             ValidFrom = new DateOnly(2026, 11, 1)
         });
@@ -99,7 +97,6 @@ public class StockCardApiTests
         var sales = await client.PostAsJsonAsync($"/api/StockCards/{card.Id}/prices", new AddStockCardPriceCommand
         {
             Kind = PriceKind.Sales,
-            CurrencyCode = "USD",
             Amount = 9m,
             ValidFrom = new DateOnly(2026, 11, 14)
         });
@@ -107,14 +104,12 @@ public class StockCardApiTests
 
         var purchaseRows = await client.GetFromJsonAsync<List<StockCardPriceDto>>($"/api/StockCards/{card.Id}/prices?kind=Purchase");
         purchaseRows!.Count.ShouldBe(1);
-        purchaseRows[0].CurrencyCode.ShouldBe("TRY");
         purchaseRows[0].Amount.ShouldBe(12.5m);
         purchaseRows[0].ValidFrom.ShouldBe(new DateOnly(2026, 11, 1));
         purchaseRows[0].Kind.ShouldBe(PriceKind.Purchase);
 
         var salesRows = await client.GetFromJsonAsync<List<StockCardPriceDto>>($"/api/StockCards/{card.Id}/prices?kind=Sales");
         salesRows!.Count.ShouldBe(1);
-        salesRows[0].CurrencyCode.ShouldBe("USD");
         salesRows[0].Amount.ShouldBe(9m);
         salesRows[0].Kind.ShouldBe(PriceKind.Sales);
     }
@@ -156,7 +151,6 @@ public class StockCardApiTests
         var purchase = await client.PostAsJsonAsync($"/api/StockCards/{card.Id}/prices", new AddStockCardPriceCommand
         {
             Kind = PriceKind.Purchase,
-            CurrencyCode = "TRY",
             Amount = 15m,
             ValidFrom = new DateOnly(2026, 11, 14),
             SupplierId = seededSupplier.Id
@@ -166,7 +160,6 @@ public class StockCardApiTests
         var crossed = await client.PostAsJsonAsync($"/api/StockCards/{card.Id}/prices", new AddStockCardPriceCommand
         {
             Kind = PriceKind.Purchase,
-            CurrencyCode = "TRY",
             Amount = 1m,
             ValidFrom = new DateOnly(2026, 11, 14),
             CustomerId = seededCustomer.Id
@@ -183,7 +176,6 @@ public class StockCardApiTests
         var sales = await client.PostAsJsonAsync($"/api/StockCards/{card.Id}/prices", new AddStockCardPriceCommand
         {
             Kind = PriceKind.Sales,
-            CurrencyCode = "EUR",
             Amount = 20m,
             ValidFrom = new DateOnly(2026, 11, 14),
             CustomerId = seededCustomer.Id

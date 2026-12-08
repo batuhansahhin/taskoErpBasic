@@ -12,8 +12,6 @@ public class CashCloseDto
 {
     public DateOnly BusinessDate { get; init; }
 
-    public decimal PosCash { get; init; }
-
     public decimal CollectionCash { get; init; }
 
     public decimal ExpectedCash { get; init; }
@@ -49,7 +47,6 @@ public class GetCashCloseQueryHandler : IRequestHandler<GetCashCloseQuery, CashC
         return new CashCloseDto
         {
             BusinessDate = date,
-            PosCash = figures.PosCash,
             CollectionCash = figures.CollectionCash,
             ExpectedCash = figures.ExpectedCash,
             CardTotal = figures.CardTotal,

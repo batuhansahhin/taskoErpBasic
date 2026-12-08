@@ -4,7 +4,7 @@ using Tasko.Application.Common.Interfaces;
 using Tasko.Application.Sales.Marketplace.Commands.IngestMarketplaceOrder;
 using Tasko.Domain.Entities;
 using Tasko.Domain.Enums;
-using MediatR;
+using IValidatorOf = FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -117,8 +117,10 @@ public class MarketplaceSyncService : IMarketplaceSyncService
             try
             {
                 await using var scope = _scopes.CreateAsyncScope();
-                var sender = scope.ServiceProvider.GetRequiredService<ISender>();
-                var result = await sender.Send(new IngestMarketplaceOrderCommand
+                // Arka plan senkronu kullanıcısızdır: rol kontrollü MediatR yolu yerine ingest servisi doğrudan çağrılır.
+                var ingestion = scope.ServiceProvider.GetRequiredService<IMarketplaceOrderIngestion>();
+                var validator = scope.ServiceProvider.GetRequiredService<IValidatorOf.IValidator<IngestMarketplaceOrderCommand>>();
+                var command = new IngestMarketplaceOrderCommand
                 {
                     OrderNumber = order.OrderNumber,
                     Channel = credential.Channel,
@@ -133,7 +135,14 @@ public class MarketplaceSyncService : IMarketplaceSyncService
                         ExternalBarcode = line.ExternalBarcode,
                         Quantity = line.Quantity
                     }).ToList()
-                }, cancellationToken);
+                };
+                var validation = await validator.ValidateAsync(command, cancellationToken);
+                if (!validation.IsValid)
+                {
+                    throw new Tasko.Application.Common.Exceptions.ValidationException(validation.Errors);
+                }
+
+                var result = await ingestion.IngestAsync(command, cancellationToken);
                 if (result.Id > 0)
                 {
                     ingested++;

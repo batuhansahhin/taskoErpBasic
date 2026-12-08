@@ -261,7 +261,6 @@ type PartyLookupRow = {
   name?: string;
   phone?: string | null;
   balance?: number | null;
-  currency?: string | null;
 };
 
 export const partyLookupColumns: LookupColumn<PartyLookupRow>[] = [
@@ -269,7 +268,6 @@ export const partyLookupColumns: LookupColumn<PartyLookupRow>[] = [
   { key: 'name', title: 'Unvan / Ad Soyad', value: row => row.name || '' },
   { key: 'phone', title: 'Telefon', value: row => row.phone || '' },
   { key: 'balance', title: 'Güncel Bakiye', align: 'end', value: row => (row.balance == null ? null : Number(row.balance)), render: row => (row.balance == null ? '—' : money(row.balance)) },
-  { key: 'currency', title: 'Para Birimi', value: row => row.currency || 'TRY' },
 ];
 
 type CategoryLookupRow = {

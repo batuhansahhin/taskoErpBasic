@@ -48,7 +48,6 @@ public class CloseCashDayCommandHandler : IRequestHandler<CloseCashDayCommand, C
             _context.CashCloses.Add(close);
         }
 
-        close.PosCash = figures.PosCash;
         close.CollectionCash = figures.CollectionCash;
         close.CardTotal = figures.CardTotal;
         close.CountedCash = request.CountedCash;
@@ -57,7 +56,6 @@ public class CloseCashDayCommandHandler : IRequestHandler<CloseCashDayCommand, C
         return new CashCloseDto
         {
             BusinessDate = date,
-            PosCash = figures.PosCash,
             CollectionCash = figures.CollectionCash,
             ExpectedCash = figures.ExpectedCash,
             CardTotal = figures.CardTotal,

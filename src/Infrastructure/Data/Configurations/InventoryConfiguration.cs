@@ -126,7 +126,6 @@ public class StockCardPriceConfiguration : IEntityTypeConfiguration<StockCardPri
 {
     public void Configure(EntityTypeBuilder<StockCardPrice> builder)
     {
-        builder.Property(p => p.CurrencyCode).HasMaxLength(8).IsRequired();
         builder.Property(p => p.Amount).HasPrecision(18, 4);
         builder.HasIndex(p => new { p.StockCardId, p.Kind, p.ValidFrom });
         builder.HasOne(p => p.StockCard).WithMany().HasForeignKey(p => p.StockCardId).OnDelete(DeleteBehavior.Cascade);
@@ -277,7 +276,6 @@ public class CashCloseConfiguration : IEntityTypeConfiguration<CashClose>
     public void Configure(EntityTypeBuilder<CashClose> builder)
     {
         builder.ToTable("CashClose");
-        builder.Property(c => c.PosCash).HasPrecision(18, 4);
         builder.Property(c => c.CollectionCash).HasPrecision(18, 4);
         builder.Property(c => c.CardTotal).HasPrecision(18, 4);
         builder.Property(c => c.CountedCash).HasPrecision(18, 4);
@@ -309,7 +307,7 @@ public class StockLedgerEntryConfiguration : IEntityTypeConfiguration<StockLedge
         builder.Property(e => e.ChannelDeductionSnapshot).HasPrecision(18, 4);
         builder.Property(e => e.NetProfitSnapshot).HasPrecision(18, 4);
         builder.HasIndex(e => e.StockDocumentId);
-        builder.HasIndex(e => new { e.StockCardId, e.WarehouseId });
+        builder.HasIndex(e => new { e.CompanyId, e.StockCardId, e.WarehouseId });
         builder.HasOne<StockDocument>().WithMany().HasForeignKey(e => e.StockDocumentId).OnDelete(DeleteBehavior.Restrict);
     }
 }
@@ -520,7 +518,7 @@ public class B2CCouponConfiguration : IEntityTypeConfiguration<B2CCoupon>
         builder.Property(coupon => coupon.Code).HasMaxLength(40).IsRequired();
         builder.Property(coupon => coupon.DiscountValue).HasPrecision(18, 4);
         builder.Property(coupon => coupon.MinCartTotal).HasPrecision(18, 4);
-        builder.HasIndex(coupon => coupon.Code).IsUnique();
+        builder.HasIndex(coupon => new { coupon.CompanyId, coupon.Code }).IsUnique();
     }
 }
 

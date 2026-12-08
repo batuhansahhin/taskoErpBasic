@@ -44,13 +44,22 @@ Varsayım: ayrı fatura ekranı açılmaz; alış belgesi mal kabul içinde, sat
 
 | | No | Görev | Katman | Kabul kriteri |
 |---|---|---|---|---|
-| [ ] | 2.1 | `StockPostingService` (Application): `PostStockEntry`, `PlaceB2BOrder`, `MarketplaceFulfillment`, sayım ve iade tek servisten işlenir | Backend | `StockBalanceBook.ApplyAsync` yalnızca servisten çağrılır; stok miktarı + cari satır testleri yeşil |
-| [ ] | 2.2 | Cari yazımı tekilleştirme: `CustomerLedgerEntry` / `SupplierLedgerEntry` yalnızca bir cari kayıt servisi üzerinden | Backend | Handler'larda doğrudan `new CustomerLedgerEntry` kalmaz |
-| [ ] | 2.3 | Handler bağımlılığı: başka handler'ı doğrudan enjekte eden yerler (örn. `CheckoutStorefront` → `IngestMarketplaceOrder`) `ISender` veya paylaşılan servise geçer | Backend | `IRequestHandler<...>` constructor enjeksiyonu 0 |
-| [ ] | 2.4 | Döviz kalıntıları: `PriceList`, `StockCardPrice`, `StockPriceCurrencies` para birimi alanları kaldırılır (migration) | Backend | Domain/Application'da para birimi alanı yok; fiyat ekranları TL |
-| [ ] | 2.5 | EF/DB hijyeni: `PendingModelChangesWarning` giderilir; model ile snapshot eşitlenir; eksik index ve FK'ler (CompanyId, belge no tekilliği) eklenir | Backend | `dotnet ef migrations has-pending-model-changes` temiz; uyarı bastırılmadan başlar |
-| [ ] | 2.6 | Çok firmalı izolasyon: tüm sorgular `CompanyScope` ile filtrelenir (global query filter veya zorunlu yardımcı) | Backend | Başka firmanın kaydına erişim testi 404 |
-| [ ] | 2.7 | Kapsam dışı yapı taraması: kullanılmayan entity/tablo (POS kalıntısı, gün sonu kasa kapanışının finans çekirdeğine göre konumu) karara bağlanır ve temizlenir | Backend | Kapsam kararı dokümante; ölü kod yok; 0 uyarı |
+| [x] | 2.1 | `StockPostingService` (Application): `PostStockEntry`, `PlaceB2BOrder`, `MarketplaceFulfillment`, sayım ve iade tek servisten işlenir | Backend | `StockBalanceBook.ApplyAsync` yalnızca servisten çağrılır; stok miktarı + cari satır testleri yeşil |
+| [x] | 2.2 | Cari yazımı tekilleştirme: `CustomerLedgerEntry` / `SupplierLedgerEntry` yalnızca bir cari kayıt servisi üzerinden | Backend | Handler'larda doğrudan `new CustomerLedgerEntry` kalmaz |
+| [x] | 2.3 | Handler bağımlılığı: başka handler'ı doğrudan enjekte eden yerler (örn. `CheckoutStorefront` → `IngestMarketplaceOrder`) `ISender` veya paylaşılan servise geçer | Backend | `IRequestHandler<...>` constructor enjeksiyonu 0 |
+| [x] | 2.4 | Döviz kalıntıları: `PriceList`, `StockCardPrice`, `StockPriceCurrencies` para birimi alanları kaldırılır (migration) | Backend | Domain/Application'da para birimi alanı yok; fiyat ekranları TL |
+| [x] | 2.5 | EF/DB hijyeni: `PendingModelChangesWarning` giderilir; model ile snapshot eşitlenir; eksik index ve FK'ler (CompanyId, belge no tekilliği) eklenir | Backend | `dotnet ef migrations has-pending-model-changes` temiz; uyarı bastırılmadan başlar |
+| [x] | 2.6 | Çok firmalı izolasyon: tüm sorgular `CompanyScope` ile filtrelenir (global query filter veya zorunlu yardımcı) | Backend | Başka firmanın kaydına erişim testi 404 |
+| [x] | 2.7 | Kapsam dışı yapı taraması: kullanılmayan entity/tablo (POS kalıntısı, gün sonu kasa kapanışının finans çekirdeğine göre konumu) karara bağlanır ve temizlenir | Backend | Kapsam kararı dokümante; ölü kod yok; 0 uyarı |
+
+### Sprint 2 kapsam kararları (2.6 / 2.7)
+
+| Konu | Karar |
+|---|---|
+| Firma modeli | Kurulum (veritabanı) başına tek firma. `CompanyScope` tek `Company` kaydı bekler; ikinci firma eklenemez. Çok firmalılık (kullanıcı–firma bağı, global query filter) ayrı ürün kararıdır, bu roadmap'te yoktur |
+| Gün sonu kasa kapanışı | Ekran korunur; `PosCash` kaldırıldı. Beklenen nakit = günün nakit tahsilatı; kart tahsilatı ayrı gösterilir |
+| Kampanya kanalı | `PosOnly` (2) emekli; değer boş bırakıldı. Eski kayıtlar pasif B2C kampanyasına çevrildi. Kapsam: `B2COnly`, `All` |
+| Pazaryeri stopajı | `NetProfitCalculator.Withholding` e-ticaret stopajıdır (pazaryeri kesintisi), kapsam dışı tevkifat değildir; korunur |
 
 ## Sprint 3 — Frontend Clean Code ve Sabit UI Standardı
 

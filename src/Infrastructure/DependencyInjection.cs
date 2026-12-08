@@ -46,7 +46,6 @@ public static class DependencyInjection
                 options.UseSqlServer(connectionString);
             }
 
-            options.ConfigureWarnings(warnings => warnings.Ignore(RelationalEventId.PendingModelChangesWarning));
         });
 
         if (!useSqlite)

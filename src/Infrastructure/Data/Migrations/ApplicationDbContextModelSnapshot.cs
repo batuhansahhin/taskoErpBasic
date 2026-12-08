@@ -265,7 +265,7 @@ namespace Tasko.Infrastructure.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Code")
+                    b.HasIndex("CompanyId", "Code")
                         .IsUnique();
 
                     b.ToTable("B2CCoupon", (string)null);
@@ -707,10 +707,6 @@ namespace Tasko.Infrastructure.Data.Migrations
 
                     b.Property<string>("LastModifiedBy")
                         .HasColumnType("nvarchar(max)");
-
-                    b.Property<decimal>("PosCash")
-                        .HasPrecision(18, 4)
-                        .HasColumnType("decimal(18,4)");
 
                     b.HasKey("Id");
 
@@ -1512,11 +1508,6 @@ namespace Tasko.Infrastructure.Data.Migrations
                     b.Property<string>("CreatedBy")
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<string>("CurrencyCode")
-                        .IsRequired()
-                        .HasMaxLength(8)
-                        .HasColumnType("nvarchar(8)");
-
                     b.Property<string>("Description")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
@@ -1984,11 +1975,6 @@ namespace Tasko.Infrastructure.Data.Migrations
                     b.Property<string>("CreatedBy")
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<string>("CurrencyCode")
-                        .IsRequired()
-                        .HasMaxLength(8)
-                        .HasColumnType("nvarchar(8)");
-
                     b.Property<int?>("CustomerId")
                         .HasColumnType("int");
 
@@ -2320,7 +2306,7 @@ namespace Tasko.Infrastructure.Data.Migrations
 
                     b.HasIndex("StockDocumentId");
 
-                    b.HasIndex("StockCardId", "WarehouseId");
+                    b.HasIndex("CompanyId", "StockCardId", "WarehouseId");
 
                     b.ToTable("StockLedgerEntries");
                 });

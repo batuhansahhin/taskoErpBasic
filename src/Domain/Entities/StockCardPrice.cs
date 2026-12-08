@@ -8,8 +8,6 @@ public class StockCardPrice : BaseAuditableEntity
 
     public PriceKind Kind { get; set; }
 
-    public string CurrencyCode { get; set; } = string.Empty;
-
     public decimal Amount { get; set; }
 
     public DateOnly ValidFrom { get; set; }

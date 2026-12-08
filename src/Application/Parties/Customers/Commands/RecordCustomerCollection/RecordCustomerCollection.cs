@@ -25,10 +25,12 @@ public record RecordCustomerCollectionCommand : IRequest<CustomerBalanceDto>
 public class RecordCustomerCollectionCommandHandler : IRequestHandler<RecordCustomerCollectionCommand, CustomerBalanceDto>
 {
     private readonly IApplicationDbContext _context;
+    private readonly IPartyLedgerService _ledger;
     private readonly TimeProvider _timeProvider;
 
-    public RecordCustomerCollectionCommandHandler(IApplicationDbContext context, TimeProvider timeProvider)
+    public RecordCustomerCollectionCommandHandler(IApplicationDbContext context, TimeProvider timeProvider, IPartyLedgerService ledger)
     {
+        _ledger = ledger;
         _context = context;
         _timeProvider = timeProvider;
     }
@@ -55,17 +57,13 @@ public class RecordCustomerCollectionCommandHandler : IRequestHandler<RecordCust
             throw new ValidationException([new ValidationFailure(nameof(request.Amount), "Tahsilat güncel borçtan büyük olamaz.")]);
         }
 
-        _context.CustomerLedgerEntries.Add(new CustomerLedgerEntry
-        {
-            CompanyId = companyId,
-            CustomerId = customer.Id,
-            EntryType = CustomerLedgerEntryType.Collection,
-            TransactionDate = DateOnly.FromDateTime(_timeProvider.GetUtcNow().UtcDateTime),
-            Amount = -request.Amount,
-            PaymentMethod = request.PaymentMethod,
-            DocumentNo = await NumberSeriesBook.NextAsync(_context, companyId, "Collection", cancellationToken),
-            Note = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim()
-        });
+        _ledger.RecordCustomer(
+            companyId, customer.Id, CustomerLedgerEntryType.Collection,
+            DateOnly.FromDateTime(_timeProvider.GetUtcNow().UtcDateTime), request.Amount,
+            new PartyLedgerReference(
+                await NumberSeriesBook.NextAsync(_context, companyId, "Collection", cancellationToken),
+                PaymentMethod: request.PaymentMethod,
+                Note: request.Note));
 
         await _context.SaveChangesAsync(cancellationToken);
 

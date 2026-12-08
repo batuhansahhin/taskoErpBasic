@@ -1029,7 +1029,7 @@ export function StockCardsPage() {
                               <EntityLookupModal
                                 title="Tedarikçi Seçiniz"
                                 dialogId="stock-card-supplier-picker"
-                                rows={suppliers.map(row => ({ ...row, phone: null, balance: null, currency: 'TRY' }))}
+                                rows={suppliers.map(row => ({ ...row, phone: null, balance: null }))}
                                 columns={partyLookupColumns}
                                 rowKey={row => row.id}
                                 searchText={row => [row.code, row.name].filter(Boolean).join(' ')}
