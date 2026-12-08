@@ -49,6 +49,7 @@ public class SaveCampaignCommandValidator : AbstractValidator<SaveCampaignComman
     public SaveCampaignCommandValidator()
     {
         RuleFor(command => command.Name).NotEmpty().MaximumLength(200);
+        RuleFor(command => command.ChannelScope).IsInEnum().WithMessage("Kampanya kanalı B2C veya Tümü olmalı.");
         RuleFor(command => command.DiscountValue).GreaterThanOrEqualTo(0);
         RuleFor(command => command.EndsAt).GreaterThan(command => command.StartsAt)
             .WithMessage("Bitiş tarihi başlangıçtan sonra olmalı.");

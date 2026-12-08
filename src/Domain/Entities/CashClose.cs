@@ -6,8 +6,6 @@ public class CashClose : BaseAuditableEntity
 
     public DateOnly BusinessDate { get; set; }
 
-    public decimal PosCash { get; set; }
-
     public decimal CollectionCash { get; set; }
 
     public decimal CardTotal { get; set; }

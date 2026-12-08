@@ -276,7 +276,6 @@ public class CashCloseConfiguration : IEntityTypeConfiguration<CashClose>
     public void Configure(EntityTypeBuilder<CashClose> builder)
     {
         builder.ToTable("CashClose");
-        builder.Property(c => c.PosCash).HasPrecision(18, 4);
         builder.Property(c => c.CollectionCash).HasPrecision(18, 4);
         builder.Property(c => c.CardTotal).HasPrecision(18, 4);
         builder.Property(c => c.CountedCash).HasPrecision(18, 4);

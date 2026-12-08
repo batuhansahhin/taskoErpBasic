@@ -52,6 +52,15 @@ Varsayım: ayrı fatura ekranı açılmaz; alış belgesi mal kabul içinde, sat
 | [ ] | 2.6 | Çok firmalı izolasyon: tüm sorgular `CompanyScope` ile filtrelenir (global query filter veya zorunlu yardımcı) | Backend | Başka firmanın kaydına erişim testi 404 |
 | [ ] | 2.7 | Kapsam dışı yapı taraması: kullanılmayan entity/tablo (POS kalıntısı, gün sonu kasa kapanışının finans çekirdeğine göre konumu) karara bağlanır ve temizlenir | Backend | Kapsam kararı dokümante; ölü kod yok; 0 uyarı |
 
+### Sprint 2 kapsam kararları (2.6 / 2.7)
+
+| Konu | Karar |
+|---|---|
+| Firma modeli | Kurulum (veritabanı) başına tek firma. `CompanyScope` tek `Company` kaydı bekler; ikinci firma eklenemez. Çok firmalılık (kullanıcı–firma bağı, global query filter) ayrı ürün kararıdır, bu roadmap'te yoktur |
+| Gün sonu kasa kapanışı | Ekran korunur; `PosCash` kaldırıldı. Beklenen nakit = günün nakit tahsilatı; kart tahsilatı ayrı gösterilir |
+| Kampanya kanalı | `PosOnly` (2) emekli; değer boş bırakıldı. Eski kayıtlar pasif B2C kampanyasına çevrildi. Kapsam: `B2COnly`, `All` |
+| Pazaryeri stopajı | `NetProfitCalculator.Withholding` e-ticaret stopajıdır (pazaryeri kesintisi), kapsam dışı tevkifat değildir; korunur |
+
 ## Sprint 3 — Frontend Clean Code ve Sabit UI Standardı
 
 **Hedef:** Panel tamamen strict TS ve tek sayfa şablonunda; tema tutarlı.

@@ -75,7 +75,7 @@ public class ShopOperationsApiTests
         (await client.PostAsJsonAsync($"/api/Customers/{customerId}/collections", new { amount = 25m, paymentMethod = "Card" })).StatusCode.ShouldBe(HttpStatusCode.OK);
 
         var open = await client.GetFromJsonAsync<CashCloseDto>("/api/cash-closes");
-        open!.PosCash.ShouldBe(0m);
+        open.ShouldNotBeNull();
         open.CollectionCash.ShouldBe(40m);
         open.ExpectedCash.ShouldBe(40m);
         open.CardTotal.ShouldBe(25m);

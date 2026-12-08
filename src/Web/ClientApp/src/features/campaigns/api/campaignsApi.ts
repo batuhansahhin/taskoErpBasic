@@ -12,7 +12,7 @@ export type CampaignTarget = {
 export type Campaign = {
   id: number;
   name: string;
-  channelScope: 'B2COnly' | 'PosOnly' | 'All';
+  channelScope: 'B2COnly' | 'All';
   discountType: 'Percentage' | 'FixedAmount' | 'BuyXPayY' | 'CartThreshold';
   discountValue: number;
   buyQuantity?: number | null;
