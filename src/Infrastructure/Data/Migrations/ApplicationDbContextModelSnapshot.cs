@@ -265,7 +265,7 @@ namespace Tasko.Infrastructure.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Code")
+                    b.HasIndex("CompanyId", "Code")
                         .IsUnique();
 
                     b.ToTable("B2CCoupon", (string)null);
@@ -2310,7 +2310,7 @@ namespace Tasko.Infrastructure.Data.Migrations
 
                     b.HasIndex("StockDocumentId");
 
-                    b.HasIndex("StockCardId", "WarehouseId");
+                    b.HasIndex("CompanyId", "StockCardId", "WarehouseId");
 
                     b.ToTable("StockLedgerEntries");
                 });

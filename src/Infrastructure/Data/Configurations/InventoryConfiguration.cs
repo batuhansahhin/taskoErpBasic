@@ -308,7 +308,7 @@ public class StockLedgerEntryConfiguration : IEntityTypeConfiguration<StockLedge
         builder.Property(e => e.ChannelDeductionSnapshot).HasPrecision(18, 4);
         builder.Property(e => e.NetProfitSnapshot).HasPrecision(18, 4);
         builder.HasIndex(e => e.StockDocumentId);
-        builder.HasIndex(e => new { e.StockCardId, e.WarehouseId });
+        builder.HasIndex(e => new { e.CompanyId, e.StockCardId, e.WarehouseId });
         builder.HasOne<StockDocument>().WithMany().HasForeignKey(e => e.StockDocumentId).OnDelete(DeleteBehavior.Restrict);
     }
 }
@@ -519,7 +519,7 @@ public class B2CCouponConfiguration : IEntityTypeConfiguration<B2CCoupon>
         builder.Property(coupon => coupon.Code).HasMaxLength(40).IsRequired();
         builder.Property(coupon => coupon.DiscountValue).HasPrecision(18, 4);
         builder.Property(coupon => coupon.MinCartTotal).HasPrecision(18, 4);
-        builder.HasIndex(coupon => coupon.Code).IsUnique();
+        builder.HasIndex(coupon => new { coupon.CompanyId, coupon.Code }).IsUnique();
     }
 }
 
