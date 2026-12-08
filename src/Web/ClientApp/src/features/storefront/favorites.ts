@@ -1,4 +1,4 @@
-import { readMigratedLocalStorage } from '../../shared/utils/localStorageMigrate';
+import { isStringArray, readPreference, writePreference } from '../../shared/storage/preferences';
 import {
   addStorefrontFavorite,
   listStorefrontFavorites,
@@ -8,19 +8,14 @@ import {
 } from './api/storefrontAccountApi';
 import type { StorefrontProduct } from './api/storefrontApi';
 
-const storageKey = 'tasko-b2c-favorites';
+const preferenceName = 'storefront.favorites';
 
 export function readFavorites(): string[] {
-  try {
-    const parsed = JSON.parse(readMigratedLocalStorage(storageKey) || '[]');
-    return Array.isArray(parsed) ? parsed.filter(item => typeof item === 'string') : [];
-  } catch {
-    return [];
-  }
+  return readPreference(preferenceName, [], isStringArray);
 }
 
 export function writeFavorites(slugs: string[]) {
-  localStorage.setItem(storageKey, JSON.stringify(slugs));
+  writePreference(preferenceName, slugs);
   window.dispatchEvent(new CustomEvent('tasko-b2c-favorites'));
 }
 

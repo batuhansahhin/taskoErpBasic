@@ -1,4 +1,5 @@
 import { type FormEvent, useEffect, useState } from 'react';
+import { isString, oneOf, usePreference } from '../../shared/storage/preferences';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   CAlert,
@@ -318,14 +319,16 @@ function SectionHead({
   );
 }
 
+const isCardStatusFilter = oneOf<'all' | 'active' | 'passive'>('all', 'active', 'passive');
+
 export function StockCardsPage() {
   const navigate = useNavigate();
   const [categories, setCategories] = useState<StockCardFormCategory[]>([]);
   const [rows, setRows] = useState<StockCardListItem[]>([]);
   const [suppliers, setSuppliers] = useState<SupplierLookupItem[]>([]);
   const [filter, setFilter] = useState('');
-  const [categoryFilter, setCategoryFilter] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'passive'>('all');
+  const [categoryFilter, setCategoryFilter] = usePreference('filters.stockCards.category', '', isString);
+  const [statusFilter, setStatusFilter] = usePreference<'all' | 'active' | 'passive'>('filters.stockCards.status', 'all', isCardStatusFilter);
   const [editor, setEditor] = useState<'new' | number | null>(null);
   const [mode, setMode] = useState<EditorMode>('view');
   const [detail, setDetail] = useState<StockCardDetailDto | null>(null);

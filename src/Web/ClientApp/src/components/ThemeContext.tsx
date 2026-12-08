@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { oneOf, readPreference, writePreference } from '../shared/storage/preferences';
 
 export type ThemeMode = 'auto' | 'light' | 'dark';
 
@@ -7,15 +8,11 @@ type ThemeContextValue = {
   setTheme: (theme: ThemeMode) => void;
 };
 
-const STORAGE_KEY = 'picoColorScheme';
-
-function isThemeMode(value: string | null): value is ThemeMode {
-  return value === 'auto' || value === 'light' || value === 'dark';
-}
+const preferenceName = 'theme';
+const isThemeMode = oneOf<ThemeMode>('auto', 'light', 'dark');
 
 function readStoredTheme(): ThemeMode {
-  const stored = localStorage.getItem(STORAGE_KEY);
-  return isThemeMode(stored) ? stored : 'light';
+  return readPreference(preferenceName, 'light', isThemeMode);
 }
 
 const ThemeContext = createContext<ThemeContextValue>({ theme: 'light', setTheme: () => undefined });
@@ -38,7 +35,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       document.documentElement.setAttribute('data-theme', theme);
     }
     document.documentElement.setAttribute('data-coreui-theme', resolved);
-    localStorage.setItem(STORAGE_KEY, theme);
+    writePreference(preferenceName, theme);
   }, [theme]);
 
   return (

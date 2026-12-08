@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { readMigratedLocalStorage } from '../../../shared/utils/localStorageMigrate';
+import { readRawPreference, writePreference } from '../../../shared/storage/preferences';
 
 export type CartLine = {
   slug: string;
@@ -26,29 +26,26 @@ type CartContextValue = {
   clear: () => void;
 };
 
-const storageKey = 'tasko-b2c-cart';
-const giftKey = 'tasko-b2c-gift';
+const cartPreference = 'storefront.cart';
+const giftPreference = 'storefront.gift';
 const CartContext = createContext<CartContextValue | null>(null);
 
 function readCart(): CartLine[] {
-  try {
-    const parsed = JSON.parse(readMigratedLocalStorage(storageKey) || '[]') as CartLine[];
-    return Array.isArray(parsed) ? parsed.filter(line => line.slug && line.quantity > 0) : [];
-  } catch {
-    return [];
-  }
+  const parsed = readRawPreference(cartPreference);
+  if (!Array.isArray(parsed)) return [];
+  return parsed.filter((line): line is CartLine =>
+    typeof line === 'object' && line !== null
+    && typeof (line as CartLine).slug === 'string' && (line as CartLine).slug !== ''
+    && typeof (line as CartLine).quantity === 'number' && (line as CartLine).quantity > 0);
 }
 
 function readGift() {
-  try {
-    const parsed = JSON.parse(readMigratedLocalStorage(giftKey) || '{}') as { wantGiftPackage?: boolean; giftNote?: string };
-    return {
-      wantGiftPackage: Boolean(parsed.wantGiftPackage),
-      giftNote: typeof parsed.giftNote === 'string' ? parsed.giftNote : '',
-    };
-  } catch {
-    return { wantGiftPackage: false, giftNote: '' };
-  }
+  const value = readRawPreference(giftPreference);
+  const parsed = (typeof value === 'object' && value !== null ? value : {}) as { wantGiftPackage?: unknown; giftNote?: unknown };
+  return {
+    wantGiftPackage: Boolean(parsed.wantGiftPackage),
+    giftNote: typeof parsed.giftNote === 'string' ? parsed.giftNote : '',
+  };
 }
 
 export function StorefrontCartProvider({ children }: { children: ReactNode }) {
@@ -58,11 +55,11 @@ export function StorefrontCartProvider({ children }: { children: ReactNode }) {
   const [giftNote, setGiftNote] = useState(() => readGift().giftNote);
 
   useEffect(() => {
-    localStorage.setItem(storageKey, JSON.stringify(lines));
+    writePreference(cartPreference, lines);
   }, [lines]);
 
   useEffect(() => {
-    localStorage.setItem(giftKey, JSON.stringify({ wantGiftPackage, giftNote }));
+    writePreference(giftPreference, { wantGiftPackage, giftNote });
   }, [wantGiftPackage, giftNote]);
 
   const value = useMemo<CartContextValue>(() => ({

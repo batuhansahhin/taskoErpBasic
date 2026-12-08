@@ -1,7 +1,7 @@
 import { http } from '../../../shared/api/httpClient';
-import { readMigratedLocalStorage } from '../../../shared/utils/localStorageMigrate';
+import { readRawPreference, removePreference, writePreference } from '../../../shared/storage/preferences';
 
-const storageKey = 'tasko-b2c-customer';
+const preferenceName = 'storefront.session';
 
 export type StorefrontSession = {
   accessToken: string;
@@ -70,22 +70,22 @@ export type StorefrontAccountOrder = {
   lines: StorefrontAccountOrderLine[];
 };
 
+function isStorefrontSession(value: unknown): value is StorefrontSession {
+  return typeof value === 'object' && value !== null && typeof (value as { accessToken?: unknown }).accessToken === 'string';
+}
+
 export function readStorefrontSession(): StorefrontSession | null {
-  try {
-    const raw = readMigratedLocalStorage(storageKey);
-    return raw ? JSON.parse(raw) as StorefrontSession : null;
-  } catch {
-    return null;
-  }
+  const value = readRawPreference(preferenceName);
+  return isStorefrontSession(value) ? value : null;
 }
 
 export function saveStorefrontSession(session: StorefrontSession) {
-  localStorage.setItem(storageKey, JSON.stringify(session));
+  writePreference(preferenceName, session);
   window.dispatchEvent(new Event('tasko-b2c-customer'));
 }
 
 export function clearStorefrontSession() {
-  localStorage.removeItem(storageKey);
+  removePreference(preferenceName);
   window.dispatchEvent(new Event('tasko-b2c-customer'));
 }
 

@@ -18,6 +18,7 @@ import {
 } from '@coreui/react';
 import { Search, SlidersHorizontal, Star, X } from 'lucide-react';
 import { readFavorites, toggleFavorite } from '../../../app/favorites';
+import { isStringArray, readPreference, removePreference, writePreference } from '../../storage/preferences';
 import { ErpFilterColumnDrawer } from './ErpFilterColumnDrawer';
 import { ErpPageHeader } from './ErpPageHeader';
 import { ErpPaginationBar } from './ErpPaginationBar';
@@ -63,17 +64,14 @@ type ErpListViewProps<T> = {
   pageSize?: number;
 };
 
+function columnPreference(storageKey: string) {
+  return `cols.${storageKey.replace(/^tasko\.cols\./, '')}`;
+}
+
 function loadSavedColumns(storageKey: string, defaults: string[], allKeys: string[]): string[] {
-  try {
-    const raw = localStorage.getItem(storageKey);
-    if (!raw) return defaults;
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return defaults;
-    const valid = parsed.filter((key): key is string => typeof key === 'string' && allKeys.includes(key));
-    return valid.length > 0 ? valid : defaults;
-  } catch {
-    return defaults;
-  }
+  const saved = readPreference(columnPreference(storageKey), defaults, isStringArray);
+  const valid = saved.filter(key => allKeys.includes(key));
+  return valid.length > 0 ? valid : defaults;
 }
 
 export function ErpListView<T>({
@@ -128,22 +126,14 @@ export function ErpListView<T>({
       const next = current.includes(key)
         ? (current.length > 1 ? current.filter(k => k !== key) : current)
         : [...current, key];
-      try {
-        localStorage.setItem(storageKey, JSON.stringify(next));
-      } catch {
-        // ignore storage quota errors
-      }
+      writePreference(columnPreference(storageKey), next);
       return next;
     });
   };
 
   const resetColumns = () => {
     setVisibleKeys(defaultKeys);
-    try {
-      localStorage.removeItem(storageKey);
-    } catch {
-      // ignore
-    }
+    removePreference(columnPreference(storageKey));
   };
 
   const activeColumns = columns.filter(c => visibleKeys.includes(c.key));

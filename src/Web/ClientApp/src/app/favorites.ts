@@ -1,7 +1,7 @@
-import { readMigratedLocalStorage } from '../shared/utils/localStorageMigrate';
+import { isStringArray, readPreference, writePreference } from '../shared/storage/preferences';
 import { menuFooter, navigation, type NavItem } from './navigation';
 
-const storageKey = 'tasko-favorites';
+const preferenceName = 'favorites';
 
 export type FavoritePage = { to: string; title: string; icon?: string };
 
@@ -23,16 +23,11 @@ export function pageFor(pathname: string, isDev: boolean) {
 }
 
 export function readFavorites(): string[] {
-  try {
-    const parsed = JSON.parse(readMigratedLocalStorage(storageKey) || '[]');
-    return Array.isArray(parsed) ? parsed.filter(item => typeof item === 'string') : [];
-  } catch {
-    return [];
-  }
+  return readPreference(preferenceName, [], isStringArray);
 }
 
 export function writeFavorites(paths: string[]) {
-  localStorage.setItem(storageKey, JSON.stringify(paths));
+  writePreference(preferenceName, paths);
   window.dispatchEvent(new CustomEvent('tasko-favorites'));
 }
 
