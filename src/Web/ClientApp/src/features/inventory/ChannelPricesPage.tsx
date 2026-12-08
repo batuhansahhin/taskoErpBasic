@@ -20,6 +20,8 @@ import {
 } from '@coreui/react';
 import { BadgePercent, Info, Package } from 'lucide-react';
 import {
+  type NetProfitField,
+  type NetProfitResult,
   blankChannels,
   calculateNetProfit,
   marketplaceDefaults,
@@ -39,14 +41,14 @@ const channelLabels: Record<string, string> = {
   Ciceksepeti: 'Çiçeksepeti',
 };
 
-const primaryFields: [string, string, string][] = [
+const primaryFields: [NetProfitField, string, string][] = [
   ['salePrice', 'Satış Fiyatı', 'satış fiyatı'],
   ['commissionRate', 'Komisyon %', 'komisyon'],
   ['outgoingShippingCost', 'Kargo', 'gidiş kargo'],
   ['packagingCost', 'Paketleme', 'paketleme'],
 ];
 
-const advancedFields: [string, string, string][] = [
+const advancedFields: [NetProfitField, string, string][] = [
   ['returnShippingCost', 'İade Kargo', 'iade kargo'],
   ['extraLogisticsFee', 'Ek Lojistik', 'ek lojistik'],
   ['platformServiceFee', 'Platform Hizmet', 'platform hizmet'],
@@ -56,7 +58,7 @@ const advancedFields: [string, string, string][] = [
   ['damageLossRate', 'Kırılma %', 'kırılma'],
 ];
 
-const calculatedRows: [string, string][] = [
+const calculatedRows: [keyof NetProfitResult, string][] = [
   ['commission', 'Komisyon'],
   ['serviceVat', 'Hizmet KDV'],
   ['withholding', 'Stopaj'],
@@ -67,8 +69,9 @@ const calculatedRows: [string, string][] = [
   ['netVat', 'Net KDV'],
 ];
 
-type ChannelRow = Record<string, string | number | boolean> & {
+type ChannelRow = { [K in NetProfitField]: number | string } & {
   channel: string;
+  isActive: boolean;
 };
 
 function money(value: number | string) {
@@ -80,9 +83,9 @@ function FieldRows({
   channels,
   update,
 }: {
-  fields: [string, string, string][];
+  fields: [NetProfitField, string, string][];
   channels: ChannelRow[];
-  update: (channel: string, field: string, value: string) => void;
+  update: (channel: string, field: NetProfitField, value: string) => void;
 }) {
   return (
     <>
@@ -114,7 +117,7 @@ export function ChannelPricesPage({ fixedStockCardId = '' }: { fixedStockCardId?
   const [stockCardId, setStockCardId] = useState(fixedStockCardId ? String(fixedStockCardId) : '');
   const [cardName, setCardName] = useState('');
   const [unitCost, setUnitCost] = useState('0');
-  const [channels, setChannels] = useState<ChannelRow[]>(() => blankChannels() as ChannelRow[]);
+  const [channels, setChannels] = useState<ChannelRow[]>(() => blankChannels());
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -158,7 +161,7 @@ export function ChannelPricesPage({ fixedStockCardId = '' }: { fixedStockCardId?
     };
   }, [stockCardId]);
 
-  const update = (channel: string, field: string, value: string) => {
+  const update = (channel: string, field: NetProfitField, value: string) => {
     setMessage('');
     setChannels(current => current.map(row => (row.channel === channel ? { ...row, [field]: value } : row)));
   };
@@ -374,7 +377,7 @@ export function ChannelPricesPage({ fixedStockCardId = '' }: { fixedStockCardId?
                   <CTableDataCell className="fw-semibold">{label}</CTableDataCell>
                   {channels.map(row => (
                     <CTableDataCell key={row.channel} className="font-monospace small">
-                      {money((calculateNetProfit(row, unitCost) as Record<string, number>)[key])} TL
+                      {money(calculateNetProfit(row, unitCost)[key])} TL
                     </CTableDataCell>
                   ))}
                 </CTableRow>

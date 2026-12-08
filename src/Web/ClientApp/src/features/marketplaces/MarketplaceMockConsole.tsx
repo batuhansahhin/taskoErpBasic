@@ -1,26 +1,46 @@
 import { useEffect, useState } from 'react';
 import { errorText } from '../../shared/api/httpClient';
-import { cancelMockOrder, getMockState, listMappings, simulateMockOrder } from './api/marketplaceApi';
+import {
+  type MarketplaceMapping,
+  type MockMarketplaceState,
+  type MockOrder,
+  cancelMockOrder,
+  getMockState,
+  listMappings,
+  simulateMockOrder,
+} from './api/marketplaceApi';
 
-const channels = [
+type MockChannel = 'Trendyol' | 'Hepsiburada' | 'Ciceksepeti';
+
+type MockCustomer = {
+  customerName: string;
+  city: string;
+  district: string;
+};
+
+function isMockChannel(value: string): value is MockChannel {
+  return value === 'Trendyol' || value === 'Hepsiburada' || value === 'Ciceksepeti';
+}
+
+const channels: [MockChannel, string][] = [
   ['Trendyol', 'Trendyol'],
   ['Hepsiburada', 'Hepsiburada'],
   ['Ciceksepeti', 'Çiçeksepeti'],
 ];
 
-const defaults = {
+const defaults: Record<MockChannel, MockCustomer> = {
   Trendyol: { customerName: 'Ayşe Yılmaz', city: 'Kocaeli', district: 'İzmit' },
   Hepsiburada: { customerName: 'Mehmet Kaya', city: 'İstanbul', district: 'Kadıköy' },
   Ciceksepeti: { customerName: 'Zeynep Demir', city: 'Ankara', district: 'Çankaya' },
 };
 
 export function MarketplaceMockConsole() {
-  const [channel, setChannel] = useState('Trendyol');
-  const [mappings, setMappings] = useState([]);
+  const [channel, setChannel] = useState<MockChannel>('Trendyol');
+  const [mappings, setMappings] = useState<MarketplaceMapping[]>([]);
   const [productId, setProductId] = useState('');
   const [quantity, setQuantity] = useState('1');
-  const [customer, setCustomer] = useState(defaults.Trendyol);
-  const [state, setState] = useState({ orders: [], stock: [] });
+  const [customer, setCustomer] = useState<MockCustomer>(defaults.Trendyol);
+  const [state, setState] = useState<MockMarketplaceState>({ orders: [], stock: [] });
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -44,7 +64,8 @@ export function MarketplaceMockConsole() {
   const products = mappings.filter(item => item.channel === channel);
   const selected = products.find(item => String(item.id) === productId) ?? products[0];
 
-  const changeChannel = value => {
+  const changeChannel = (value: string) => {
+    if (!isMockChannel(value)) return;
     setChannel(value);
     setCustomer(defaults[value]);
     setProductId('');
@@ -74,7 +95,7 @@ export function MarketplaceMockConsole() {
     }
   };
 
-  const cancel = async order => {
+  const cancel = async (order: MockOrder) => {
     setError('');
     try {
       await cancelMockOrder(order.channel, order.orderNumber);

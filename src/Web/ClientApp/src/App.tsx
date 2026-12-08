@@ -1,4 +1,3 @@
-import React, { Component } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { AppLayout } from './app/AppLayout';
 import { AppRouter } from './app/router';
@@ -8,14 +7,17 @@ import { ThemeProvider } from './components/ThemeContext';
 import { StorefrontLayout } from './features/storefront/StorefrontLayout';
 import { B2BLayout } from './features/b2b/B2BLayout';
 
+const storefrontHostPrefixes = ['shop.', 'magaza.', 'www.'];
+
 function RootShell() {
   const { pathname } = useLocation();
-  const surface = resolveSurface(window.location.hostname, pathname);
+  const hostname = window.location.hostname.toLowerCase();
+  const surface = resolveSurface(hostname, pathname);
 
   if (surface === 'panel' && (pathname === '/' || (isStorefrontPath(pathname) && !isPanelPath(pathname)))) {
     return <Navigate to={panelPath()} replace />;
   }
-  if (surface === 'storefront' && isPanelPath(pathname) && (window.location.hostname.toLowerCase().startsWith('shop.') || window.location.hostname.toLowerCase().startsWith('magaza.') || window.location.hostname.toLowerCase().startsWith('www.'))) {
+  if (surface === 'storefront' && isPanelPath(pathname) && storefrontHostPrefixes.some(prefix => hostname.startsWith(prefix))) {
     return <Navigate to="/" replace />;
   }
 
@@ -41,16 +43,12 @@ function RootShell() {
   );
 }
 
-export default class App extends Component {
-  static displayName = App.name;
-
-  render() {
-    return (
-      <ThemeProvider>
+export default function App() {
+  return (
+    <ThemeProvider>
       <AuthProvider>
         <RootShell />
       </AuthProvider>
-      </ThemeProvider>
-    );
-  }
+    </ThemeProvider>
+  );
 }

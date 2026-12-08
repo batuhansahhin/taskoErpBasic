@@ -21,7 +21,7 @@ import { getCompanyProfile } from '../features/company/api/companyApi';
 import { loadMenuBadges } from '../app/menuState';
 import { panelPath } from '../app/surfaces';
 
-function getInitials(email) {
+function getInitials(email: string) {
   if (!email) return 'TK';
   const name = email.split('@')[0] || 'TK';
   const parts = name.split(/[._-]+/).filter(Boolean);
@@ -31,7 +31,7 @@ function getInitials(email) {
   return name.slice(0, 2).toUpperCase();
 }
 
-function getDisplayName(email) {
+function getDisplayName(email: string) {
   if (!email) return 'Kullanıcı';
   const local = email.split('@')[0] || email;
   return local
@@ -41,8 +41,12 @@ function getDisplayName(email) {
     .join(' ');
 }
 
-/** @param {{ collapsed?: boolean, onToggleCollapse?: () => void }} [props] */
-export function NavMenu({ collapsed = false, onToggleCollapse } = {}) {
+type NavMenuProps = {
+  collapsed?: boolean;
+  onToggleCollapse?: () => void;
+};
+
+export function NavMenu({ collapsed = false, onToggleCollapse }: NavMenuProps = {}) {
   const { isAuthenticated, email, roles, isAdmin, logout } = useAuth();
   const navigate = useNavigate();
   const [companyName, setCompanyName] = useState('Tasko');
@@ -60,7 +64,10 @@ export function NavMenu({ collapsed = false, onToggleCollapse } = {}) {
         .catch(() => setCompanyName('Tasko'));
     };
     load();
-    const onChange = (event) => setCompanyName(event.detail || 'Tasko');
+    const onChange = (event: Event) => {
+      const detail = event instanceof CustomEvent ? event.detail : null;
+      setCompanyName(typeof detail === 'string' && detail ? detail : 'Tasko');
+    };
     window.addEventListener('tasko-company', onChange);
     return () => window.removeEventListener('tasko-company', onChange);
   }, [isAuthenticated]);
@@ -90,7 +97,7 @@ export function NavMenu({ collapsed = false, onToggleCollapse } = {}) {
 
   const totalNotif = (badges.siparisler || 0) + (badges.loglar || 0);
   const displayName = getDisplayName(email);
-  const primaryRole = roles?.[0] || 'Personel';
+  const primaryRole = roles[0] || 'Personel';
 
   return (
     <CHeader position="sticky" className="tasko-cui-header">

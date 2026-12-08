@@ -101,8 +101,23 @@ export function setMarketplaceOrderStatus(id: number, body: unknown) {
   return http(`/api/MarketplaceOrders/${id}/status`, { method: 'PATCH', body: JSON.stringify(body) });
 }
 
+export type MarketplaceMapping = {
+  id: number;
+  stockCardId: number;
+  code: string;
+  name: string;
+  barcode?: string | null;
+  isBundle: boolean;
+  channel: string;
+  externalSku?: string | null;
+  externalBarcode: string;
+  lastSyncedQuantity: number;
+  lastSyncAt?: string | null;
+  syncStatus: string;
+};
+
 export function listMappings() {
-  return http<any[]>('/api/MarketplaceMappings');
+  return http<MarketplaceMapping[]>('/api/MarketplaceMappings');
 }
 
 export function listMappingSyncs() {
@@ -113,12 +128,49 @@ export function saveMapping(body: unknown) {
   return http('/api/MarketplaceMappings', { method: 'PUT', body: JSON.stringify(body) });
 }
 
+export type MockOrder = {
+  channel: string;
+  packageId: number;
+  orderNumber: string;
+  status: string;
+  customerName: string;
+  city: string;
+  district: string;
+  cargoTrackingCode: string;
+  barcode: string;
+  quantity: number;
+  price: number;
+  createdAt: string;
+};
+
+export type MockStockNotice = {
+  channel: string;
+  barcode: string;
+  quantity: number;
+  receivedAt: string;
+};
+
+export type MockMarketplaceState = {
+  orders: MockOrder[];
+  stock: MockStockNotice[];
+};
+
+export type MockOrderDraft = {
+  channel: string;
+  externalBarcode: string;
+  quantity: number;
+  customerName: string;
+  city: string;
+  district: string;
+  price: number;
+};
+
 export function getMockState() {
-  return http<any>('/mock-marketplaces/state');
+  return http<MockMarketplaceState | null>('/mock-marketplaces/state');
 }
 
-export function simulateMockOrder(body: unknown) {
-  return http<any>('/mock-marketplaces/simulate-order', { method: 'POST', body: JSON.stringify(body) });
+export function simulateMockOrder(body: MockOrderDraft) {
+  return http<MockOrder>('/mock-marketplaces/simulate-order', { method: 'POST', body: JSON.stringify(body) });
 }
 
 export function cancelMockOrder(channel: string, orderNumber: string) {
