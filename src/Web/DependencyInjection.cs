@@ -31,7 +31,18 @@ public static class DependencyInjection
             options.AddOperationTransformer<IdentityApiOperationTransformer>();
         });
 
-        builder.Services.AddCors();
+        // Yalnızca yapılandırılmış origin'ler; liste boşsa hiçbir origin'e CORS başlığı verilmez.
+        var allowedOrigins = builder.Configuration.GetSection(WebCors.PolicyName).GetSection("AllowedOrigins").Get<string[]>() ?? [];
+        builder.Services.AddCors(options => options.AddPolicy(WebCors.PolicyName, policy =>
+        {
+            if (allowedOrigins.Length > 0)
+            {
+                policy.WithOrigins(allowedOrigins)
+                    .AllowAnyHeader()
+                    .WithMethods("GET", "POST", "PUT", "PATCH", "DELETE")
+                    .AllowCredentials();
+            }
+        }));
         builder.Services.AddSingleton<IMockMarketplaceStore, MockMarketplaceStore>();
     }
 
