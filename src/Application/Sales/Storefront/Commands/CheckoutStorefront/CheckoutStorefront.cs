@@ -98,14 +98,14 @@ public class CheckoutStorefrontCommandValidator : AbstractValidator<CheckoutStor
 public class CheckoutStorefrontCommandHandler : IRequestHandler<CheckoutStorefrontCommand, MarketplaceOrderResultDto>
 {
     private readonly IApplicationDbContext _context;
-    private readonly IRequestHandler<IngestMarketplaceOrderCommand, MarketplaceOrderResultDto> _ingest;
+    private readonly IMarketplaceOrderIngestion _ingest;
     private readonly ICardPaymentGateway _cardPayments;
     private readonly TimeProvider _timeProvider;
     private readonly IPortalUser _portal;
 
     public CheckoutStorefrontCommandHandler(
         IApplicationDbContext context,
-        IRequestHandler<IngestMarketplaceOrderCommand, MarketplaceOrderResultDto> ingest,
+        IMarketplaceOrderIngestion ingest,
         ICardPaymentGateway cardPayments,
         TimeProvider timeProvider,
         IPortalUser portal)
@@ -160,7 +160,7 @@ public class CheckoutStorefrontCommandHandler : IRequestHandler<CheckoutStorefro
 
         var coupon = await ReserveCouponAsync(request.CouponCode, request.Lines, now, cancellationToken);
         var orderNumber = $"B2C-{now:yyyyMMddHHmmssfff}";
-        var created = await _ingest.Handle(new IngestMarketplaceOrderCommand
+        var created = await _ingest.IngestAsync(new IngestMarketplaceOrderCommand
         {
             OrderNumber = orderNumber,
             Channel = SalesChannel.B2C,

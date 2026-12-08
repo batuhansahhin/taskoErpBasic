@@ -27,11 +27,11 @@ public class CancelStorefrontOrderCommandValidator : AbstractValidator<CancelSto
 public class CancelStorefrontOrderCommandHandler : IRequestHandler<CancelStorefrontOrderCommand, StorefrontOrderTrackingDto>
 {
     private readonly IApplicationDbContext _context;
-    private readonly IRequestHandler<IngestMarketplaceOrderCommand, MarketplaceOrderResultDto> _ingest;
+    private readonly IMarketplaceOrderIngestion _ingest;
 
     public CancelStorefrontOrderCommandHandler(
         IApplicationDbContext context,
-        IRequestHandler<IngestMarketplaceOrderCommand, MarketplaceOrderResultDto> ingest)
+        IMarketplaceOrderIngestion ingest)
     {
         _context = context;
         _ingest = ingest;
@@ -52,7 +52,7 @@ public class CancelStorefrontOrderCommandHandler : IRequestHandler<CancelStorefr
             throw new ValidationException([new ValidationFailure(nameof(request.OrderNumber), "Yalnızca henüz paketlenmemiş sipariş iptal edilebilir.")]);
         }
 
-        await _ingest.Handle(new IngestMarketplaceOrderCommand
+        await _ingest.IngestAsync(new IngestMarketplaceOrderCommand
         {
             OrderNumber = order.OrderNumber,
             Channel = SalesChannel.B2C,

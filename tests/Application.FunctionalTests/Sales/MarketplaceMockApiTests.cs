@@ -119,6 +119,42 @@ public class MarketplaceMockApiTests
         after.Orders.Single().Status.ShouldBe("Cancelled");
     }
 
+    /// <summary>Sprint 2.3: arka plan senkronu kullanıcısızdır; ingest rol kontrolüne takılmadan sipariş işler.</summary>
+    [Test]
+    public async Task BackgroundSyncWithoutUserIngestsOrders()
+    {
+        using var client = await LoginAsync();
+        const string barcode = "BG-8690000000009";
+        await PrepareAsync(client, SalesChannel.Trendyol, barcode);
+        var createdCredential = await client.PostAsJsonAsync("/api/marketplace-credentials", new
+        {
+            channel = "Trendyol",
+            storeName = "Arka Plan Mağaza",
+            supplierOrMerchantId = "123456",
+            apiKey = "ty-key-123456789012",
+            apiSecret = "ty-secret-12345678",
+            isActive = true,
+            isSandbox = true
+        });
+        var credentialId = await createdCredential.Content.ReadFromJsonAsync<int>();
+        (await client.PostAsJsonAsync("/mock-marketplaces/simulate-order", new
+        {
+            channel = "Trendyol",
+            externalBarcode = barcode,
+            quantity = 1,
+            customerName = "Arka Plan Müşteri",
+            city = "Bursa"
+        })).StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        using var scope = _factory.Services.CreateScope();
+        var sync = scope.ServiceProvider.GetRequiredService<IMarketplaceSyncService>();
+        var result = await sync.SyncCredentialAsync(credentialId, CancellationToken.None);
+        result.Succeeded.ShouldBeTrue(result.Message);
+        result.Ingested.ShouldBe(1);
+        scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().MarketplaceOrders
+            .Single().CustomerName.ShouldBe("Arka Plan Müşteri");
+    }
+
     private async Task<MarketplaceSyncResult> SyncAsync(HttpClient client, int credentialId)
     {
         var response = await client.PostAsync($"/api/marketplace-credentials/{credentialId}/sync-now", content: null);

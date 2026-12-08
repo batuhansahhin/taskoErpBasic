@@ -16,11 +16,11 @@ public class CancelStorefrontAccountOrderCommandHandler : IRequestHandler<Cancel
 {
     private readonly IPortalUser _portal;
     private readonly IApplicationDbContext _context;
-    private readonly IRequestHandler<IngestMarketplaceOrderCommand, MarketplaceOrderResultDto> _ingest;
+    private readonly IMarketplaceOrderIngestion _ingest;
 
     public CancelStorefrontAccountOrderCommandHandler(
         IApplicationDbContext context,
-        IRequestHandler<IngestMarketplaceOrderCommand, MarketplaceOrderResultDto> ingest,
+        IMarketplaceOrderIngestion ingest,
         IPortalUser portal)
     {
         _portal = portal;
@@ -55,7 +55,7 @@ public class CancelStorefrontAccountOrderCommandHandler : IRequestHandler<Cancel
             throw new ValidationException([new ValidationFailure(nameof(request.OrderId), "Yalnızca henüz paketlenmemiş sipariş iptal edilebilir.")]);
         }
 
-        await _ingest.Handle(new IngestMarketplaceOrderCommand
+        await _ingest.IngestAsync(new IngestMarketplaceOrderCommand
         {
             OrderNumber = order.OrderNumber,
             Channel = SalesChannel.B2C,
