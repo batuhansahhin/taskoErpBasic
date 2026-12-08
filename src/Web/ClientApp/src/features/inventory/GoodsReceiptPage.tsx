@@ -95,7 +95,6 @@ type SupplierModalRow = {
   name: string;
   phone: string | null;
   balance: number | null;
-  currency: string;
 };
 
 function same(left: string, right: string) {
@@ -499,7 +498,6 @@ export function GoodsReceiptPage({ initialType = 'ManualEntry' }: { initialType?
         name: String(row.name ?? ''),
         phone: row.phone ?? null,
         balance: null,
-        currency: 'TRY',
       }))))
       .catch(reason => setError(errorText(reason)));
     setSupplierLookup(true);

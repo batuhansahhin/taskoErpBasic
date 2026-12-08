@@ -63,7 +63,6 @@ type CustomerModalRow = {
   name: string;
   phone: string | null;
   balance: number | null;
-  currency: string;
 };
 
 export function ReturnProcessingPage() {
@@ -114,7 +113,6 @@ export function ReturnProcessingPage() {
       name: String(row.name ?? ''),
       phone: row.phone ?? null,
       balance: row.balance ?? null,
-      currency: row.currency ?? 'TRY',
     })));
     const combined: ReturnDocRow[] = [
       ...(returnInDocs ?? []).map((doc: any) => ({ ...doc, returnKind: 'ReturnIn' as const })),

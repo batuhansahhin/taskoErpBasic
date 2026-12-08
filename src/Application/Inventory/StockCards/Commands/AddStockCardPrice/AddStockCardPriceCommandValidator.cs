@@ -26,10 +26,6 @@ public class AddStockCardPriceCommandValidator : AbstractValidator<AddStockCardP
             .IsInEnum()
             .WithMessage("Fiyat türü satınalma veya satış olmalı.");
 
-        RuleFor(v => v.CurrencyCode)
-            .Must(StockPriceCurrencies.IsKnown)
-            .WithMessage("Para birimi TRY, USD veya EUR olmalı.");
-
         RuleFor(v => v.Amount)
             .GreaterThanOrEqualTo(0)
             .WithMessage("Fiyat negatif olamaz.");

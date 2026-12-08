@@ -84,7 +84,6 @@ public class CreatePriceListCommandHandler : IRequestHandler<CreatePriceListComm
             Code = request.Code.Trim(),
             Name = request.Name.Trim(),
             Kind = request.Kind,
-            CurrencyCode = "TRY",
             ValidFrom = request.ValidFrom,
             ValidTo = request.ValidTo,
             IsActive = request.IsActive,

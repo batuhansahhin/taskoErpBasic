@@ -8,8 +8,6 @@ public class StockCardPriceDto
 
     public PriceKind Kind { get; init; }
 
-    public string CurrencyCode { get; init; } = string.Empty;
-
     public decimal Amount { get; init; }
 
     public DateOnly ValidFrom { get; init; }

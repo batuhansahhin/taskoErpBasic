@@ -273,7 +273,6 @@ public class ApplicationDbContextInitialiser
                 CompanyId = company.Id,
                 StockCard = demoMaterial,
                 Kind = PriceKind.Sales,
-                CurrencyCode = "TRY",
                 Amount = 80m,
                 ValidFrom = new DateOnly(2026, 11, 1)
             });

@@ -34,7 +34,6 @@ public class GetStockCardPricesQueryHandler : IRequestHandler<GetStockCardPrices
             {
                 Id = price.Id,
                 Kind = price.Kind,
-                CurrencyCode = price.CurrencyCode,
                 Amount = price.Amount,
                 ValidFrom = price.ValidFrom,
                 SupplierId = price.SupplierId,

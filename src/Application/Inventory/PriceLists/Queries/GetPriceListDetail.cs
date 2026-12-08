@@ -45,7 +45,6 @@ public class GetPriceListDetailQueryHandler : IRequestHandler<GetPriceListDetail
             entity.Code,
             entity.Name,
             entity.Kind,
-            entity.CurrencyCode,
             entity.ValidFrom,
             entity.ValidTo,
             entity.IsActive,

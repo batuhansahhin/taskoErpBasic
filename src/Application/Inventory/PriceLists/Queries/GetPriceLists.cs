@@ -37,7 +37,6 @@ public class GetPriceListsQueryHandler : IRequestHandler<GetPriceListsQuery, IRe
                 p.Code,
                 p.Name,
                 p.Kind,
-                p.CurrencyCode,
                 p.ValidFrom,
                 p.ValidTo,
                 p.IsActive,

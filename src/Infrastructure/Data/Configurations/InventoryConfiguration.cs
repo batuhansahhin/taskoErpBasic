@@ -126,7 +126,6 @@ public class StockCardPriceConfiguration : IEntityTypeConfiguration<StockCardPri
 {
     public void Configure(EntityTypeBuilder<StockCardPrice> builder)
     {
-        builder.Property(p => p.CurrencyCode).HasMaxLength(8).IsRequired();
         builder.Property(p => p.Amount).HasPrecision(18, 4);
         builder.HasIndex(p => new { p.StockCardId, p.Kind, p.ValidFrom });
         builder.HasOne(p => p.StockCard).WithMany().HasForeignKey(p => p.StockCardId).OnDelete(DeleteBehavior.Cascade);

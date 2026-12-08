@@ -323,7 +323,6 @@ export type PriceListSummaryDto = {
   code: string;
   name: string;
   kind: PriceKind;
-  currencyCode: string;
   validFrom: string | null;
   validTo: string | null;
   isActive: boolean;
@@ -346,7 +345,6 @@ export type PriceListDetailDto = {
   code: string;
   name: string;
   kind: PriceKind;
-  currencyCode: string;
   validFrom: string | null;
   validTo: string | null;
   isActive: boolean;
