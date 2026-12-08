@@ -586,7 +586,8 @@ public class B2CIntegrationConfigConfiguration : IEntityTypeConfiguration<B2CInt
     public void Configure(EntityTypeBuilder<B2CIntegrationConfig> builder)
     {
         builder.ToTable("B2CIntegrationConfigs");
-        builder.Property(item => item.ApiKey).HasMaxLength(128);
+        builder.Property(item => item.ApiKeyHash).HasMaxLength(64);
+        builder.Property(item => item.ApiKeyLast4).HasMaxLength(4);
         builder.Property(item => item.WebhookUrl).HasMaxLength(500);
         builder.Property(item => item.SyncIntervalMinutes).HasDefaultValue(60);
         builder.Ignore(item => item.AutoCreateListingForNewProducts);
@@ -596,7 +597,7 @@ public class B2CIntegrationConfigConfiguration : IEntityTypeConfiguration<B2CInt
         builder.Property(item => item.SafetyStockBuffer).HasDefaultValue(0);
         builder.Property(item => item.UnpaidWireTransferCancelHours).HasDefaultValue(0);
         builder.HasIndex(item => item.CompanyId).IsUnique();
-        builder.HasIndex(item => item.ApiKey);
+        builder.HasIndex(item => item.ApiKeyHash);
         builder.HasOne(item => item.Company).WithMany().HasForeignKey(item => item.CompanyId).OnDelete(DeleteBehavior.Cascade);
     }
 }

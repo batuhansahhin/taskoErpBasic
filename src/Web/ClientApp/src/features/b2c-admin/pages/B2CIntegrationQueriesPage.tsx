@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 import { errorText } from '../../../shared/api/httpClient';
 import {
-  getB2CIntegration,
   previewB2CIntegrationQuery,
   testB2CSyncProducts,
   type B2CIntegrationQueryPreview,
@@ -53,29 +52,14 @@ export function B2CIntegrationQueriesPage() {
     }
   };
 
-  const loadKey = async () => {
-    try {
-      const integration = await getB2CIntegration();
-      setApiKey(integration.apiKey || '');
-      if (!integration.apiKey) setMessage('Önce Entegrasyon sayfasından API anahtarı oluşturun.');
-    } catch (reason) {
-      setError(errorText(reason));
-    }
-  };
-
   const runApiTest = async () => {
     setError('');
     setMessage('');
     setApiResponse('');
     try {
-      let key = apiKey;
+      const key = apiKey.trim();
       if (!key) {
-        const integration = await getB2CIntegration();
-        key = integration.apiKey || '';
-        setApiKey(key);
-      }
-      if (!key) {
-        setError('API anahtarı yok. Entegrasyon sayfasından oluşturun.');
+        setError('API anahtarını girin. Anahtar yalnızca Entegrasyon sayfasında oluşturulurken bir kez gösterilir.');
         return;
       }
       const response = await testB2CSyncProducts(key, apiBody);
@@ -136,8 +120,10 @@ ${response.body}`);
         <h3>Canlı API test konsolu</h3>
         <p>`POST /api/b2c-integration/sync-products` — header: `X-B2C-Api-Key`</p>
         <div className="b2c-catalog-actions">
-          <button type="button" className="outline" onClick={loadKey}>API Anahtarını Yükle</button>
-          <code>{apiKey || 'Anahtar yok'}</code>
+          <label>
+            API anahtarı
+            <input type="password" autoComplete="off" value={apiKey} onChange={event => setApiKey(event.target.value)} />
+          </label>
         </div>
         <label>
           İstek gövdesi (JSON)

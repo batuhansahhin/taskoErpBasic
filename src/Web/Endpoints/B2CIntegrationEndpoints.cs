@@ -64,7 +64,17 @@ public class B2CIntegrationEndpoints : IEndpointGroup
             return false;
         }
 
-        return await context.B2CIntegrationConfigs.AsNoTracking()
-            .AnyAsync(item => item.ApiKey == apiKey, cancellationToken);
+        // Düz anahtar saklanmaz: özetler sabit zamanlı karşılaştırılır.
+        var hashes = await context.B2CIntegrationConfigs.AsNoTracking()
+            .Where(item => item.ApiKeyHash != null)
+            .Select(item => item.ApiKeyHash)
+            .ToListAsync(cancellationToken);
+        var matched = false;
+        foreach (var hash in hashes)
+        {
+            matched |= B2CApiKeys.Matches(hash, apiKey);
+        }
+
+        return matched;
     }
 }

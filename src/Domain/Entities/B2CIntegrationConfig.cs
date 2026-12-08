@@ -6,7 +6,11 @@ public class B2CIntegrationConfig : BaseEntity
 
     public bool IsStorefrontActive { get; set; } = true;
 
-    public string? ApiKey { get; set; }
+    /// <summary>API anahtarının SHA-256 özeti (büyük harf hex). Düz anahtar saklanmaz.</summary>
+    public string? ApiKeyHash { get; set; }
+
+    /// <summary>Ekranda maskeli gösterim için anahtarın son 4 karakteri.</summary>
+    public string? ApiKeyLast4 { get; set; }
 
     public string? WebhookUrl { get; set; }
 

@@ -74,7 +74,7 @@ public class GetB2CIntegrationSchemaInfoQueryHandler : IRequestHandler<GetB2CInt
                     TableName = "B2CIntegrationConfigs",
                     Columns =
                     [
-                        "Id", "CompanyId", "IsStorefrontActive", "ApiKey", "WebhookUrl",
+                        "Id", "CompanyId", "IsStorefrontActive", "ApiKeyHash", "ApiKeyLast4", "WebhookUrl",
                         "AutoSyncNewProducts", "SyncIntervalMinutes", "UpdatedAt"
                     ]
                 },

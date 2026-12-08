@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using Tasko.Application.Common;
 using Tasko.Application.Common.Interfaces;
 using Tasko.Application.Common.Security;
@@ -29,7 +28,12 @@ public class B2CIntegrationDto
 {
     public bool IsStorefrontActive { get; init; }
 
+    /// <summary>Düz anahtar yalnızca oluşturma/yenileme yanıtında bir kez döner; diğer yanıtlarda null.</summary>
     public string? ApiKey { get; init; }
+
+    public string? ApiKeyMasked { get; init; }
+
+    public bool HasApiKey { get; init; }
 
     public string? WebhookUrl { get; init; }
 
@@ -89,12 +93,15 @@ public class GetB2CIntegrationQueryHandler : IRequestHandler<GetB2CIntegrationQu
     internal static async Task<B2CIntegrationDto> MapAsync(
         IApplicationDbContext context,
         Domain.Entities.B2CIntegrationConfig config,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        string? newApiKey = null)
     {
         return new B2CIntegrationDto
         {
             IsStorefrontActive = config.IsStorefrontActive,
-            ApiKey = config.ApiKey,
+            ApiKey = newApiKey,
+            ApiKeyMasked = B2CApiKeys.Mask(config.ApiKeyLast4),
+            HasApiKey = config.ApiKeyHash is not null,
             WebhookUrl = config.WebhookUrl,
             AutoSyncNewProducts = config.AutoSyncNewProducts,
             SyncIntervalMinutes = config.SyncIntervalMinutes,
@@ -120,9 +127,12 @@ public class UpdateB2CIntegrationCommandHandler : IRequestHandler<UpdateB2CInteg
         config.WebhookUrl = string.IsNullOrWhiteSpace(request.WebhookUrl) ? null : request.WebhookUrl.Trim();
         config.AutoSyncNewProducts = request.AutoSyncNewProducts;
         config.SyncIntervalMinutes = request.SyncIntervalMinutes;
-        if (request.RotateApiKey || string.IsNullOrWhiteSpace(config.ApiKey))
+        string? newApiKey = null;
+        if (request.RotateApiKey || string.IsNullOrWhiteSpace(config.ApiKeyHash))
         {
-            config.ApiKey = Convert.ToHexString(RandomNumberGenerator.GetBytes(24)).ToLowerInvariant();
+            newApiKey = B2CApiKeys.Generate();
+            config.ApiKeyHash = B2CApiKeys.Hash(newApiKey);
+            config.ApiKeyLast4 = newApiKey[^4..];
         }
 
         config.UpdatedAt = DateTimeOffset.UtcNow;
@@ -130,7 +140,7 @@ public class UpdateB2CIntegrationCommandHandler : IRequestHandler<UpdateB2CInteg
         await B2CIsolatedStore.WriteLogAsync(
             _context, companyId, B2CIsolatedStore.SourcePanel, "UpdateIntegrationConfig", 1, true,
             $"StorefrontActive={config.IsStorefrontActive}; RotateKey={request.RotateApiKey}", cancellationToken);
-        return await GetB2CIntegrationQueryHandler.MapAsync(_context, config, cancellationToken);
+        return await GetB2CIntegrationQueryHandler.MapAsync(_context, config, cancellationToken, newApiKey);
     }
 }
 

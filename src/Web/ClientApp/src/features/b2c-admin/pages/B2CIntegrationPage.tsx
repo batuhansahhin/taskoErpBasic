@@ -89,13 +89,14 @@ export function B2CIntegrationPage() {
       <section>
         <h3>API anahtarı</h3>
         <div className="b2c-catalog-actions">
-          <code>{config.apiKey || 'Henüz oluşturulmadı'}</code>
+          <code>{config.apiKey || config.apiKeyMasked || 'Henüz oluşturulmadı'}</code>
           <button type="button" className="outline" disabled={!config.apiKey} onClick={() => config.apiKey && copy(config.apiKey)}>
             Kopyala
           </button>
           <button type="button" onClick={() => persist(true)}>API Anahtarı Oluştur / Yenile</button>
         </div>
-        <p>Dış çağrılarda `X-B2C-Api-Key` header’ı kullanın.</p>
+        {config.apiKey && <p role="alert">Bu anahtar yalnızca şimdi gösteriliyor; kopyalayıp güvenli bir yerde saklayın.</p>}
+        <p>Dış çağrılarda `X-B2C-Api-Key` header’ı kullanın. Kayıtlı anahtar yalnızca maskeli görünür; kaybedilirse yenileyin.</p>
       </section>
 
       <section>

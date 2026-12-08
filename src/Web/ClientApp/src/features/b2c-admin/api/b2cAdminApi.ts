@@ -88,7 +88,10 @@ export type B2CStorefrontCategory = {
 
 export type B2CIntegration = {
   isStorefrontActive: boolean;
+  /** Yalnızca oluşturma/yenileme yanıtında bir kez dolu gelir. */
   apiKey?: string | null;
+  apiKeyMasked?: string | null;
+  hasApiKey: boolean;
   webhookUrl?: string | null;
   autoSyncNewProducts: boolean;
   syncIntervalMinutes: number;
