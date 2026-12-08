@@ -33,10 +33,12 @@ public class RecordSupplierOpeningBalanceCommandValidator : AbstractValidator<Re
 public class RecordSupplierOpeningBalanceCommandHandler : IRequestHandler<RecordSupplierOpeningBalanceCommand, SupplierBalanceDto>
 {
     private readonly IApplicationDbContext _context;
+    private readonly IPartyLedgerService _ledger;
     private readonly TimeProvider _timeProvider;
 
-    public RecordSupplierOpeningBalanceCommandHandler(IApplicationDbContext context, TimeProvider timeProvider)
+    public RecordSupplierOpeningBalanceCommandHandler(IApplicationDbContext context, TimeProvider timeProvider, IPartyLedgerService ledger)
     {
+        _ledger = ledger;
         _context = context;
         _timeProvider = timeProvider;
     }
@@ -52,16 +54,12 @@ public class RecordSupplierOpeningBalanceCommandHandler : IRequestHandler<Record
         }
 
         var balance = await SupplierBalances.OfAsync(_context, companyId, supplier.Id, cancellationToken);
-        _context.SupplierLedgerEntries.Add(new SupplierLedgerEntry
-        {
-            CompanyId = companyId,
-            SupplierId = supplier.Id,
-            EntryType = SupplierLedgerEntryType.OpeningBalance,
-            TransactionDate = DateOnly.FromDateTime(_timeProvider.GetUtcNow().UtcDateTime),
-            Amount = request.Amount,
-            DocumentNo = await NumberSeriesBook.NextAsync(_context, companyId, "OpeningBalance", cancellationToken),
-            Note = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim()
-        });
+        _ledger.RecordSupplier(
+            companyId, supplier.Id, SupplierLedgerEntryType.OpeningBalance,
+            DateOnly.FromDateTime(_timeProvider.GetUtcNow().UtcDateTime), request.Amount,
+            new PartyLedgerReference(
+                await NumberSeriesBook.NextAsync(_context, companyId, "OpeningBalance", cancellationToken),
+                Note: request.Note));
 
         await _context.SaveChangesAsync(cancellationToken);
         return new SupplierBalanceDto { Balance = balance + request.Amount };

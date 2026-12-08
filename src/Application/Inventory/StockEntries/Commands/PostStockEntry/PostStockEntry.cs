@@ -1,3 +1,4 @@
+using Tasko.Application.Parties;
 using Tasko.Application.Common;
 using Tasko.Application.Common.Interfaces;
 using Tasko.Application.Common.Security;
@@ -17,10 +18,12 @@ public record PostStockEntryCommand(int Id) : IRequest;
 public class PostStockEntryCommandHandler : IRequestHandler<PostStockEntryCommand>
 {
     private readonly IApplicationDbContext _context;
+    private readonly IPartyLedgerService _ledger;
     private readonly IStockPostingService _stockPosting;
 
-    public PostStockEntryCommandHandler(IApplicationDbContext context, IStockPostingService stockPosting)
+    public PostStockEntryCommandHandler(IApplicationDbContext context, IStockPostingService stockPosting, IPartyLedgerService ledger)
     {
+        _ledger = ledger;
         _context = context;
         _stockPosting = stockPosting;
     }
@@ -42,19 +45,11 @@ public class PostStockEntryCommandHandler : IRequestHandler<PostStockEntryComman
 
         if (document.CustomerId is int customerId)
         {
-            var amount = -decimal.Round(document.Lines.Sum(line => line.Quantity * line.UnitPrice), 4, MidpointRounding.AwayFromZero);
-            if (amount != 0)
+            var credit = decimal.Round(document.Lines.Sum(line => line.Quantity * line.UnitPrice), 4, MidpointRounding.AwayFromZero);
+            if (credit != 0)
             {
-                _context.CustomerLedgerEntries.Add(new CustomerLedgerEntry
-                {
-                    CompanyId = companyId,
-                    CustomerId = customerId,
-                    EntryType = CustomerLedgerEntryType.ReturnCredit,
-                    TransactionDate = document.DocumentDate,
-                    Amount = amount,
-                    StockDocumentId = document.Id,
-                    Note = document.DocumentNo
-                });
+                _ledger.RecordCustomer(companyId, customerId, CustomerLedgerEntryType.ReturnCredit, document.DocumentDate, credit,
+                    new PartyLedgerReference(StockDocumentId: document.Id, Note: document.DocumentNo));
             }
         }
 
@@ -64,17 +59,8 @@ public class PostStockEntryCommandHandler : IRequestHandler<PostStockEntryComman
             var payable = decimal.Round(document.Lines.Sum(line => line.Quantity * line.UnitCost), 4, MidpointRounding.AwayFromZero);
             if (payable > 0)
             {
-                _context.SupplierLedgerEntries.Add(new SupplierLedgerEntry
-                {
-                    CompanyId = companyId,
-                    SupplierId = supplierId,
-                    EntryType = SupplierLedgerEntryType.PurchasePayable,
-                    TransactionDate = document.DocumentDate,
-                    Amount = payable,
-                    StockDocumentId = document.Id,
-                    DocumentNo = document.DocumentNo,
-                    Note = document.Description
-                });
+                _ledger.RecordSupplier(companyId, supplierId, SupplierLedgerEntryType.PurchasePayable, document.DocumentDate, payable,
+                    new PartyLedgerReference(document.DocumentNo, document.Id, Note: document.Description));
             }
         }
 

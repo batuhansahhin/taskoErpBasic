@@ -9,6 +9,7 @@ public static class DependencyInjection
     public static void AddApplicationServices(this IHostApplicationBuilder builder)
     {
         builder.Services.AddValidatorsFromAssembly(Assembly.GetExecutingAssembly());
+        builder.Services.AddScoped<Tasko.Application.Parties.IPartyLedgerService, Tasko.Application.Parties.PartyLedgerService>();
         builder.Services.AddScoped<Tasko.Application.Inventory.IStockPostingService, Tasko.Application.Inventory.StockPostingService>();
         builder.Services.AddScoped<Tasko.Application.Sales.Marketplace.Commands.IngestMarketplaceOrder.IMarketplaceOrderIngestion,
             Tasko.Application.Sales.Marketplace.Commands.IngestMarketplaceOrder.MarketplaceOrderIngestion>();

@@ -67,11 +67,13 @@ public class PlaceB2BOrderCommandHandler : IRequestHandler<PlaceB2BOrderCommand,
 {
     private readonly IPortalUser _portal;
     private readonly IApplicationDbContext _context;
+    private readonly IPartyLedgerService _ledger;
     private readonly TimeProvider _timeProvider;
     private readonly IStockPostingService _stockPosting;
 
-    public PlaceB2BOrderCommandHandler(IApplicationDbContext context, TimeProvider timeProvider, IStockPostingService stockPosting, IPortalUser portal)
+    public PlaceB2BOrderCommandHandler(IApplicationDbContext context, TimeProvider timeProvider, IStockPostingService stockPosting, IPortalUser portal, IPartyLedgerService ledger)
     {
+        _ledger = ledger;
         _portal = portal;
         _context = context;
         _timeProvider = timeProvider;
@@ -194,18 +196,8 @@ public class PlaceB2BOrderCommandHandler : IRequestHandler<PlaceB2BOrderCommand,
 
                 if (request.PaymentType == B2BPaymentType.OpenAccount)
                 {
-                    _context.CustomerLedgerEntries.Add(new CustomerLedgerEntry
-                    {
-                        CompanyId = companyId,
-                        CustomerId = customer.Id,
-                        EntryType = CustomerLedgerEntryType.CreditSale,
-                        TransactionDate = today,
-                        Amount = total,
-                        PaymentMethod = PaymentMethod.Credit,
-                        StockDocumentId = document.Id,
-                        DocumentNo = document.DocumentNo,
-                        Note = document.DocumentNo
-                    });
+                    _ledger.RecordCustomer(companyId, customer.Id, CustomerLedgerEntryType.CreditSale, today, total,
+                        new PartyLedgerReference(document.DocumentNo, document.Id, PaymentMethod.Credit, document.DocumentNo));
                 }
 
                 await _context.SaveChangesAsync(ct);
