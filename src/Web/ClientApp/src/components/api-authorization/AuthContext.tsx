@@ -1,11 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
-import { LoginRequest, RegisterRequest, UsersClient } from '../../web-api-client';
-import { http } from '../../shared/api/httpClient';
-
-type StaffMe = {
-  email: string;
-  roles: string[];
-};
+import * as authApi from '../../features/auth/api/authApi';
 
 export type AuthContextValue = {
   isAuthenticated: boolean;
@@ -23,17 +17,6 @@ export type AuthContextValue = {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-const client = new UsersClient();
-
-async function loadStaffMe(): Promise<StaffMe> {
-  try {
-    const me = await http<Partial<StaffMe> | null>('/api/Staff/me');
-    return { email: me?.email ?? '', roles: Array.isArray(me?.roles) ? me.roles : [] };
-  } catch {
-    return { email: '', roles: [] };
-  }
-}
-
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
@@ -41,13 +24,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [email, setEmail] = useState('');
 
   const refreshMe = useCallback(async () => {
-    const me = await loadStaffMe();
+    const me = await authApi.getStaffMe();
     setRoles(me.roles);
     setEmail(me.email);
   }, []);
 
   useEffect(() => {
-    client.infoGET()
+    authApi.getUserInfo()
       .then(async () => {
         setIsAuthenticated(true);
         await refreshMe();
@@ -61,17 +44,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [refreshMe]);
 
   const login = async (userEmail: string, password: string) => {
-    await client.login(true, undefined, new LoginRequest({ email: userEmail, password }));
+    await authApi.login(userEmail, password);
     setIsAuthenticated(true);
     await refreshMe();
   };
 
   const register = async (userEmail: string, password: string) => {
-    await client.register(new RegisterRequest({ email: userEmail, password }));
+    await authApi.register(userEmail, password);
   };
 
   const logout = async () => {
-    await client.logout({});
+    await authApi.logout();
     setIsAuthenticated(false);
     setRoles([]);
     setEmail('');

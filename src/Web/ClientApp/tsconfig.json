@@ -27,5 +27,6 @@
     "resolveJsonModule": true,
     "allowJs": false
   },
-  "include": ["src"]
+  "include": ["src"],
+  "exclude": ["src/web-api-client.ts"]
 }
