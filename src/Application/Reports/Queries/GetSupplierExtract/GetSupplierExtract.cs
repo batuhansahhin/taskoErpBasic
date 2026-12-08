@@ -5,7 +5,7 @@ using Tasko.Domain.Enums;
 
 namespace Tasko.Application.Reports.Queries.GetSupplierExtract;
 
-[Authorize]
+[Authorize(Roles = RoleSets.Finance)]
 public record GetSupplierExtractQuery : IRequest<SupplierExtractDto>
 {
     public int SupplierId { get; init; }

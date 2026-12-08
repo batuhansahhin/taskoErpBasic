@@ -8,7 +8,7 @@ public class StockLedger : IEndpointGroup
 {
     public static void Map(RouteGroupBuilder groupBuilder)
     {
-        groupBuilder.RequireAuthorization();
+        groupBuilder.RequireAuthorization(nameof(RoleSets.StockReports));
         groupBuilder.MapGet(GetStockLedger);
     }
 

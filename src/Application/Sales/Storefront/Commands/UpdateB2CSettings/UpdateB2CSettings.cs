@@ -4,7 +4,7 @@ using Tasko.Application.Common.Security;
 
 namespace Tasko.Application.Sales.Storefront.Commands.UpdateB2CSettings;
 
-[Authorize]
+[Authorize(Roles = RoleSets.Channels)]
 public record UpdateB2CSettingsCommand : IRequest<B2CSettingsDto>
 {
     public bool HideUncategorizedProducts { get; init; } = true;
@@ -157,7 +157,7 @@ public class UpdateB2CSettingsCommandHandler : IRequestHandler<UpdateB2CSettings
     private static string? Blank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }
 
-[Authorize]
+[Authorize(Roles = RoleSets.Channels)]
 public record GetB2CSettingsQuery : IRequest<B2CSettingsDto>;
 
 public class GetB2CSettingsQueryHandler : IRequestHandler<GetB2CSettingsQuery, B2CSettingsDto>

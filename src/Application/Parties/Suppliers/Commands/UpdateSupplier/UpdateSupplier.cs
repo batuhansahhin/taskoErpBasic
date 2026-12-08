@@ -8,7 +8,7 @@ using ValidationException = Tasko.Application.Common.Exceptions.ValidationExcept
 
 namespace Tasko.Application.Parties.Suppliers.Commands.UpdateSupplier;
 
-[Authorize]
+[Authorize(Roles = RoleSets.PartiesWrite)]
 public record UpdateSupplierCommand : IRequest
 {
     public int SupplierId { get; init; }

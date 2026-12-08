@@ -5,7 +5,7 @@ using Tasko.Domain.Enums;
 
 namespace Tasko.Application.Sales.Marketplace.Queries.GetPackingLabels;
 
-[Authorize]
+[Authorize(Roles = RoleSets.OrdersRead)]
 public record GetPackingLabelsQuery : IRequest<IReadOnlyList<PackingLabelDto>>;
 
 public class PackingLabelLineDto

@@ -6,7 +6,7 @@ using Tasko.Application.Sales.Storefront.Queries.GetStorefrontCatalog;
 
 namespace Tasko.Application.Sales.Storefront.Queries.GetB2CCatalog;
 
-[Authorize]
+[Authorize(Roles = RoleSets.Channels)]
 public record GetB2CCatalogQuery : IRequest<IReadOnlyList<B2CCatalogItemDto>>;
 
 public class B2CCatalogItemDto

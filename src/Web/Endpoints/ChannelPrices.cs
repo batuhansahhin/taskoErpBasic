@@ -9,7 +9,7 @@ public class ChannelPrices : IEndpointGroup
 {
     public static void Map(RouteGroupBuilder groupBuilder)
     {
-        groupBuilder.RequireAuthorization();
+        groupBuilder.RequireAuthorization(nameof(RoleSets.Channels));
         groupBuilder.MapGet(GetChannelPrices);
         groupBuilder.MapPost(PreviewChannelPrices, "preview");
         groupBuilder.MapPut(SaveChannelPrices, "");

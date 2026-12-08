@@ -10,7 +10,7 @@ public class MarketplaceOrders : IEndpointGroup
 {
     public static void Map(RouteGroupBuilder groupBuilder)
     {
-        groupBuilder.RequireAuthorization();
+        groupBuilder.RequireAuthorization(nameof(RoleSets.OrdersRead));
         groupBuilder.MapGet(GetMarketplaceOrders);
         groupBuilder.MapPost(IngestMarketplaceOrder);
         groupBuilder.MapPatch(SetMarketplaceOrderStatus, "{id:int}/status");

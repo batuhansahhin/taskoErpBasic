@@ -1,4 +1,5 @@
 using Tasko.Application.Common.Interfaces;
+using Tasko.Application.Common.Security;
 using Tasko.Infrastructure.Data;
 using Tasko.Infrastructure.EArchive;
 using Tasko.Infrastructure.Marketplaces;
@@ -9,6 +10,9 @@ using Tasko.Application.Sales.Storefront.Commands.PreviewB2CIntegrationQuery;
 using Tasko.Infrastructure.Data.Interceptors;
 using Tasko.Infrastructure.Identity;
 using Tasko.Infrastructure.Inventory;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -84,7 +88,19 @@ public static class DependencyInjection
             })
             .AddIdentityCookies();
 
-        builder.Services.AddAuthorizationBuilder();
+        // /api altındaki uçlar (dosya döndürenler dahil) yönlendirme yerine 401/403 döner.
+        builder.Services.ConfigureApplicationCookie(options =>
+        {
+            options.Events.OnRedirectToLogin = context => ApiAwareRedirect(context, StatusCodes.Status401Unauthorized);
+            options.Events.OnRedirectToAccessDenied = context => ApiAwareRedirect(context, StatusCodes.Status403Forbidden);
+        });
+
+        var authorization = builder.Services.AddAuthorizationBuilder()
+            .AddPolicy(AuthorizationPolicies.Authenticated, policy => policy.RequireAuthenticatedUser());
+        foreach (var (name, roles) in AuthorizationPolicies.RoleSetPolicies())
+        {
+            authorization.AddPolicy(name, policy => policy.RequireRole(roles));
+        }
 
         builder.Services
             .AddIdentityCore<ApplicationUser>()
@@ -99,5 +115,19 @@ public static class DependencyInjection
         builder.Services.AddSingleton<IDealerSession, DealerSession>();
         builder.Services.AddSingleton<IStorefrontCustomerSession, StorefrontCustomerSession>();
         builder.Services.AddTransient<IIdentityService, IdentityService>();
+    }
+
+    private static Task ApiAwareRedirect(RedirectContext<CookieAuthenticationOptions> context, int apiStatusCode)
+    {
+        if (context.Request.Path.StartsWithSegments("/api"))
+        {
+            context.Response.StatusCode = apiStatusCode;
+        }
+        else
+        {
+            context.Response.Redirect(context.RedirectUri);
+        }
+
+        return Task.CompletedTask;
     }
 }

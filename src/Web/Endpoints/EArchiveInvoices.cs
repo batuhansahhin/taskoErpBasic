@@ -12,7 +12,7 @@ public class EArchiveInvoices : IEndpointGroup
 
     public static void Map(RouteGroupBuilder groupBuilder)
     {
-        groupBuilder.RequireAuthorization();
+        groupBuilder.RequireAuthorization(nameof(RoleSets.Finance));
         groupBuilder.MapGet(GetEArchivePool);
         groupBuilder.MapPost(IssueEArchiveInvoices);
         groupBuilder.MapGet(GetEArchiveCredentials, "credentials");

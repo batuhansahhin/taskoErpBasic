@@ -5,7 +5,7 @@ using Tasko.Domain.Enums;
 
 namespace Tasko.Application.Inventory.StockEntries.Queries.GetStockEntry;
 
-[Authorize]
+[Authorize(Roles = RoleSets.StockMovements)]
 public record GetStockEntryQuery(int Id) : IRequest<StockEntryDetailDto>;
 
 public class StockEntryLineDto

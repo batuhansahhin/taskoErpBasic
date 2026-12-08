@@ -16,7 +16,7 @@ using ValidationException = Tasko.Application.Common.Exceptions.ValidationExcept
 
 namespace Tasko.Application.Sales.Marketplace.Commands.IngestMarketplaceOrder;
 
-[Authorize]
+[Authorize(Roles = RoleSets.Channels)]
 public record IngestMarketplaceOrderCommand : IRequest<MarketplaceOrderResultDto>
 {
     public string? OrderNumber { get; init; }

@@ -4,10 +4,10 @@ using Tasko.Application.Common.Security;
 
 namespace Tasko.Application.Sales.Campaigns.Queries.GetCampaignHelpers;
 
-[Authorize]
+[Authorize(Roles = RoleSets.Channels)]
 public record GetSlowMovingProductsQuery(decimal MinStock = 10m) : IRequest<IReadOnlyList<CampaignHelperProductDto>>;
 
-[Authorize]
+[Authorize(Roles = RoleSets.Channels)]
 public record GetNewArrivalProductsQuery(int Days = 15) : IRequest<IReadOnlyList<CampaignHelperProductDto>>;
 
 public class CampaignHelperProductDto

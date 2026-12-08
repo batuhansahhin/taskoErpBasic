@@ -9,7 +9,7 @@ using ValidationException = Tasko.Application.Common.Exceptions.ValidationExcept
 
 namespace Tasko.Application.Sales.Marketplace.Commands.SetMarketplaceOrderStatus;
 
-[Authorize]
+[Authorize(Roles = RoleSets.Channels)]
 public record SetMarketplaceOrderStatusCommand : IRequest
 {
     public int OrderId { get; init; }

@@ -5,7 +5,7 @@ using Tasko.Domain.Entities;
 
 namespace Tasko.Application.Inventory.StockCards.Commands.AttachStockCardBarcode;
 
-[Authorize]
+[Authorize(Roles = RoleSets.InventoryWrite)]
 public record AttachStockCardBarcodeCommand(int StockCardId, string Barcode) : IRequest;
 
 public class AttachStockCardBarcodeCommandValidator : AbstractValidator<AttachStockCardBarcodeCommand>

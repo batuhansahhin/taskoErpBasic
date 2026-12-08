@@ -10,7 +10,7 @@ using ValidationException = Tasko.Application.Common.Exceptions.ValidationExcept
 
 namespace Tasko.Application.Inventory.StockEntries.Commands.ImportOpeningStock;
 
-[Authorize]
+[Authorize(Roles = RoleSets.StockMovements)]
 public record ImportOpeningStockCommand(int WarehouseId, DateOnly DocumentDate, byte[] Content, bool DryRun) : IRequest<OpeningStockImportDto>;
 
 public class OpeningStockImportRowDto

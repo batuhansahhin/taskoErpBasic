@@ -5,7 +5,7 @@ using Tasko.Domain.Enums;
 
 namespace Tasko.Application.Sales.Marketplace.Queries.GetIntegrationLogs;
 
-[Authorize]
+[Authorize(Roles = RoleSets.Channels)]
 public record GetIntegrationLogsQuery(SalesChannel? Channel, int? CredentialId, bool? Succeeded, DateOnly? Date, int? Take) : IRequest<IReadOnlyList<IntegrationLogDto>>;
 
 public class IntegrationLogDto

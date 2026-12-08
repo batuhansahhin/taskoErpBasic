@@ -10,7 +10,7 @@ using ValidationException = Tasko.Application.Common.Exceptions.ValidationExcept
 
 namespace Tasko.Application.Parties.Customers.Commands.RecordCustomerCollection;
 
-[Authorize]
+[Authorize(Roles = RoleSets.PartiesWrite)]
 public record RecordCustomerCollectionCommand : IRequest<CustomerBalanceDto>
 {
     public int CustomerId { get; init; }

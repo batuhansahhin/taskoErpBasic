@@ -4,7 +4,7 @@ using Tasko.Application.Common.Security;
 
 namespace Tasko.Application.Sales.Campaigns.Commands.DeleteCampaign;
 
-[Authorize]
+[Authorize(Roles = RoleSets.Channels)]
 public record DeleteCampaignCommand(int Id) : IRequest;
 
 public class DeleteCampaignCommandHandler : IRequestHandler<DeleteCampaignCommand>

@@ -5,7 +5,7 @@ using Tasko.Domain.Entities;
 
 namespace Tasko.Application.Inventory.PriceLists.Commands;
 
-[Authorize(Roles = "Administrator,StockClerk,Finance")]
+[Authorize(Roles = RoleSets.PriceLists)]
 public record CopyPriceListCommand : IRequest<int>
 {
     public int SourceId { get; init; }

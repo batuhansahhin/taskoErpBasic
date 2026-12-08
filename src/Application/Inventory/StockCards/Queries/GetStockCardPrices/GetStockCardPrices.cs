@@ -5,7 +5,7 @@ using Tasko.Domain.Enums;
 
 namespace Tasko.Application.Inventory.StockCards.Queries.GetStockCardPrices;
 
-[Authorize]
+[Authorize(Roles = RoleSets.InventoryRead)]
 public record GetStockCardPricesQuery(int StockCardId, PriceKind Kind) : IRequest<IReadOnlyList<StockCardPriceDto>>;
 
 public class GetStockCardPricesQueryHandler : IRequestHandler<GetStockCardPricesQuery, IReadOnlyList<StockCardPriceDto>>

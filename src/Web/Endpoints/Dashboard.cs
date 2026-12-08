@@ -7,7 +7,7 @@ public class Dashboard : IEndpointGroup
 {
     public static void Map(RouteGroupBuilder groupBuilder)
     {
-        groupBuilder.RequireAuthorization();
+        groupBuilder.RequireAuthorization(nameof(RoleSets.Dashboard));
         groupBuilder.MapGet(GetOwnerDashboard);
     }
 

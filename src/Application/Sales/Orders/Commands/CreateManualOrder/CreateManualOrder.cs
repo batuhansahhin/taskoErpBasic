@@ -6,7 +6,7 @@ using Tasko.Domain.Enums;
 
 namespace Tasko.Application.Sales.Orders.Commands.CreateManualOrder;
 
-[Authorize]
+[Authorize(Roles = RoleSets.Channels)]
 public record CreateManualOrderCommand : IRequest<MarketplaceOrderResultDto>
 {
     public SalesChannel Channel { get; init; }

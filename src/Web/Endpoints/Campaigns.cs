@@ -10,7 +10,7 @@ public class Campaigns : IEndpointGroup
 {
     public static void Map(RouteGroupBuilder groupBuilder)
     {
-        groupBuilder.RequireAuthorization();
+        groupBuilder.RequireAuthorization(nameof(RoleSets.Channels));
         groupBuilder.MapGet(GetCampaigns);
         groupBuilder.MapGet(GetCampaign, "{id:int}");
         groupBuilder.MapPost(CreateCampaign);

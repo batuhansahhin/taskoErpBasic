@@ -5,7 +5,7 @@ using Tasko.Application.Parties;
 
 namespace Tasko.Application.Parties.Customers.Commands.SetCustomerDealer;
 
-[Authorize]
+[Authorize(Roles = RoleSets.PartiesRead)]
 public record SetCustomerDealerCommand : IRequest
 {
     public int CustomerId { get; init; }

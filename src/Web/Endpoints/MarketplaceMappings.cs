@@ -9,7 +9,7 @@ public class MarketplaceMappings : IEndpointGroup
 {
     public static void Map(RouteGroupBuilder groupBuilder)
     {
-        groupBuilder.RequireAuthorization();
+        groupBuilder.RequireAuthorization(nameof(RoleSets.Channels));
         groupBuilder.MapGet(GetMarketplaceMappings);
         groupBuilder.MapPut(UpsertMarketplaceMapping, "");
         groupBuilder.MapGet(GetMarketplaceSyncQueue, "syncs");

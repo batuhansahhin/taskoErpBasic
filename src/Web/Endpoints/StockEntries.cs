@@ -14,7 +14,7 @@ public class StockEntries : IEndpointGroup
 {
     public static void Map(RouteGroupBuilder groupBuilder)
     {
-        groupBuilder.RequireAuthorization();
+        groupBuilder.RequireAuthorization(nameof(RoleSets.StockMovements));
 
         groupBuilder.MapGet(GetStockEntries);
         groupBuilder.MapGet(GetStockEntryLookups, "lookups");

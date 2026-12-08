@@ -12,7 +12,7 @@ public class Products : IEndpointGroup
 {
     public static void Map(RouteGroupBuilder groupBuilder)
     {
-        groupBuilder.RequireAuthorization();
+        groupBuilder.RequireAuthorization(nameof(RoleSets.InventoryRead));
         groupBuilder.MapGet(LookupProducts, "lookup");
         groupBuilder.MapGet(GetProductChannelPrices, "{productId:int}/channel-prices");
         groupBuilder.MapPut(SaveProductChannelPrices, "{productId:int}/channel-prices");

@@ -19,7 +19,7 @@ public record StockCountLineInput
     public decimal CountedQuantity { get; init; }
 }
 
-[Authorize]
+[Authorize(Roles = RoleSets.StockMovements)]
 public record RecordStockCountBatchCommand : IRequest<IReadOnlyList<StockMovementResultDto>>
 {
     public int WarehouseId { get; init; }

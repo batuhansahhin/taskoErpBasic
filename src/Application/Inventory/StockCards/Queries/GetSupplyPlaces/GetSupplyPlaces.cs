@@ -4,7 +4,7 @@ using Tasko.Application.Common.Security;
 
 namespace Tasko.Application.Inventory.StockCards.Queries.GetSupplyPlaces;
 
-[Authorize]
+[Authorize(Roles = RoleSets.InventoryRead)]
 public record GetSupplyPlacesQuery(int StockCardId) : IRequest<IReadOnlyList<StockSupplyPlaceDto>>;
 
 public class GetSupplyPlacesQueryHandler : IRequestHandler<GetSupplyPlacesQuery, IReadOnlyList<StockSupplyPlaceDto>>

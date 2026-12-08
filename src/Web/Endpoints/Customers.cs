@@ -17,7 +17,7 @@ public class Customers : IEndpointGroup
 {
     public static void Map(RouteGroupBuilder groupBuilder)
     {
-        groupBuilder.RequireAuthorization();
+        groupBuilder.RequireAuthorization(nameof(RoleSets.PartiesRead));
         groupBuilder.MapGet(GetCustomers);
         groupBuilder.MapGet(GetCustomerForm, "form");
         groupBuilder.MapGet(SearchCustomers, "search");

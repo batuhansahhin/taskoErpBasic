@@ -5,7 +5,7 @@ using Tasko.Domain.Enums;
 
 namespace Tasko.Application.Inventory.StockAdjustments.Queries.GetStockLedger;
 
-[Authorize]
+[Authorize(Roles = RoleSets.StockReports)]
 public record GetStockLedgerQuery : IRequest<StockLedgerPageDto>
 {
     public DateOnly? From { get; init; }

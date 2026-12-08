@@ -10,7 +10,7 @@ using ValidationException = Tasko.Application.Common.Exceptions.ValidationExcept
 
 namespace Tasko.Application.Parties.Suppliers.Commands.RecordSupplierOpeningBalance;
 
-[Authorize]
+[Authorize(Roles = RoleSets.PartiesWrite)]
 public record RecordSupplierOpeningBalanceCommand : IRequest<SupplierBalanceDto>
 {
     public int SupplierId { get; init; }

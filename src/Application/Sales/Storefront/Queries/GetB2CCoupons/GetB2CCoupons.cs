@@ -5,7 +5,7 @@ using Tasko.Application.Sales.Storefront.Commands.CreateB2CCoupon;
 
 namespace Tasko.Application.Sales.Storefront.Queries.GetB2CCoupons;
 
-[Authorize]
+[Authorize(Roles = RoleSets.Channels)]
 public record GetB2CCouponsQuery : IRequest<IReadOnlyList<B2CCouponDto>>;
 
 public class GetB2CCouponsQueryHandler : IRequestHandler<GetB2CCouponsQuery, IReadOnlyList<B2CCouponDto>>

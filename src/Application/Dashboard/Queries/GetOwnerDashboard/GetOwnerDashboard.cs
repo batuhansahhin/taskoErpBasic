@@ -5,7 +5,7 @@ using Tasko.Domain.Enums;
 
 namespace Tasko.Application.Dashboard.Queries.GetOwnerDashboard;
 
-[Authorize]
+[Authorize(Roles = RoleSets.Dashboard)]
 public record GetOwnerDashboardQuery : IRequest<OwnerDashboardDto>;
 
 public class OwnerDashboardDto

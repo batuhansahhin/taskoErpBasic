@@ -7,7 +7,7 @@ using Tasko.Domain.Sales;
 
 namespace Tasko.Application.Sales.ChannelPrices.Commands.SaveChannelPrices;
 
-[Authorize]
+[Authorize(Roles = RoleSets.Channels)]
 public record SaveChannelPricesCommand : IRequest
 {
     public int StockCardId { get; init; }

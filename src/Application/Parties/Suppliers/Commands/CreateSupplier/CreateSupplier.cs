@@ -7,7 +7,7 @@ using Tasko.Domain.Enums;
 
 namespace Tasko.Application.Parties.Suppliers.Commands.CreateSupplier;
 
-[Authorize]
+[Authorize(Roles = RoleSets.PartiesWrite)]
 public record CreateSupplierCommand : IRequest<int>
 {
     public string Name { get; init; } = string.Empty;

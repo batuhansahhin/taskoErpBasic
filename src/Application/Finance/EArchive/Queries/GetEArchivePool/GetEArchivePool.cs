@@ -5,7 +5,7 @@ using Tasko.Domain.Enums;
 
 namespace Tasko.Application.Finance.EArchive.Queries.GetEArchivePool;
 
-[Authorize]
+[Authorize(Roles = RoleSets.Finance)]
 public record GetEArchivePoolQuery(bool Invoiced) : IRequest<IReadOnlyList<EArchivePoolItemDto>>;
 
 public class EArchivePoolItemDto

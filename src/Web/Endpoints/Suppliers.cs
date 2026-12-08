@@ -15,7 +15,7 @@ public class Suppliers : IEndpointGroup
 {
     public static void Map(RouteGroupBuilder groupBuilder)
     {
-        groupBuilder.RequireAuthorization();
+        groupBuilder.RequireAuthorization(nameof(RoleSets.PartiesRead));
         groupBuilder.MapGet(GetSuppliers);
         groupBuilder.MapGet(GetSupplierForm, "form");
         groupBuilder.MapGet(GetSupplierDetail, "{id:int}");

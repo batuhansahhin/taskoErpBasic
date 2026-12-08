@@ -6,7 +6,7 @@ using Tasko.Domain.Entities;
 
 namespace Tasko.Application.Finance.CashCloses.Commands.CloseCashDay;
 
-[Authorize]
+[Authorize(Roles = RoleSets.Finance)]
 public record CloseCashDayCommand : IRequest<CashCloseDto>
 {
     public DateOnly? BusinessDate { get; init; }

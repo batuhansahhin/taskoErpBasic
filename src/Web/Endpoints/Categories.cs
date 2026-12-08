@@ -7,7 +7,7 @@ public class Categories : IEndpointGroup
 {
     public static void Map(RouteGroupBuilder groupBuilder)
     {
-        groupBuilder.RequireAuthorization();
+        groupBuilder.RequireAuthorization(nameof(RoleSets.InventoryRead));
         groupBuilder.MapGet(GetCategories);
     }
 

@@ -6,7 +6,7 @@ using ValidationException = Tasko.Application.Common.Exceptions.ValidationExcept
 
 namespace Tasko.Application.Inventory.StockCategories.Commands.DeleteStockCategory;
 
-[Authorize]
+[Authorize(Roles = RoleSets.InventoryWrite)]
 public record DeleteStockCategoryCommand(int Id) : IRequest;
 
 public class DeleteStockCategoryCommandHandler : IRequestHandler<DeleteStockCategoryCommand>

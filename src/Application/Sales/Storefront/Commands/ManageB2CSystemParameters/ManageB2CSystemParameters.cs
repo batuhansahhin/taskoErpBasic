@@ -4,10 +4,10 @@ using Tasko.Application.Common.Security;
 
 namespace Tasko.Application.Sales.Storefront.Commands.ManageB2CSystemParameters;
 
-[Authorize]
+[Authorize(Roles = RoleSets.Channels)]
 public record GetB2CSystemParametersQuery : IRequest<B2CSystemParametersDto>;
 
-[Authorize]
+[Authorize(Roles = RoleSets.Channels)]
 public record UpdateB2CSystemParametersCommand : IRequest<B2CSystemParametersDto>
 {
     public bool UnpublishWhenOutOfStock { get; init; }

@@ -6,7 +6,7 @@ using Tasko.Domain.Enums;
 
 namespace Tasko.Application.Inventory.StockCategories.Commands.UpdateStockCategory;
 
-[Authorize(Roles = "Administrator,StockClerk")]
+[Authorize(Roles = RoleSets.InventoryWrite)]
 public record UpdateStockCategoryCommand : IRequest
 {
     public int Id { get; init; }

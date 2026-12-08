@@ -5,7 +5,7 @@ using Tasko.Domain.Entities;
 
 namespace Tasko.Application.Inventory.StockCards.Commands.AddSupplyPlace;
 
-[Authorize]
+[Authorize(Roles = RoleSets.InventoryWrite)]
 public record AddSupplyPlaceCommand : IRequest<int>
 {
     public int StockCardId { get; init; }

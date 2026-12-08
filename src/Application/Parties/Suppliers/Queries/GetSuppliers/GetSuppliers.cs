@@ -5,7 +5,7 @@ using Tasko.Application.Common.Security;
 
 namespace Tasko.Application.Parties.Suppliers.Queries.GetSuppliers;
 
-[Authorize]
+[Authorize(Roles = RoleSets.PartiesRead)]
 public record GetSuppliersQuery : IRequest<IReadOnlyList<SupplierListItemDto>>;
 
 public class GetSuppliersQueryHandler : IRequestHandler<GetSuppliersQuery, IReadOnlyList<SupplierListItemDto>>

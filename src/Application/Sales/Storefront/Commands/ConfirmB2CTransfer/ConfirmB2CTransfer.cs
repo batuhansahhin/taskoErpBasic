@@ -7,7 +7,7 @@ using ValidationException = Tasko.Application.Common.Exceptions.ValidationExcept
 
 namespace Tasko.Application.Sales.Storefront.Commands.ConfirmB2CTransfer;
 
-[Authorize]
+[Authorize(Roles = RoleSets.Channels)]
 public record ConfirmB2CTransferCommand(int OrderId) : IRequest;
 
 public class ConfirmB2CTransferCommandHandler : IRequestHandler<ConfirmB2CTransferCommand>

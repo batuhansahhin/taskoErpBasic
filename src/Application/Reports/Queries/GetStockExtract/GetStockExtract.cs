@@ -6,7 +6,7 @@ using Tasko.Domain.Enums;
 
 namespace Tasko.Application.Reports.Queries.GetStockExtract;
 
-[Authorize]
+[Authorize(Roles = RoleSets.StockReports)]
 public record GetStockExtractQuery : IRequest<StockExtractDto>
 {
     public int StockCardId { get; init; }

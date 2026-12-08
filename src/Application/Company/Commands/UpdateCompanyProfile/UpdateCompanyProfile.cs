@@ -8,7 +8,7 @@ using ValidationException = Tasko.Application.Common.Exceptions.ValidationExcept
 
 namespace Tasko.Application.Numbering.Commands.UpdateCompanyProfile;
 
-[Authorize]
+[Authorize(Roles = RoleSets.Admin)]
 public record UpdateCompanySeriesInput
 {
     public string Key { get; init; } = string.Empty;
@@ -18,7 +18,7 @@ public record UpdateCompanySeriesInput
     public int Digits { get; init; }
 }
 
-[Authorize]
+[Authorize(Roles = RoleSets.Admin)]
 public record UpdateCompanyProfileCommand : IRequest<CompanyProfileDto>
 {
     public string Name { get; init; } = string.Empty;

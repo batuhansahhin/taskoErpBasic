@@ -5,7 +5,7 @@ using Tasko.Domain.Enums;
 
 namespace Tasko.Application.Reports.Queries.GetSalesProfit;
 
-[Authorize]
+[Authorize(Roles = RoleSets.Finance)]
 public record GetSalesProfitQuery : IRequest<SalesProfitDto>
 {
     public DateOnly? From { get; init; }

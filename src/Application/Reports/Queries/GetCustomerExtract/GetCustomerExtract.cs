@@ -5,7 +5,7 @@ using Tasko.Domain.Enums;
 
 namespace Tasko.Application.Reports.Queries.GetCustomerExtract;
 
-[Authorize]
+[Authorize(Roles = RoleSets.Finance)]
 public record GetCustomerExtractQuery : IRequest<CustomerExtractDto>
 {
     public int CustomerId { get; init; }

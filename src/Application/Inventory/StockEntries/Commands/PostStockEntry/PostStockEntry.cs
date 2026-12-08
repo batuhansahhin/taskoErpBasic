@@ -12,7 +12,7 @@ using ValidationException = Tasko.Application.Common.Exceptions.ValidationExcept
 
 namespace Tasko.Application.Inventory.StockEntries.Commands.PostStockEntry;
 
-[Authorize(Roles = "Administrator,StockClerk")]
+[Authorize(Roles = RoleSets.StockMovements)]
 public record PostStockEntryCommand(int Id) : IRequest;
 
 public class PostStockEntryCommandHandler : IRequestHandler<PostStockEntryCommand>

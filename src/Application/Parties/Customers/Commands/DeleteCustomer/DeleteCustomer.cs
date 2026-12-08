@@ -7,7 +7,7 @@ using ValidationException = Tasko.Application.Common.Exceptions.ValidationExcept
 
 namespace Tasko.Application.Parties.Customers.Commands.DeleteCustomer;
 
-[Authorize]
+[Authorize(Roles = RoleSets.PartiesWrite)]
 public record DeleteCustomerCommand(int Id) : IRequest;
 
 public class DeleteCustomerCommandHandler : IRequestHandler<DeleteCustomerCommand>

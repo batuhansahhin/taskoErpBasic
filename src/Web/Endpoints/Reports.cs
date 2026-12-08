@@ -17,7 +17,7 @@ public class Reports : IEndpointGroup
 
     public static void Map(RouteGroupBuilder groupBuilder)
     {
-        groupBuilder.RequireAuthorization();
+        groupBuilder.RequireAuthorization(nameof(RoleSets.StockReports));
         groupBuilder.MapGet(GetStockExtract, "stock-extract");
         groupBuilder.MapGet(ExportStockExtract, "stock-extract.xlsx");
         groupBuilder.MapGet(GetInventoryValuation, "inventory");

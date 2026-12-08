@@ -7,7 +7,7 @@ using Tasko.Domain.Enums;
 
 namespace Tasko.Application.Sales.Campaigns.Commands.SaveCampaign;
 
-[Authorize]
+[Authorize(Roles = RoleSets.Channels)]
 public record SaveCampaignCommand : IRequest<CampaignDto>
 {
     public int? Id { get; init; }

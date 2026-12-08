@@ -4,7 +4,7 @@ using Tasko.Application.Common.Security;
 
 namespace Tasko.Application.Inventory.PriceLists.Commands;
 
-[Authorize(Roles = "Administrator,StockClerk,Finance")]
+[Authorize(Roles = RoleSets.PriceLists)]
 public record DeletePriceListCommand(int Id) : IRequest;
 
 public class DeletePriceListCommandHandler : IRequestHandler<DeletePriceListCommand>

@@ -5,7 +5,7 @@ using Tasko.Domain.Enums;
 
 namespace Tasko.Application.Sales.Storefront.Queries.GetB2CCustomers;
 
-[Authorize]
+[Authorize(Roles = RoleSets.Channels)]
 public record GetB2CCustomersQuery : IRequest<B2CCustomersSummaryDto>;
 
 public class B2CCustomersSummaryDto

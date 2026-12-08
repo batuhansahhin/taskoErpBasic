@@ -6,7 +6,7 @@ using Tasko.Domain.Inventory;
 
 namespace Tasko.Application.Inventory.StockAdjustments.Commands.RecordWaste;
 
-[Authorize]
+[Authorize(Roles = RoleSets.StockMovements)]
 public record RecordWasteCommand : IRequest<StockMovementResultDto>
 {
     public int WarehouseId { get; init; }

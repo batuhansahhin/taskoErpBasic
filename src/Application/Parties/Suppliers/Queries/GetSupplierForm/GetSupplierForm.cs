@@ -5,7 +5,7 @@ using Tasko.Application.Common.Security;
 
 namespace Tasko.Application.Parties.Suppliers.Queries.GetSupplierForm;
 
-[Authorize]
+[Authorize(Roles = RoleSets.PartiesRead)]
 public record GetSupplierFormQuery : IRequest<PartyFormDto>;
 
 public class GetSupplierFormQueryHandler : IRequestHandler<GetSupplierFormQuery, PartyFormDto>

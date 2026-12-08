@@ -7,7 +7,7 @@ using ValidationException = Tasko.Application.Common.Exceptions.ValidationExcept
 
 namespace Tasko.Application.Finance.EArchive.Commands.IssueEArchiveInvoices;
 
-[Authorize]
+[Authorize(Roles = RoleSets.Finance)]
 public record IssueEArchiveInvoicesCommand : IRequest<IReadOnlyList<IssuedEArchiveInvoiceDto>>
 {
     public EArchiveProvider Provider { get; init; }

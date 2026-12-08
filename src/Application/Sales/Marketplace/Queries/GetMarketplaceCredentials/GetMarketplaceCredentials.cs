@@ -6,7 +6,7 @@ using Tasko.Domain.Enums;
 
 namespace Tasko.Application.Sales.Marketplace.Queries.GetMarketplaceCredentials;
 
-[Authorize]
+[Authorize(Roles = RoleSets.Channels)]
 public record GetMarketplaceCredentialsQuery : IRequest<IReadOnlyList<MarketplaceCredentialDto>>;
 
 public class MarketplaceCredentialDto

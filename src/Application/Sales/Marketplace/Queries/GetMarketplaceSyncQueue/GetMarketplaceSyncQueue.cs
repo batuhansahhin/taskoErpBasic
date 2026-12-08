@@ -4,7 +4,7 @@ using Tasko.Application.Common.Security;
 
 namespace Tasko.Application.Sales.Marketplace.Queries.GetMarketplaceSyncQueue;
 
-[Authorize]
+[Authorize(Roles = RoleSets.Channels)]
 public record GetMarketplaceSyncQueueQuery : IRequest<IReadOnlyList<MarketplaceSyncQueueItemDto>>;
 
 public class MarketplaceSyncQueueItemDto

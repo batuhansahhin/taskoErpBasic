@@ -5,7 +5,7 @@ using Tasko.Domain.Sales;
 
 namespace Tasko.Application.Sales.ChannelPrices.Commands.PreviewChannelPrices;
 
-[Authorize]
+[Authorize(Roles = RoleSets.Channels)]
 public record PreviewChannelPricesCommand : IRequest<IReadOnlyList<ChannelPriceRowDto>>
 {
     public decimal UnitCost { get; init; }

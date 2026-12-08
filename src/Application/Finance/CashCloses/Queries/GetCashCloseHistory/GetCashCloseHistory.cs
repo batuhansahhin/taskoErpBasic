@@ -5,7 +5,7 @@ using Tasko.Application.Finance.CashCloses.Queries.GetCashClose;
 
 namespace Tasko.Application.Finance.CashCloses.Queries.GetCashCloseHistory;
 
-[Authorize]
+[Authorize(Roles = RoleSets.Finance)]
 public record GetCashCloseHistoryQuery(DateOnly? From, DateOnly? To) : IRequest<IReadOnlyList<CashCloseDto>>;
 
 public class GetCashCloseHistoryQueryValidator : AbstractValidator<GetCashCloseHistoryQuery>

@@ -2,7 +2,7 @@ using Tasko.Application.Common.Interfaces;
 using Tasko.Application.Common.Security;
 namespace Tasko.Application.Sales.Marketplace.Commands.SyncMarketplaceChannel;
 
-[Authorize]
+[Authorize(Roles = RoleSets.Channels)]
 public record SyncMarketplaceChannelCommand(int CredentialId) : IRequest<MarketplaceSyncResult>;
 
 public class SyncMarketplaceChannelCommandHandler : IRequestHandler<SyncMarketplaceChannelCommand, MarketplaceSyncResult>

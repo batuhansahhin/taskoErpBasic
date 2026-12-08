@@ -5,10 +5,10 @@ using Tasko.Application.Common.Security;
 
 namespace Tasko.Application.Sales.Storefront.Commands.ManageB2CIntegration;
 
-[Authorize]
+[Authorize(Roles = RoleSets.Channels)]
 public record GetB2CIntegrationQuery : IRequest<B2CIntegrationDto>;
 
-[Authorize]
+[Authorize(Roles = RoleSets.Channels)]
 public record UpdateB2CIntegrationCommand : IRequest<B2CIntegrationDto>
 {
     public bool IsStorefrontActive { get; init; } = true;
@@ -22,7 +22,7 @@ public record UpdateB2CIntegrationCommand : IRequest<B2CIntegrationDto>
     public bool RotateApiKey { get; init; }
 }
 
-[Authorize]
+[Authorize(Roles = RoleSets.Channels)]
 public record GetB2CIntegrationLogsQuery : IRequest<IReadOnlyList<B2CIntegrationLogDto>>;
 
 public class B2CIntegrationDto

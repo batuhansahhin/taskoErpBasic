@@ -5,7 +5,7 @@ using Tasko.Application.Parties;
 
 namespace Tasko.Application.Parties.Customers.Queries.SearchCustomers;
 
-[Authorize]
+[Authorize(Roles = RoleSets.PartiesRead)]
 public record SearchCustomersQuery(string? Term) : IRequest<IReadOnlyList<CustomerListItemDto>>;
 
 public class SearchCustomersQueryHandler : IRequestHandler<SearchCustomersQuery, IReadOnlyList<CustomerListItemDto>>

@@ -11,7 +11,7 @@ public class StockAdjustments : IEndpointGroup
 {
     public static void Map(RouteGroupBuilder groupBuilder)
     {
-        groupBuilder.RequireAuthorization();
+        groupBuilder.RequireAuthorization(nameof(RoleSets.StockMovements));
         groupBuilder.MapPost(RecordWaste, "waste");
         groupBuilder.MapPost(RecordReturn, "returns");
         groupBuilder.MapPost(RecordStockCount, "counts");

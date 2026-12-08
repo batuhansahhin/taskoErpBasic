@@ -5,7 +5,7 @@ using Tasko.Domain.Enums;
 
 namespace Tasko.Application.Inventory.StockCategories.Queries.GetStockCategories;
 
-[Authorize]
+[Authorize(Roles = RoleSets.InventoryRead)]
 public record GetStockCategoriesQuery : IRequest<IReadOnlyList<StockCategoryListItemDto>>;
 
 public class StockCategoryListItemDto

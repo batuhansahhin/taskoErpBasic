@@ -9,7 +9,7 @@ public class PackingLabels : IEndpointGroup
 
     public static void Map(RouteGroupBuilder groupBuilder)
     {
-        groupBuilder.RequireAuthorization();
+        groupBuilder.RequireAuthorization(nameof(RoleSets.OrdersRead));
         groupBuilder.MapGet(GetPackingLabels);
     }
 

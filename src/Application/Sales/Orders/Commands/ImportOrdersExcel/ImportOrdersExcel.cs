@@ -10,7 +10,7 @@ using ValidationException = Tasko.Application.Common.Exceptions.ValidationExcept
 
 namespace Tasko.Application.Sales.Orders.Commands.ImportOrdersExcel;
 
-[Authorize]
+[Authorize(Roles = RoleSets.Channels)]
 public record ImportOrdersExcelCommand(byte[] Content, bool DryRun) : IRequest<IReadOnlyList<OrderImportRowDto>>;
 
 public class OrderImportRowDto

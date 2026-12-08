@@ -14,7 +14,7 @@ public class MarketplaceCredentials : IEndpointGroup
 
     public static void Map(RouteGroupBuilder groupBuilder)
     {
-        groupBuilder.RequireAuthorization();
+        groupBuilder.RequireAuthorization(nameof(RoleSets.Channels));
         groupBuilder.MapGet(GetMarketplaceCredentials);
         groupBuilder.MapPost(CreateMarketplaceCredential);
         groupBuilder.MapPut(UpdateMarketplaceCredential, "{id}");

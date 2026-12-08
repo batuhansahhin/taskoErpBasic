@@ -6,7 +6,7 @@ using Tasko.Domain.Enums;
 
 namespace Tasko.Application.Finance.EArchive.Commands.SaveEArchiveCredential;
 
-[Authorize]
+[Authorize(Roles = RoleSets.Finance)]
 public record SaveEArchiveCredentialCommand : IRequest
 {
     public EArchiveProvider Provider { get; init; }

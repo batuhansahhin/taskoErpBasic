@@ -4,7 +4,7 @@ using Tasko.Application.Common.Security;
 
 namespace Tasko.Application.Inventory.PriceLists.Queries;
 
-[Authorize(Roles = "Administrator,StockClerk,Finance")]
+[Authorize(Roles = RoleSets.PriceLists)]
 public record GetPriceListDetailQuery(int Id) : IRequest<PriceListDetailDto>;
 
 public class GetPriceListDetailQueryHandler : IRequestHandler<GetPriceListDetailQuery, PriceListDetailDto>

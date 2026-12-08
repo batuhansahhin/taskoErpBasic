@@ -4,7 +4,7 @@ using Tasko.Application.Common.Security;
 
 namespace Tasko.Application.Inventory.StockCards.Queries.GetBundleComponents;
 
-[Authorize]
+[Authorize(Roles = RoleSets.InventoryRead)]
 public record GetBundleComponentsQuery(int StockCardId) : IRequest<IReadOnlyList<BundleComponentDto>>;
 
 public class BundleComponentDto

@@ -6,7 +6,7 @@ using Tasko.Domain.Enums;
 
 namespace Tasko.Application.Sales.Orders.Queries.ExportOrdersExcel;
 
-[Authorize]
+[Authorize(Roles = RoleSets.OrdersRead)]
 public record ExportOrdersExcelQuery(MarketplaceOrderStatus? Status) : IRequest<OrderExcelFileDto>;
 
 public class ExportOrdersExcelQueryHandler : IRequestHandler<ExportOrdersExcelQuery, OrderExcelFileDto>

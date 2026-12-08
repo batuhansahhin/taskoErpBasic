@@ -2,7 +2,7 @@ using Tasko.Application.Common.Interfaces;
 using Tasko.Application.Common.Security;
 namespace Tasko.Application.Sales.Marketplace.Commands.TestMarketplaceConnection;
 
-[Authorize]
+[Authorize(Roles = RoleSets.Channels)]
 public record TestMarketplaceConnectionCommand(int CredentialId) : IRequest<MarketplaceConnectionResult>;
 
 public class TestMarketplaceConnectionCommandHandler : IRequestHandler<TestMarketplaceConnectionCommand, MarketplaceConnectionResult>

@@ -5,7 +5,7 @@ using Tasko.Domain.Enums;
 
 namespace Tasko.Application.Finance.CashCloses.Queries.GetCashClose;
 
-[Authorize]
+[Authorize(Roles = RoleSets.Finance)]
 public record GetCashCloseQuery(DateOnly? Date) : IRequest<CashCloseDto>;
 
 public class CashCloseDto

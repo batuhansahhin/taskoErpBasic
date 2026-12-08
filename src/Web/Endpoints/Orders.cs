@@ -16,7 +16,7 @@ public class Orders : IEndpointGroup
 
     public static void Map(RouteGroupBuilder groupBuilder)
     {
-        groupBuilder.RequireAuthorization();
+        groupBuilder.RequireAuthorization(nameof(RoleSets.OrdersRead));
         groupBuilder.MapGet(GetOrderAvailability, "availability");
         groupBuilder.MapPost(CreateManualOrder);
         groupBuilder.MapGet(GetOrderExcelTemplate, "excel-template");

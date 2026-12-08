@@ -7,7 +7,7 @@ using Tasko.Domain.Enums;
 
 namespace Tasko.Application.Sales.Storefront.Commands.SaveB2CCatalogItem;
 
-[Authorize]
+[Authorize(Roles = RoleSets.Channels)]
 public record SaveB2CCatalogItemCommand : IRequest
 {
     public int StockCardId { get; init; }

@@ -5,7 +5,7 @@ using Tasko.Application.Sales.Storefront.Queries.GetB2CStorefrontCategories;
 
 namespace Tasko.Application.Sales.Storefront.Commands.SaveB2CStorefrontCategory;
 
-[Authorize]
+[Authorize(Roles = RoleSets.Channels)]
 public record SaveB2CStorefrontCategoryCommand : IRequest<B2CStorefrontCategoryDto>
 {
     public int Id { get; init; }

@@ -5,7 +5,7 @@ using Tasko.Domain.Enums;
 
 namespace Tasko.Application.Sales.Marketplace.Queries.GetMarketplaceMappings;
 
-[Authorize]
+[Authorize(Roles = RoleSets.Channels)]
 public record GetMarketplaceMappingsQuery : IRequest<IReadOnlyList<MarketplaceMappingDto>>;
 
 public class MarketplaceMappingDto

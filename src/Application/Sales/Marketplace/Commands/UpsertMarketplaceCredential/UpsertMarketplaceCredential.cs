@@ -9,7 +9,7 @@ using ValidationException = Tasko.Application.Common.Exceptions.ValidationExcept
 
 namespace Tasko.Application.Sales.Marketplace.Commands.UpsertMarketplaceCredential;
 
-[Authorize]
+[Authorize(Roles = RoleSets.Channels)]
 public record UpsertMarketplaceCredentialCommand : IRequest<int>
 {
     public int Id { get; init; }

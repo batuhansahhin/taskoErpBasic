@@ -10,7 +10,7 @@ public class CompanyProfile : IEndpointGroup
 
     public static void Map(RouteGroupBuilder groupBuilder)
     {
-        groupBuilder.RequireAuthorization();
+        groupBuilder.RequireAuthorization(nameof(RoleSets.Admin));
         groupBuilder.MapGet(GetCompanyProfile);
         groupBuilder.MapPut(UpdateCompanyProfile, "");
     }

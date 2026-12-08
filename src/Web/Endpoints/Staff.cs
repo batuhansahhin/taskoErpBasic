@@ -12,10 +12,10 @@ public class Staff : IEndpointGroup
 
     public static void Map(RouteGroupBuilder groupBuilder)
     {
-        groupBuilder.RequireAuthorization();
+        groupBuilder.RequireAuthorization(AuthorizationPolicies.Authenticated);
         groupBuilder.MapGet(Me, "me");
-        groupBuilder.MapGet(ListUsers);
-        groupBuilder.MapPut(SetRoles, "{userId}/roles");
+        groupBuilder.MapGet(ListUsers).RequireAuthorization(nameof(RoleSets.Admin));
+        groupBuilder.MapPut(SetRoles, "{userId}/roles").RequireAuthorization(nameof(RoleSets.Admin));
     }
 
     public static async Task<Ok<StaffMeDto>> Me(UserManager<ApplicationUser> users, ClaimsPrincipal principal)
@@ -36,15 +36,9 @@ public class Staff : IEndpointGroup
         });
     }
 
-    public static async Task<Results<Ok<IReadOnlyList<StaffUserDto>>, ForbidHttpResult>> ListUsers(
-        UserManager<ApplicationUser> users,
-        ClaimsPrincipal principal)
+    public static async Task<Ok<IReadOnlyList<StaffUserDto>>> ListUsers(
+        UserManager<ApplicationUser> users)
     {
-        if (!principal.IsInRole(Roles.Administrator))
-        {
-            return TypedResults.Forbid();
-        }
-
         var list = new List<StaffUserDto>();
         foreach (var item in users.Users.OrderBy(row => row.Email).ToList())
         {
@@ -62,17 +56,11 @@ public class Staff : IEndpointGroup
         return TypedResults.Ok<IReadOnlyList<StaffUserDto>>(list);
     }
 
-    public static async Task<Results<NoContent, NotFound, BadRequest<string>, ForbidHttpResult>> SetRoles(
+    public static async Task<Results<NoContent, NotFound, BadRequest<string>>> SetRoles(
         UserManager<ApplicationUser> users,
-        ClaimsPrincipal principal,
         string userId,
         SetStaffRolesRequest body)
     {
-        if (!principal.IsInRole(Roles.Administrator))
-        {
-            return TypedResults.Forbid();
-        }
-
         var user = await users.FindByIdAsync(userId);
         if (user is null)
         {

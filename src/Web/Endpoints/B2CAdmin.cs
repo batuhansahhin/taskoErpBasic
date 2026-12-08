@@ -30,7 +30,7 @@ public class B2CAdmin : IEndpointGroup
 
     public static void Map(RouteGroupBuilder groupBuilder)
     {
-        groupBuilder.RequireAuthorization();
+        groupBuilder.RequireAuthorization(nameof(RoleSets.Channels));
         groupBuilder.MapGet(GetB2CSettings, "settings");
         groupBuilder.MapPut(UpdateB2CSettings, "settings");
         groupBuilder.MapPost(UploadB2CLogo, "settings/logo");

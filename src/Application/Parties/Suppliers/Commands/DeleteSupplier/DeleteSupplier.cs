@@ -7,7 +7,7 @@ using ValidationException = Tasko.Application.Common.Exceptions.ValidationExcept
 
 namespace Tasko.Application.Parties.Suppliers.Commands.DeleteSupplier;
 
-[Authorize]
+[Authorize(Roles = RoleSets.PartiesWrite)]
 public record DeleteSupplierCommand(int Id) : IRequest;
 
 public class DeleteSupplierCommandHandler : IRequestHandler<DeleteSupplierCommand>

@@ -4,7 +4,7 @@ using Tasko.Application.Common.Security;
 
 namespace Tasko.Application.Reports.Queries.GetInventoryValuation;
 
-[Authorize]
+[Authorize(Roles = RoleSets.StockReports)]
 public record GetInventoryValuationQuery : IRequest<InventoryValuationDto>;
 
 public class InventoryValuationDto

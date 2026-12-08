@@ -9,7 +9,7 @@ using ValidationException = Tasko.Application.Common.Exceptions.ValidationExcept
 
 namespace Tasko.Application.Inventory.StockCards.Commands.UpdateStockCard;
 
-[Authorize(Roles = "Administrator,StockClerk")]
+[Authorize(Roles = RoleSets.InventoryWrite)]
 public record UpdateStockCardCommand : IRequest
 {
     public int StockCardId { get; init; }

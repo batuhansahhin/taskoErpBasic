@@ -7,7 +7,7 @@ using Tasko.Domain.Enums;
 
 namespace Tasko.Application.Inventory.StockCards.Commands.CreateStockCard;
 
-[Authorize(Roles = "Administrator,StockClerk")]
+[Authorize(Roles = RoleSets.InventoryWrite)]
 public record CreateStockCardCommand : IRequest<int>
 {
     public int CategoryId { get; init; }

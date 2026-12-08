@@ -11,7 +11,7 @@ public class CashCloses : IEndpointGroup
 
     public static void Map(RouteGroupBuilder groupBuilder)
     {
-        groupBuilder.RequireAuthorization();
+        groupBuilder.RequireAuthorization(nameof(RoleSets.Finance));
         groupBuilder.MapGet(GetCashClose);
         groupBuilder.MapGet(GetCashCloseHistory, "history");
         groupBuilder.MapPut(CloseCashDay, "");

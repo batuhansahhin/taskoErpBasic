@@ -7,7 +7,7 @@ using Tasko.Domain.Enums;
 
 namespace Tasko.Application.Parties.Suppliers.Queries.GetSupplierDetail;
 
-[Authorize]
+[Authorize(Roles = RoleSets.PartiesRead)]
 public record GetSupplierDetailQuery(int Id) : IRequest<SupplierDetailDto>;
 
 public class SupplierDetailDto

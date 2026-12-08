@@ -6,7 +6,7 @@ using Tasko.Domain.Inventory;
 
 namespace Tasko.Application.Inventory.StockEntries.Queries.GetStockEntries;
 
-[Authorize]
+[Authorize(Roles = RoleSets.StockMovements)]
 public record GetStockEntriesQuery(StockDocumentType DocumentType) : IRequest<IReadOnlyList<StockEntryListItemDto>>;
 
 public class GetStockEntriesQueryValidator : AbstractValidator<GetStockEntriesQuery>

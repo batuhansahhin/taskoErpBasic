@@ -4,7 +4,7 @@ using Tasko.Application.Common.Security;
 
 namespace Tasko.Application.Inventory.StockCards.Queries.GetStockCardForm;
 
-[Authorize]
+[Authorize(Roles = RoleSets.InventoryRead)]
 public record GetStockCardFormQuery : IRequest<StockCardFormDto>;
 
 public class GetStockCardFormQueryHandler : IRequestHandler<GetStockCardFormQuery, StockCardFormDto>

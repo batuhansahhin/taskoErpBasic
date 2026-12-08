@@ -4,7 +4,7 @@ using Tasko.Application.Common.Security;
 
 namespace Tasko.Application.Sales.Storefront.Queries.GetB2CStorefrontCategories;
 
-[Authorize]
+[Authorize(Roles = RoleSets.Channels)]
 public record GetB2CStorefrontCategoriesQuery : IRequest<IReadOnlyList<B2CStorefrontCategoryDto>>;
 
 public class B2CStorefrontCategoryDto

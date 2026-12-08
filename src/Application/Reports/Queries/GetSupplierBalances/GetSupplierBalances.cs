@@ -4,7 +4,7 @@ using Tasko.Application.Common.Security;
 
 namespace Tasko.Application.Reports.Queries.GetSupplierBalances;
 
-[Authorize]
+[Authorize(Roles = RoleSets.Finance)]
 public record GetSupplierBalancesQuery : IRequest<SupplierBalanceReportDto>;
 
 public class SupplierBalanceReportDto

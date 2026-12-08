@@ -9,7 +9,7 @@ using ValidationException = Tasko.Application.Common.Exceptions.ValidationExcept
 
 namespace Tasko.Application.Sales.Storefront.Commands.CreateB2CCoupon;
 
-[Authorize]
+[Authorize(Roles = RoleSets.Channels)]
 public record CreateB2CCouponCommand : IRequest<B2CCouponDto>
 {
     public string Code { get; init; } = string.Empty;
@@ -99,7 +99,7 @@ public class CreateB2CCouponCommandHandler : IRequestHandler<CreateB2CCouponComm
     }
 }
 
-[Authorize]
+[Authorize(Roles = RoleSets.Channels)]
 public record SetB2CCouponActiveCommand : IRequest<B2CCouponDto>
 {
     public int Id { get; init; }

@@ -4,7 +4,7 @@ using Tasko.Application.Common.Security;
 
 namespace Tasko.Application.Sales.Orders.Queries.GetOrderAvailability;
 
-[Authorize]
+[Authorize(Roles = RoleSets.OrdersRead)]
 public record GetOrderAvailabilityQuery(string? Search) : IRequest<IReadOnlyList<OrderAvailabilityDto>>;
 
 public class OrderAvailabilityDto

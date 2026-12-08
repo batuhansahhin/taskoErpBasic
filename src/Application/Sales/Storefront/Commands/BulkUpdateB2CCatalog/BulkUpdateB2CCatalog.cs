@@ -30,7 +30,7 @@ public enum B2CCatalogPriceMode
     FixedPrice = 3
 }
 
-[Authorize]
+[Authorize(Roles = RoleSets.Channels)]
 public record BulkUpdateB2CCatalogCommand : IRequest<BulkUpdateB2CCatalogResult>
 {
     public B2CCatalogBulkAction Action { get; init; }

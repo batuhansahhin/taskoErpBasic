@@ -7,7 +7,7 @@ using ValidationException = Tasko.Application.Common.Exceptions.ValidationExcept
 
 namespace Tasko.Application.Sales.Storefront.Commands.PreviewB2CIntegrationQuery;
 
-[Authorize]
+[Authorize(Roles = RoleSets.Channels)]
 public record PreviewB2CIntegrationQueryCommand(string Sql) : IRequest<B2CIntegrationQueryPreviewDto>;
 
 public class B2CIntegrationQueryPreviewDto

@@ -1,4 +1,8 @@
+using System.Net;
+using System.Net.Http.Json;
+using Tasko.Infrastructure.Identity;
 using Tasko.Infrastructure.Marketplaces;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
@@ -25,6 +29,32 @@ public class SqliteApiFactory : WebApplicationFactory<Program>
                 services.Remove(service);
             }
         });
+    }
+
+    /// <summary>
+    /// Verilen rollerle yeni bir panel kullanıcısı oluşturur ve cookie ile oturum açmış istemci döndürür.
+    /// Rol verilmezse rolsüz (yalnızca kimliği doğrulanmış) kullanıcıdır.
+    /// </summary>
+    public async Task<HttpClient> LoginAsAsync(params string[] roles)
+    {
+        var email = $"rbac-{Guid.NewGuid():N}@local";
+        const string password = "Rbac-Test-1234!";
+
+        using (var scope = Services.CreateScope())
+        {
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+            var user = new ApplicationUser { UserName = email, Email = email };
+            (await users.CreateAsync(user, password)).Succeeded.ShouldBeTrue();
+            if (roles.Length > 0)
+            {
+                (await users.AddToRolesAsync(user, roles)).Succeeded.ShouldBeTrue();
+            }
+        }
+
+        var client = CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = true, AllowAutoRedirect = false });
+        var login = await client.PostAsJsonAsync("/api/Users/login?useCookies=true", new { email, password });
+        login.StatusCode.ShouldBe(HttpStatusCode.OK);
+        return client;
     }
 
     protected override void Dispose(bool disposing)

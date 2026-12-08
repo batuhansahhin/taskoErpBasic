@@ -9,7 +9,7 @@ using ValidationException = Tasko.Application.Common.Exceptions.ValidationExcept
 
 namespace Tasko.Application.Inventory.StockEntries.Commands.CreateStockEntry;
 
-[Authorize(Roles = "Administrator,StockClerk")]
+[Authorize(Roles = RoleSets.StockMovements)]
 public record CreateStockEntryCommand : IRequest<int>
 {
     public StockDocumentType DocumentType { get; init; }

@@ -8,7 +8,7 @@ using ValidationException = Tasko.Application.Common.Exceptions.ValidationExcept
 
 namespace Tasko.Application.Parties.Customers.Commands.UpdateCustomer;
 
-[Authorize]
+[Authorize(Roles = RoleSets.PartiesWrite)]
 public record UpdateCustomerCommand : IRequest
 {
     public int CustomerId { get; init; }

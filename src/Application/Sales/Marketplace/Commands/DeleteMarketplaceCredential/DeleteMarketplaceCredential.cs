@@ -4,7 +4,7 @@ using Tasko.Application.Common.Security;
 
 namespace Tasko.Application.Sales.Marketplace.Commands.DeleteMarketplaceCredential;
 
-[Authorize]
+[Authorize(Roles = RoleSets.Channels)]
 public record DeleteMarketplaceCredentialCommand(int Id) : IRequest;
 
 public class DeleteMarketplaceCredentialCommandHandler : IRequestHandler<DeleteMarketplaceCredentialCommand>

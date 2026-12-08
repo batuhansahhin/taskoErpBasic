@@ -5,10 +5,10 @@ using Tasko.Domain.Enums;
 
 namespace Tasko.Application.Sales.Campaigns.Queries.GetCampaigns;
 
-[Authorize]
+[Authorize(Roles = RoleSets.Channels)]
 public record GetCampaignsQuery : IRequest<IReadOnlyList<CampaignDto>>;
 
-[Authorize]
+[Authorize(Roles = RoleSets.Channels)]
 public record GetCampaignQuery(int Id) : IRequest<CampaignDto>;
 
 public class CampaignTargetDto

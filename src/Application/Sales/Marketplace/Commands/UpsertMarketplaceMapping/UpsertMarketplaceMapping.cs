@@ -8,7 +8,7 @@ using ValidationException = Tasko.Application.Common.Exceptions.ValidationExcept
 
 namespace Tasko.Application.Sales.Marketplace.Commands.UpsertMarketplaceMapping;
 
-[Authorize]
+[Authorize(Roles = RoleSets.Channels)]
 public record UpsertMarketplaceMappingCommand : IRequest<int>
 {
     public int StockCardId { get; init; }

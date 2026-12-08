@@ -5,7 +5,7 @@ using Tasko.Application.Parties;
 
 namespace Tasko.Application.Parties.Customers.Queries.GetCustomerDetail;
 
-[Authorize]
+[Authorize(Roles = RoleSets.PartiesRead)]
 public record GetCustomerDetailQuery(int Id) : IRequest<CustomerDetailDto>;
 
 public class GetCustomerDetailQueryHandler : IRequestHandler<GetCustomerDetailQuery, CustomerDetailDto>

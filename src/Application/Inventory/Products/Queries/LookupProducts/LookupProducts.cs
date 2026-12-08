@@ -12,7 +12,7 @@ public enum ProductLookupKind
     Bundle
 }
 
-[Authorize]
+[Authorize(Roles = RoleSets.InventoryRead)]
 public record LookupProductsQuery(string? Search, int? CategoryId, ProductLookupKind Type) : IRequest<IReadOnlyList<ProductLookupDto>>;
 
 public class ProductLookupDto

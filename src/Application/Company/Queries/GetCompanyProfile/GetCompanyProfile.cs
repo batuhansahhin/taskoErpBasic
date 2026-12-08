@@ -5,7 +5,7 @@ using Tasko.Application.Numbering;
 
 namespace Tasko.Application.Numbering.Queries.GetCompanyProfile;
 
-[Authorize]
+[Authorize(Roles = RoleSets.Admin)]
 public record GetCompanyProfileQuery : IRequest<CompanyProfileDto>;
 
 public class CompanySeriesDto

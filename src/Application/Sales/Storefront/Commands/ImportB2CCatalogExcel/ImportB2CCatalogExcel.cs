@@ -9,7 +9,7 @@ using ValidationException = Tasko.Application.Common.Exceptions.ValidationExcept
 
 namespace Tasko.Application.Sales.Storefront.Commands.ImportB2CCatalogExcel;
 
-[Authorize]
+[Authorize(Roles = RoleSets.Channels)]
 public record ImportB2CCatalogExcelCommand(byte[] Content) : IRequest<ImportB2CCatalogExcelResult>;
 
 public class ImportB2CCatalogExcelResult

@@ -5,7 +5,7 @@ using Tasko.Domain.Enums;
 
 namespace Tasko.Application.Finance.EArchive.Queries.GetEArchiveCredentials;
 
-[Authorize]
+[Authorize(Roles = RoleSets.Finance)]
 public record GetEArchiveCredentialsQuery : IRequest<IReadOnlyList<EArchiveCredentialDto>>;
 
 public class EArchiveCredentialDto

@@ -7,7 +7,7 @@ using Tasko.Domain.Enums;
 
 namespace Tasko.Application.Parties.Customers.Commands.CreateCustomer;
 
-[Authorize]
+[Authorize(Roles = RoleSets.PartiesWrite)]
 public record CreateCustomerCommand : IRequest<int>
 {
     public string Name { get; init; } = string.Empty;

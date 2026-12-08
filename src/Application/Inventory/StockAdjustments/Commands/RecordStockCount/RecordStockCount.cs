@@ -6,7 +6,7 @@ using Tasko.Domain.Inventory;
 
 namespace Tasko.Application.Inventory.StockAdjustments.Commands.RecordStockCount;
 
-[Authorize]
+[Authorize(Roles = RoleSets.StockMovements)]
 public record RecordStockCountCommand : IRequest<StockMovementResultDto>
 {
     public int WarehouseId { get; init; }

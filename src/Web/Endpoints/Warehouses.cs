@@ -7,7 +7,7 @@ public class Warehouses : IEndpointGroup
 {
     public static void Map(RouteGroupBuilder groupBuilder)
     {
-        groupBuilder.RequireAuthorization();
+        groupBuilder.RequireAuthorization(nameof(RoleSets.InventoryRead));
         groupBuilder.MapGet(GetWarehouses);
         groupBuilder.MapPost(CreateWarehouse);
         groupBuilder.MapPut(UpdateWarehouse, "{id:int}");

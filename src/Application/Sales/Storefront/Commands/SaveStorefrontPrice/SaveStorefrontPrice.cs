@@ -6,7 +6,7 @@ using Tasko.Domain.Enums;
 
 namespace Tasko.Application.Sales.Storefront.Commands.SaveStorefrontPrice;
 
-[Authorize]
+[Authorize(Roles = RoleSets.Channels)]
 public record SaveStorefrontPriceCommand : IRequest
 {
     public int StockCardId { get; init; }

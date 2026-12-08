@@ -6,7 +6,7 @@ using Tasko.Domain.Enums;
 
 namespace Tasko.Application.Sales.Storefront.Commands.ResolveB2CReturnRequest;
 
-[Authorize]
+[Authorize(Roles = RoleSets.Channels)]
 public record ResolveB2CReturnRequestCommand(int OrderId) : IRequest<B2COrderDto>;
 
 public class ResolveB2CReturnRequestCommandHandler : IRequestHandler<ResolveB2CReturnRequestCommand, B2COrderDto>

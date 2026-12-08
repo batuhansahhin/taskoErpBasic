@@ -8,7 +8,7 @@ using ValidationException = Tasko.Application.Common.Exceptions.ValidationExcept
 
 namespace Tasko.Application.Inventory.Products.Commands.AddProductImage;
 
-[Authorize]
+[Authorize(Roles = RoleSets.InventoryWrite)]
 public record AddProductImageCommand : IRequest<ProductImageDto>
 {
     public int ProductId { get; init; }
@@ -99,7 +99,7 @@ public class AddProductImageCommandHandler : IRequestHandler<AddProductImageComm
     }
 }
 
-[Authorize]
+[Authorize(Roles = RoleSets.InventoryWrite)]
 public record SetProductCoverImageCommand(int ProductId, int ImageId) : IRequest<ProductImageDto>;
 
 public class SetProductCoverImageCommandHandler : IRequestHandler<SetProductCoverImageCommand, ProductImageDto>

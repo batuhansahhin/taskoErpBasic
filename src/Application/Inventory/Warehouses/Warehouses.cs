@@ -16,7 +16,7 @@ public class WarehouseDto
     public string Name { get; init; } = string.Empty;
 }
 
-[Authorize]
+[Authorize(Roles = RoleSets.InventoryRead)]
 public record GetWarehousesQuery : IRequest<IReadOnlyList<WarehouseDto>>;
 
 public class GetWarehousesQueryHandler : IRequestHandler<GetWarehousesQuery, IReadOnlyList<WarehouseDto>>
@@ -39,7 +39,7 @@ public class GetWarehousesQueryHandler : IRequestHandler<GetWarehousesQuery, IRe
     }
 }
 
-[Authorize]
+[Authorize(Roles = RoleSets.InventoryWrite)]
 public record SaveWarehouseCommand : IRequest<WarehouseDto>
 {
     public int? Id { get; init; }
@@ -102,7 +102,7 @@ public class SaveWarehouseCommandHandler : IRequestHandler<SaveWarehouseCommand,
     }
 }
 
-[Authorize]
+[Authorize(Roles = RoleSets.InventoryWrite)]
 public record DeleteWarehouseCommand(int Id) : IRequest;
 
 public class DeleteWarehouseCommandHandler : IRequestHandler<DeleteWarehouseCommand>

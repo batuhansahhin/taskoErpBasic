@@ -6,7 +6,7 @@ using Tasko.Domain.Enums;
 
 namespace Tasko.Application.Sales.Marketplace.Queries.GetMarketplaceOrders;
 
-[Authorize]
+[Authorize(Roles = RoleSets.OrdersRead)]
 public record GetMarketplaceOrdersQuery(MarketplaceOrderStatus? Status) : IRequest<IReadOnlyList<MarketplaceOrderListItemDto>>;
 
 public class MarketplaceOrderListItemDto

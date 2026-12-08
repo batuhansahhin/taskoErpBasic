@@ -6,7 +6,7 @@ using Tasko.Domain.Enums;
 
 namespace Tasko.Application.Inventory.StockCards.Commands.AddStockCardPrice;
 
-[Authorize]
+[Authorize(Roles = RoleSets.InventoryWrite)]
 public record AddStockCardPriceCommand : IRequest<int>
 {
     public int StockCardId { get; init; }

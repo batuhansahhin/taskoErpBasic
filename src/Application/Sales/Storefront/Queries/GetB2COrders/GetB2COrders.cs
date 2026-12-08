@@ -5,7 +5,7 @@ using Tasko.Domain.Enums;
 
 namespace Tasko.Application.Sales.Storefront.Queries.GetB2COrders;
 
-[Authorize]
+[Authorize(Roles = RoleSets.Channels)]
 public record GetB2COrdersQuery : IRequest<IReadOnlyList<B2COrderDto>>;
 
 public class B2COrderDto

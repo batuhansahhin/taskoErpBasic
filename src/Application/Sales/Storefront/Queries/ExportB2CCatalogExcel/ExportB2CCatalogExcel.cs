@@ -4,7 +4,7 @@ using Tasko.Application.Common.Security;
 
 namespace Tasko.Application.Sales.Storefront.Queries.ExportB2CCatalogExcel;
 
-[Authorize]
+[Authorize(Roles = RoleSets.Channels)]
 public record ExportB2CCatalogExcelQuery : IRequest<B2CCatalogExcelFileDto>;
 
 public class B2CCatalogExcelFileDto

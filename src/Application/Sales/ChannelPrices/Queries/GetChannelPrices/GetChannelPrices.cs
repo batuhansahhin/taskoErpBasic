@@ -9,7 +9,7 @@ using Tasko.Domain.Sales;
 
 namespace Tasko.Application.Sales.ChannelPrices.Queries.GetChannelPrices;
 
-[Authorize]
+[Authorize(Roles = RoleSets.Channels)]
 public record GetChannelPricesQuery(int StockCardId) : IRequest<ChannelPriceListDto>;
 
 public class ChannelPriceListDto

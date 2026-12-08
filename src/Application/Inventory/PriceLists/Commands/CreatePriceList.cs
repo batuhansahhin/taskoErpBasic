@@ -6,7 +6,7 @@ using Tasko.Domain.Enums;
 
 namespace Tasko.Application.Inventory.PriceLists.Commands;
 
-[Authorize(Roles = "Administrator,StockClerk,Finance")]
+[Authorize(Roles = RoleSets.PriceLists)]
 public record CreatePriceListCommand : IRequest<int>
 {
     public string Code { get; init; } = string.Empty;
