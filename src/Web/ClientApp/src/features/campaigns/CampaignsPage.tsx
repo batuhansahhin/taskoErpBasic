@@ -1,7 +1,12 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { errorText } from '../../shared/api/httpClient';
 import { EntityLookupModal, categoryLookupColumns, productLookupColumns } from '../../shared/components/EntityLookupModal';
-import { listStockCards, listStockCategories } from '../inventory/api/inventoryApi';
+import {
+  type StockCardListItem,
+  type StockCategoryItem,
+  listStockCards,
+  listStockCategories,
+} from '../inventory/api/inventoryApi';
 import {
   createCampaign,
   deleteCampaign,
@@ -34,8 +39,8 @@ export function CampaignsPage() {
   const [form, setForm] = useState<CampaignInput>(emptyForm);
   const [editId, setEditId] = useState<number | null>(null);
   const [targets, setTargets] = useState<CampaignTarget[]>([]);
-  const [products, setProducts] = useState<any[]>([]);
-  const [categories, setCategories] = useState<any[]>([]);
+  const [products, setProducts] = useState<StockCardListItem[]>([]);
+  const [categories, setCategories] = useState<StockCategoryItem[]>([]);
   const [lookup, setLookup] = useState<'product' | 'category' | null>(null);
   const [error, setError] = useState('');
   const [saved, setSaved] = useState('');
@@ -92,12 +97,12 @@ export function CampaignsPage() {
     }
   };
 
-  const addProduct = (row: any) => {
+  const addProduct = (row: StockCardListItem) => {
     if (targets.some(target => target.stockCardId === row.id)) return;
     setTargets(current => [...current, { stockCardId: row.id, stockCardCode: row.code, stockCardName: row.name }]);
   };
 
-  const addCategory = (row: any) => {
+  const addCategory = (row: StockCategoryItem) => {
     if (targets.some(target => target.categoryId === row.id)) return;
     setTargets(current => [...current, { categoryId: row.id, categoryCode: row.code, categoryName: row.name }]);
   };

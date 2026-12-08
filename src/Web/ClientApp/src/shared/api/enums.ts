@@ -1,0 +1,35 @@
+export type DocumentStatus = 'Draft' | 'Posted';
+
+export type StockDocumentType =
+  | 'ManualEntry'
+  | 'ReturnIn'
+  | 'WasteOut'
+  | 'CountDiff'
+  | 'MarketplaceSale'
+  | 'B2BSale'
+  | 'OpeningEntry'
+  | 'Transfer'
+  | 'ManualOut'
+  | 'InternalConsumption'
+  | 'OtherIn'
+  | 'OtherOut';
+
+export type SalesChannel = 'Store' | 'Trendyol' | 'Hepsiburada' | 'Ciceksepeti' | 'B2C' | 'B2B';
+
+export type PartyKind = 'Person' | 'Company';
+
+export type PaymentMethod = 'Cash' | 'Card' | 'Credit' | 'Transfer';
+
+export type CustomerLedgerEntryType = 'CreditSale' | 'Collection' | 'ReturnCredit' | 'OpeningBalance';
+
+export type SupplierLedgerEntryType = 'PurchasePayable' | 'Payment' | 'OpeningBalance';
+
+export type EArchiveProvider = 'TrendyolEFaturam' | 'Qnb' | 'Parasut';
+
+export type MarketplaceOperationType = 'OrderPull' | 'StockPush' | 'ConnectionTest';
+
+export type MarketplaceOrderStatus = 'New' | 'Packed' | 'Shipped' | 'Cancelled';
+
+export type PaymentStatus = 'None' | 'Pending' | 'Paid' | 'Failed';
+
+export type MarketplaceSyncStatus = 'Queued' | 'Synced' | 'Failed';

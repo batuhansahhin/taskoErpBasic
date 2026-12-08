@@ -1,11 +1,11 @@
-import { useState } from 'react';
+import { type FormEvent, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { panelPath } from '../../app/surfaces';
 import { useAuth } from './AuthContext';
 
 const MIN_PASSWORD_LENGTH = 6;
 
-function validateEmail(value) {
+function validateEmail(value: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 }
 
@@ -24,7 +24,7 @@ export function RegisterPage() {
   const emailInvalid = emailTouched ? !emailValid : undefined;
   const passwordInvalid = passwordTouched ? !passwordValid : undefined;
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError('');
     setEmailTouched(true);

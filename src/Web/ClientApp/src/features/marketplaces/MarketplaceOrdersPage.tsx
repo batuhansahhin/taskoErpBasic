@@ -1,24 +1,31 @@
-import { useEffect, useState } from 'react';
+import { type FormEvent, useEffect, useState } from 'react';
 import { errorText } from '../../shared/api/httpClient';
-import { createMarketplaceOrder, downloadOrderExcel, listMarketplaceOrders, setMarketplaceOrderStatus } from './api/marketplaceApi';
+import type { MarketplaceOrderStatus, SalesChannel } from '../../shared/api/enums';
+import {
+  type MarketplaceOrderListItem,
+  createMarketplaceOrder,
+  downloadOrderExcel,
+  listMarketplaceOrders,
+  setMarketplaceOrderStatus,
+} from './api/marketplaceApi';
 import { ExcelImportModal } from './pages/ExcelImportModal';
 import { ManualOrderModal } from './pages/ManualOrderModal';
 
-const statuses = [
+const statuses: [string, string][] = [
   ['', 'Tümü'],
   ['New', 'Yeni'],
   ['Packed', 'Paketlendi'],
   ['Shipped', 'Kargolandı'],
 ];
 
-const channelLabels = {
+const channelLabels: Partial<Record<SalesChannel, string>> = {
   Trendyol: 'Trendyol',
   Hepsiburada: 'Hepsiburada',
   Ciceksepeti: 'Çiçeksepeti',
   B2C: 'B2C',
 };
 
-function money(value) {
+function money(value: number) {
   return Number(value || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
@@ -34,8 +41,8 @@ const emptySimulate = {
 
 export function MarketplaceOrdersPage() {
   const [status, setStatus] = useState('New');
-  const [orders, setOrders] = useState([]);
-  const [selected, setSelected] = useState([]);
+  const [orders, setOrders] = useState<MarketplaceOrderListItem[]>([]);
+  const [selected, setSelected] = useState<number[]>([]);
   const [preview, setPreview] = useState(false);
   const [simulateOpen, setSimulateOpen] = useState(false);
   const [manualOpen, setManualOpen] = useState(false);
@@ -60,11 +67,11 @@ export function MarketplaceOrdersPage() {
     load(status);
   }, [status]);
 
-  const toggle = (id) => {
+  const toggle = (id: number) => {
     setSelected(current => current.includes(id) ? current.filter(item => item !== id) : [...current, id]);
   };
 
-  const simulate = async (event) => {
+  const simulate = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setSaving(true);
     setError('');
@@ -91,7 +98,7 @@ export function MarketplaceOrdersPage() {
     }
   };
 
-  const mark = async (order, next) => {
+  const mark = async (order: MarketplaceOrderListItem, next: MarketplaceOrderStatus) => {
     setError('');
     try {
       await setMarketplaceOrderStatus(order.id, { status: next, cargoTrackingCode: order.cargoTrackingCode });

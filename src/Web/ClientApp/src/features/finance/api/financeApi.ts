@@ -1,22 +1,138 @@
 import { http } from '../../../shared/api/httpClient';
+import type {
+  CustomerLedgerEntryType,
+  EArchiveProvider,
+  PartyKind,
+  PaymentMethod,
+  StockDocumentType,
+  SupplierLedgerEntryType,
+} from '../../../shared/api/enums';
 
-export function listParties(resource: string) {
-  return http<any[]>(`/api/${resource}`);
+export type PartyResource = 'Customers' | 'Suppliers';
+
+export type PartyListItem = {
+  id: number;
+  code: string;
+  name: string;
+  phone?: string | null;
+  creditLimit?: number;
+  isActive?: boolean;
+  balance: number;
+};
+
+export type CustomerListItem = PartyListItem & {
+  phone?: string | null;
+  creditLimit: number;
+  isActive: boolean;
+};
+
+export type PartyForm = { nextCode: string };
+
+export type LedgerItem<TEntryType extends string> = {
+  id: number;
+  entryType: TEntryType;
+  transactionDate: string;
+  amount: number;
+  paymentMethod?: PaymentMethod | null;
+  documentNo?: string | null;
+  note?: string | null;
+};
+
+export type CustomerLedgerItem = LedgerItem<CustomerLedgerEntryType>;
+export type SupplierLedgerItem = LedgerItem<SupplierLedgerEntryType>;
+
+export type SupplierDetail = {
+  id: number;
+  code: string;
+  name: string;
+  partyKind: PartyKind;
+  invoiceCity?: string | null;
+  invoiceDistrict?: string | null;
+  invoiceAddress?: string | null;
+  isActive: boolean;
+  codeLocked: boolean;
+  balance: number;
+  entries: SupplierLedgerItem[];
+};
+
+export type CustomerDetail = {
+  id: number;
+  code: string;
+  name: string;
+  phone?: string | null;
+  creditLimit: number;
+  note?: string | null;
+  isB2BDealer: boolean;
+  dealerLoginCode?: string | null;
+  hasDealerPassword: boolean;
+  isActive: boolean;
+  codeLocked: boolean;
+  partyKind: PartyKind;
+  invoiceCity?: string | null;
+  invoiceDistrict?: string | null;
+  invoiceAddress?: string | null;
+  balance: number;
+  entries: CustomerLedgerItem[];
+};
+
+export type PartyBalance = { balance: number };
+
+export type EArchivePoolItem = {
+  id: number;
+  documentNo: string;
+  documentType: StockDocumentType;
+  documentDate: string;
+  customerName: string;
+  total: number;
+  isInvoiced: boolean;
+  invoiceNo?: string | null;
+  provider?: EArchiveProvider | null;
+  isDemo: boolean;
+};
+
+export type IssuedEArchiveInvoice = {
+  documentId: number;
+  documentNo: string;
+  invoiceNo: string;
+  isDemo: boolean;
+};
+
+export type EArchiveCredential = {
+  provider: EArchiveProvider;
+  baseUrl: string;
+  apiKey: string;
+  apiSecret: string;
+  companyOrSupplierId: string;
+  hasApiKey: boolean;
+};
+
+export type CashClose = {
+  businessDate: string;
+  collectionCash: number;
+  expectedCash: number;
+  cardTotal: number;
+  countedCash?: number | null;
+  difference?: number | null;
+  closed: boolean;
+};
+
+export function listParties(resource: PartyResource) {
+  return http<PartyListItem[]>(`/api/${resource}`);
 }
 
-export function getPartyForm(resource: string) {
-  return http<any>(`/api/${resource}/form`);
+export function getPartyForm(resource: PartyResource) {
+  return http<PartyForm>(`/api/${resource}/form`);
 }
 
-export function saveParty(resource: string, body: unknown, id?: number) {
-  return http(id ? `/api/${resource}/${id}` : `/api/${resource}`, {
+export function saveParty(resource: PartyResource, body: unknown, id?: number) {
+  return http<number | null>(id ? `/api/${resource}/${id}` : `/api/${resource}`, {
     method: id ? 'PUT' : 'POST',
     body: JSON.stringify(body),
   });
 }
 
 export function getSupplier(id: number) {
-  return http<any>(`/api/Suppliers/${id}`);
+  return http<SupplierDetail>(`/api/Suppliers/${id}`);
 }
 
 export function updateSupplier(id: number, body: unknown) {
@@ -28,19 +144,19 @@ export function deleteSupplier(id: number) {
 }
 
 export function getCustomer(id: number) {
-  return http<any>(`/api/Customers/${id}`);
+  return http<CustomerDetail>(`/api/Customers/${id}`);
 }
 
 export function collectFromCustomer(id: number, body: unknown) {
-  return http<any>(`/api/Customers/${id}/collections`, { method: 'POST', body: JSON.stringify(body) });
+  return http<PartyBalance>(`/api/Customers/${id}/collections`, { method: 'POST', body: JSON.stringify(body) });
 }
 
 export function paySupplier(id: number, body: unknown) {
-  return http<any>(`/api/Suppliers/${id}/payments`, { method: 'POST', body: JSON.stringify(body) });
+  return http<PartyBalance>(`/api/Suppliers/${id}/payments`, { method: 'POST', body: JSON.stringify(body) });
 }
 
 export function recordSupplierOpeningBalance(id: number, body: unknown) {
-  return http<any>(`/api/Suppliers/${id}/opening-balance`, { method: 'POST', body: JSON.stringify(body) });
+  return http<PartyBalance>(`/api/Suppliers/${id}/opening-balance`, { method: 'POST', body: JSON.stringify(body) });
 }
 
 export function updateCustomer(id: number, body: unknown) {
@@ -56,23 +172,23 @@ export function saveCustomerDealer(id: number, body: unknown) {
 }
 
 export function recordOpeningBalance(id: number, body: unknown) {
-  return http<any>(`/api/Customers/${id}/opening-balance`, { method: 'POST', body: JSON.stringify(body) });
+  return http<PartyBalance>(`/api/Customers/${id}/opening-balance`, { method: 'POST', body: JSON.stringify(body) });
 }
 
 export function listCustomers() {
-  return http<any[]>('/api/Customers');
+  return http<CustomerListItem[]>('/api/Customers');
 }
 
 export function listEArchivePool(invoiced: boolean) {
-  return http<any[]>(`/api/e-archive-invoices?invoiced=${invoiced ? 'true' : 'false'}`);
+  return http<EArchivePoolItem[]>(`/api/e-archive-invoices?invoiced=${invoiced ? 'true' : 'false'}`);
 }
 
 export function issueEArchiveInvoices(body: unknown) {
-  return http<any>('/api/e-archive-invoices', { method: 'POST', body: JSON.stringify(body) });
+  return http<IssuedEArchiveInvoice[]>('/api/e-archive-invoices', { method: 'POST', body: JSON.stringify(body) });
 }
 
 export function listEArchiveCredentials() {
-  return http<any[]>('/api/e-archive-invoices/credentials');
+  return http<EArchiveCredential[]>('/api/e-archive-invoices/credentials');
 }
 
 export function saveEArchiveCredential(body: unknown) {
@@ -80,13 +196,13 @@ export function saveEArchiveCredential(body: unknown) {
 }
 
 export function getCashClose(date: string) {
-  return http<any>(`/api/cash-closes?date=${date}`);
+  return http<CashClose>(`/api/cash-closes?date=${date}`);
 }
 
 export function listCashCloseHistory(from: string, to: string) {
-  return http<any[]>(`/api/cash-closes/history?from=${from}&to=${to}`);
+  return http<CashClose[]>(`/api/cash-closes/history?from=${from}&to=${to}`);
 }
 
 export function closeCashDay(body: unknown) {
-  return http<any>('/api/cash-closes', { method: 'PUT', body: JSON.stringify(body) });
+  return http<CashClose>('/api/cash-closes', { method: 'PUT', body: JSON.stringify(body) });
 }

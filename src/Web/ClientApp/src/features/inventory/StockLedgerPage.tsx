@@ -1,8 +1,15 @@
-import { useEffect, useState } from 'react';
+import { type FormEvent, useEffect, useState } from 'react';
 import { errorText } from '../../shared/api/httpClient';
-import { getStockEntryLookups, getStockLedger } from './api/inventoryApi';
+import {
+  type LookupItem,
+  type SalesChannel,
+  type StockDocumentType,
+  type StockLedgerPage as LedgerPage,
+  getStockEntryLookups,
+  getStockLedger,
+} from './api/inventoryApi';
 
-const typeLabels = {
+const typeLabels: Partial<Record<StockDocumentType, string>> = {
   ManualEntry: 'Mal Girişi',
   OpeningEntry: 'Devir',
   OtherIn: 'Diğer Giriş',
@@ -17,7 +24,7 @@ const typeLabels = {
   B2BSale: 'Bayi Satışı',
 };
 
-const channelLabels = {
+const channelLabels: Record<SalesChannel, string> = {
   Store: 'Mağaza',
   Trendyol: 'Trendyol',
   Hepsiburada: 'Hepsiburada',
@@ -26,20 +33,20 @@ const channelLabels = {
   B2B: 'Bayi',
 };
 
-function money(value) {
+function money(value: number) {
   return Number(value || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
 }
 
-function directionLabel(direction) {
+function directionLabel(direction: number) {
   if (direction > 0) return 'Giriş';
   if (direction < 0) return 'Çıkış';
   return 'Kayıt';
 }
 
 export function StockLedgerPage() {
-  const [warehouses, setWarehouses] = useState([]);
+  const [warehouses, setWarehouses] = useState<LookupItem[]>([]);
   const [filters, setFilters] = useState({ from: '', to: '', documentType: '', channel: '', warehouseId: '', search: '' });
-  const [page, setPage] = useState({ items: [], page: 1, pageSize: 50, totalCount: 0 });
+  const [page, setPage] = useState<LedgerPage>({ items: [], page: 1, pageSize: 50, totalCount: 0 });
   const [error, setError] = useState('');
 
   const load = async (nextPage = 1) => {
@@ -47,7 +54,7 @@ export function StockLedgerPage() {
     Object.entries(filters).forEach(([key, value]) => {
       if (value) params.set(key, value);
     });
-    const result = await getStockLedger(params);
+    const result = await getStockLedger(params.toString());
     setPage(result);
   };
 
@@ -58,7 +65,7 @@ export function StockLedgerPage() {
     load().catch(reason => setError(errorText(reason)));
   }, []);
 
-  const search = event => {
+  const search = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     load(1).catch(reason => setError(errorText(reason)));
   };
@@ -133,7 +140,7 @@ export function StockLedgerPage() {
                 <td>{row.documentDate}</td>
                 <td>{row.documentNo}</td>
                 <td>{typeLabels[row.documentType] ?? row.documentType}</td>
-                <td>{channelLabels[row.channel] ?? row.channel ?? '—'}</td>
+                <td>{row.channel ? channelLabels[row.channel] ?? row.channel : '—'}</td>
                 <td>{row.warehouseName}</td>
                 <td>{row.code} {row.name}</td>
                 <td>{directionLabel(row.direction)}</td>

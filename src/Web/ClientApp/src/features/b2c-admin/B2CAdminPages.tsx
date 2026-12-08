@@ -220,9 +220,19 @@ export function B2COrdersPage() {
   );
 }
 
-const emptyCoupon = {
+type CouponForm = {
+  code: string;
+  discountType: 'Percentage' | 'FixedAmount';
+  discountValue: number;
+  minCartTotal: number;
+  usageLimit: number;
+  expiresAt: string;
+  isActive: boolean;
+};
+
+const emptyCoupon: CouponForm = {
   code: '',
-  discountType: 'Percentage' as const,
+  discountType: 'Percentage',
   discountValue: 10,
   minCartTotal: 0,
   usageLimit: 0,

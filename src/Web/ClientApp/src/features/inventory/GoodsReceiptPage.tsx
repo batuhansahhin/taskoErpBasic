@@ -63,6 +63,12 @@ import {
   listStockEntries,
   listSuppliers,
   postStockEntry,
+  type OpeningStockImportRow,
+  type StockCardFormCategory,
+  type StockEntryCardLookup,
+  type StockEntryDetail,
+  type StockEntryLine,
+  type StockEntryLookups,
 } from './api/inventoryApi';
 
 type ReceiptLine = {
@@ -101,13 +107,13 @@ function same(left: string, right: string) {
   return left.trim().toLocaleLowerCase('tr-TR') === right.trim().toLocaleLowerCase('tr-TR');
 }
 
-function cardBarcodes(card: any) {
+function cardBarcodes(card: Pick<StockEntryCardLookup, 'barcode' | 'barcodes'>): string[] {
   const listed = Array.isArray(card.barcodes) ? card.barcodes : [];
-  return [...listed, card.barcode].filter(Boolean);
+  return [...listed, card.barcode].filter((code): code is string => Boolean(code));
 }
 
-function onHand(card: any, warehouseId: string) {
-  const row = (card?.balances ?? []).find((item: any) => String(item.warehouseId) === String(warehouseId));
+function onHand(card: StockEntryCardLookup | undefined, warehouseId: string) {
+  const row = (card?.balances ?? []).find(item => String(item.warehouseId) === String(warehouseId));
   return Number(row?.quantity ?? 0);
 }
 
@@ -140,7 +146,7 @@ export function GoodsReceiptPage({ initialType = 'ManualEntry' }: { initialType?
   const host = useBodyHost();
 
   const [viewMode, setViewMode] = useState<'list' | 'form'>('list');
-  const [lookups, setLookups] = useState<any>({ warehouses: [], stockCards: [], suppliers: [] });
+  const [lookups, setLookups] = useState<StockEntryLookups>({ warehouses: [], stockCards: [], suppliers: [] });
   const [rows, setRows] = useState<StockEntryRow[]>([]);
   const [documentType, setDocumentType] = useState(voucherMeta[resolvedType] ? resolvedType : 'ManualEntry');
 
@@ -169,12 +175,12 @@ export function GoodsReceiptPage({ initialType = 'ManualEntry' }: { initialType?
   const [supplierOpen, setSupplierOpen] = useState(false);
   const [supplierName, setSupplierName] = useState('');
   const [newOpen, setNewOpen] = useState(false);
-  const [categories, setCategories] = useState<any[]>([]);
+  const [categories, setCategories] = useState<StockCardFormCategory[]>([]);
   const [newCard, setNewCard] = useState({ categoryId: '', name: '' });
-  const [detail, setDetail] = useState<any>(null);
+  const [detail, setDetail] = useState<StockEntryDetail | null>(null);
   const [labels, setLabels] = useState<ReceiptLine[] | null>(null);
   const [excelOpen, setExcelOpen] = useState(false);
-  const [excelRows, setExcelRows] = useState<any[]>([]);
+  const [excelRows, setExcelRows] = useState<OpeningStockImportRow[]>([]);
   const [excelFile, setExcelFile] = useState<File | null>(null);
 
   const [message, setMessage] = useState('');
@@ -229,9 +235,9 @@ export function GoodsReceiptPage({ initialType = 'ManualEntry' }: { initialType?
     focusBarcode();
   };
 
-  const cardOf = (stockCardId: string) => lookups.stockCards.find((card: any) => String(card.id) === String(stockCardId));
+  const cardOf = (stockCardId: string) => lookups.stockCards.find(card => String(card.id) === String(stockCardId));
 
-  const pushCard = (card: any) => {
+  const pushCard = (card: StockEntryCardLookup) => {
     setLines(current => {
       const existing = current.find(line => String(line.stockCardId) === String(card.id));
       if (existing) {
@@ -261,7 +267,7 @@ export function GoodsReceiptPage({ initialType = 'ManualEntry' }: { initialType?
   const scan = () => {
     const term = finder.trim();
     if (!term) return;
-    const exact = lookups.stockCards.find((card: any) => cardBarcodes(card).some((code: string) => same(code, term)));
+    const exact = lookups.stockCards.find(card => cardBarcodes(card).some(code => same(code, term)));
     if (exact) {
       pushCard(exact);
       return;
@@ -271,16 +277,16 @@ export function GoodsReceiptPage({ initialType = 'ManualEntry' }: { initialType?
     focusBarcode();
   };
 
-  const rememberCard = (card: any) => {
-    setLookups((current: any) => ({
+  const rememberCard = (card: StockEntryCardLookup) => {
+    setLookups(current => ({
       ...current,
-      stockCards: current.stockCards.some((item: any) => item.id === card.id)
-        ? current.stockCards.map((item: any) => (item.id === card.id ? { ...item, ...card } : item))
+      stockCards: current.stockCards.some(item => item.id === card.id)
+        ? current.stockCards.map(item => (item.id === card.id ? { ...item, ...card } : item))
         : [...current.stockCards, card],
     }));
   };
 
-  const bindBarcode = async (card: any) => {
+  const bindBarcode = async (card: StockEntryCardLookup) => {
     setSaving(true);
     setError('');
     try {
@@ -329,7 +335,7 @@ export function GoodsReceiptPage({ initialType = 'ManualEntry' }: { initialType?
         salesVatRate: vat,
       });
       const card = await getStockCard(createdId);
-      const row = {
+      const row: StockEntryCardLookup = {
         id: card.id,
         code: card.code,
         name: card.name,
@@ -357,8 +363,8 @@ export function GoodsReceiptPage({ initialType = 'ManualEntry' }: { initialType?
       const id = await saveParty('Suppliers', { name: supplierName.trim(), partyKind: 'Company' });
       const lookupResult = await load();
       setSupplierId(String(id));
-      if (!lookupResult.suppliers?.some((item: any) => item.id === id)) {
-        setLookups((current: any) => ({
+      if (id != null && !lookupResult.suppliers?.some(item => item.id === id)) {
+        setLookups(current => ({
           ...current,
           suppliers: [...(current.suppliers ?? []), { id, title: supplierName.trim() }],
         }));
@@ -483,7 +489,7 @@ export function GoodsReceiptPage({ initialType = 'ManualEntry' }: { initialType?
       .then(cardRows => {
         if (cancelled) return;
         const next: Record<number, number> = {};
-        (cardRows ?? []).forEach((row: any) => { next[row.id] = Number(row.storePrice ?? 0); });
+        (cardRows ?? []).forEach(row => { next[row.id] = Number(row.storePrice ?? 0); });
         setSalePrices(next);
       })
       .catch(() => undefined);
@@ -492,11 +498,11 @@ export function GoodsReceiptPage({ initialType = 'ManualEntry' }: { initialType?
 
   const openSuppliers = () => {
     listSuppliers()
-      .then(list => setSupplierRows((list ?? []).map((row: any) => ({
-        id: Number(row.id),
-        code: String(row.code ?? ''),
-        name: String(row.name ?? ''),
-        phone: row.phone ?? null,
+      .then(list => setSupplierRows((list ?? []).map(row => ({
+        id: row.id,
+        code: row.code,
+        name: row.name,
+        phone: null,
         balance: null,
       }))))
       .catch(reason => setError(errorText(reason)));
@@ -618,7 +624,7 @@ export function GoodsReceiptPage({ initialType = 'ManualEntry' }: { initialType?
     return items;
   };
 
-  const receiptRows = lookups.stockCards.map((card: any) => ({
+  const receiptRows = lookups.stockCards.map(card => ({
     ...card,
     onHand: onHand(card, warehouseId),
     storePrice: salePrices[card.id] ?? null,
@@ -644,10 +650,10 @@ export function GoodsReceiptPage({ initialType = 'ManualEntry' }: { initialType?
           searchId="receipt-picker-search"
           rows={receiptRows}
           columns={productLookupColumns}
-          rowKey={(card: any) => card.id}
-          searchText={(card: any) => [card.name, card.code, card.title, card.barcode, ...(card.barcodes ?? [])].filter(Boolean).join(' ')}
+          rowKey={card => card.id}
+          searchText={card => [card.name, card.code, card.title, card.barcode, ...(card.barcodes ?? [])].filter(Boolean).join(' ')}
           onClose={() => setPicker('')}
-          onConfirm={(card: any) => (picker === 'bind' ? bindBarcode(card) : (pushCard(card), setPicker('')))}
+          onConfirm={card => (picker === 'bind' ? bindBarcode(card) : (pushCard(card), setPicker('')))}
         />
       )}
 
@@ -770,7 +776,7 @@ export function GoodsReceiptPage({ initialType = 'ManualEntry' }: { initialType?
                 </CTableRow>
               </CTableHead>
               <CTableBody>
-                {(detail.lines ?? []).map((line: any, idx: number) => (
+                {(detail.lines ?? []).map((line: StockEntryLine, idx: number) => (
                   <CTableRow key={`${line.code}-${line.barcode}-${idx}`}>
                     <CTableDataCell>{line.code} — {line.name}</CTableDataCell>
                     <CTableDataCell className="font-monospace">{line.barcode || '—'}</CTableDataCell>
@@ -811,7 +817,7 @@ export function GoodsReceiptPage({ initialType = 'ManualEntry' }: { initialType?
             <CCol md={5}>
               <CFormLabel htmlFor="opening-modal-warehouse">Hedef Depo</CFormLabel>
               <CFormSelect id="opening-modal-warehouse" size="sm" value={warehouseId} onChange={event => setWarehouseId(event.target.value)}>
-                {lookups.warehouses.map((warehouse: any) => (
+                {lookups.warehouses.map(warehouse => (
                   <option key={warehouse.id} value={warehouse.id}>{warehouse.title}</option>
                 ))}
               </CFormSelect>
@@ -872,7 +878,7 @@ export function GoodsReceiptPage({ initialType = 'ManualEntry' }: { initialType?
                 </CTableRow>
               </CTableHead>
               <CTableBody>
-                {excelRows.map((row: any) => (
+                {excelRows.map(row => (
                   <CTableRow key={row.rowNumber}>
                     <CTableDataCell className="font-monospace">{row.rowNumber}</CTableDataCell>
                     <CTableDataCell className="font-monospace">{row.barcode}</CTableDataCell>
@@ -1109,7 +1115,7 @@ export function GoodsReceiptPage({ initialType = 'ManualEntry' }: { initialType?
                   onChange={event => setWarehouseId(event.target.value)}
                   required
                 >
-                  {lookups.warehouses.map((warehouse: any) => (
+                  {lookups.warehouses.map(warehouse => (
                     <option key={warehouse.id} value={warehouse.id}>{warehouse.title}</option>
                   ))}
                 </CFormSelect>
@@ -1125,7 +1131,7 @@ export function GoodsReceiptPage({ initialType = 'ManualEntry' }: { initialType?
                   browseLabel="Tedarikçi Seç"
                 >
                   <option value="">Yok</option>
-                  {(lookups.suppliers ?? []).map((supplier: any) => (
+                  {(lookups.suppliers ?? []).map(supplier => (
                     <option key={supplier.id} value={supplier.id}>{supplier.title}</option>
                   ))}
                 </AdornedSelect>

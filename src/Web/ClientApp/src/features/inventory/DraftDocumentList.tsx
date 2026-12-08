@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { errorText } from '../../shared/api/httpClient';
-import { listStockEntries, postStockEntry } from './api/inventoryApi';
+import { type StockEntryListItem, listStockEntries, postStockEntry } from './api/inventoryApi';
 
 export function DraftDocumentList({ documentType, refreshKey, onPosted }: { documentType: string; refreshKey: number; onPosted: (documentNo: string) => void }) {
-  const [rows, setRows] = useState<any[]>([]);
+  const [rows, setRows] = useState<StockEntryListItem[]>([]);
   const [error, setError] = useState('');
 
   const load = () => {
@@ -14,7 +14,7 @@ export function DraftDocumentList({ documentType, refreshKey, onPosted }: { docu
     load();
   }, [documentType, refreshKey]);
 
-  const post = async (row: any) => {
+  const post = async (row: StockEntryListItem) => {
     setError('');
     try {
       await postStockEntry(row.id);

@@ -1,27 +1,35 @@
-import { useEffect, useState } from 'react';
+import { type FormEvent, useEffect, useState } from 'react';
 import { errorText } from '../../shared/api/httpClient';
-import { issueEArchiveInvoices, listEArchiveCredentials, listEArchivePool, saveEArchiveCredential } from './api/financeApi';
+import type { EArchiveProvider, StockDocumentType } from '../../shared/api/enums';
+import {
+  type EArchiveCredential,
+  type EArchivePoolItem,
+  issueEArchiveInvoices,
+  listEArchiveCredentials,
+  listEArchivePool,
+  saveEArchiveCredential,
+} from './api/financeApi';
 
-const providers = [
+const providers: [EArchiveProvider, string][] = [
   ['TrendyolEFaturam', 'Trendyol E-Faturam'],
   ['Qnb', 'QNB'],
   ['Parasut', 'Paraşüt'],
 ];
 
-const typeLabels = {
+const typeLabels: Partial<Record<StockDocumentType, string>> = {
   MarketplaceSale: 'Pazaryeri',
 };
 
-function money(value) {
+function money(value: number) {
   return Number(value || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 export function EArchivePoolPage() {
   const [invoiced, setInvoiced] = useState(false);
-  const [rows, setRows] = useState([]);
-  const [selected, setSelected] = useState([]);
-  const [provider, setProvider] = useState('TrendyolEFaturam');
-  const [credentials, setCredentials] = useState([]);
+  const [rows, setRows] = useState<EArchivePoolItem[]>([]);
+  const [selected, setSelected] = useState<number[]>([]);
+  const [provider, setProvider] = useState<EArchiveProvider>('TrendyolEFaturam');
+  const [credentials, setCredentials] = useState<EArchiveCredential[]>([]);
   const [credDraft, setCredDraft] = useState({ baseUrl: '', apiKey: '', apiSecret: '', companyOrSupplierId: '' });
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
@@ -58,11 +66,11 @@ export function EArchivePoolPage() {
     loadCredentials();
   }, [provider]);
 
-  const toggle = id => {
+  const toggle = (id: number) => {
     setSelected(current => current.includes(id) ? current.filter(item => item !== id) : [...current, id]);
   };
 
-  const saveCredential = async (event) => {
+  const saveCredential = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setSaving(true);
     setError('');
@@ -102,7 +110,7 @@ export function EArchivePoolPage() {
         <p>{currentHasKey ? 'Anahtar kayıtlı.' : 'Anahtar yok — kesim net hata verir; sahte EA-DEMO numarası üretilmez.'}</p>
         <label>
           Sağlayıcı
-          <select id="earchive-cred-provider" value={provider} onChange={event => setProvider(event.target.value)}>
+          <select id="earchive-cred-provider" value={provider} onChange={event => setProvider(event.target.value as EArchiveProvider)}>
             {providers.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>
         </label>
@@ -136,7 +144,7 @@ export function EArchivePoolPage() {
           <>
             <label>
               Sağlayıcı
-              <select id="earchive-provider" value={provider} onChange={event => setProvider(event.target.value)}>
+              <select id="earchive-provider" value={provider} onChange={event => setProvider(event.target.value as EArchiveProvider)}>
                 {providers.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
               </select>
             </label>

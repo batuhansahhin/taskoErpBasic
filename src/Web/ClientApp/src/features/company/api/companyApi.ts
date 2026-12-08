@@ -1,9 +1,28 @@
 import { http } from '../../../shared/api/httpClient';
 
+export type CompanySeries = {
+  key: string;
+  title: string;
+  prefix: string;
+  digits: number;
+  nextNumber: string;
+};
+
+export type CompanyProfile = {
+  name: string;
+  taxNumber?: string | null;
+  quantityPrecision: number;
+  pricePrecision: number;
+  b2CShippingFee: number;
+  b2CFreeShippingThreshold: number;
+  b2CBankAccountInfo?: string | null;
+  series: CompanySeries[];
+};
+
 export function getCompanyProfile() {
-  return http<any>('/api/Company');
+  return http<CompanyProfile>('/api/Company');
 }
 
 export function saveCompanyProfile(body: unknown) {
-  return http<any>('/api/Company', { method: 'PUT', body: JSON.stringify(body) });
+  return http<CompanyProfile>('/api/Company', { method: 'PUT', body: JSON.stringify(body) });
 }

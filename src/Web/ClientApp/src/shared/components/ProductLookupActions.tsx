@@ -3,7 +3,14 @@ import { createPortal } from 'react-dom';
 import { List, Pencil, Plus } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { errorText } from '../api/httpClient';
-import { createStockCard, getStockCard, getStockCardForm, listStockCards } from '../../features/inventory/api/inventoryApi';
+import {
+  type StockCardFormCategory,
+  type StockCardListItem,
+  createStockCard,
+  getStockCard,
+  getStockCardForm,
+  listStockCards,
+} from '../../features/inventory/api/inventoryApi';
 import { EntityLookupModal, productLookupColumns } from './EntityLookupModal';
 
 export type QuickProduct = {
@@ -24,9 +31,9 @@ export function ProductLookupActions({ id, value, selectedId, onCreated }: Produ
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
-  const [cards, setCards] = useState<any[]>([]);
+  const [cards, setCards] = useState<StockCardListItem[]>([]);
   const [pickerQuery, setPickerQuery] = useState('');
-  const [categories, setCategories] = useState<any[]>([]);
+  const [categories, setCategories] = useState<StockCardFormCategory[]>([]);
   const [categoryId, setCategoryId] = useState('');
   const [name, setName] = useState('');
   const [barcode, setBarcode] = useState('');
@@ -55,7 +62,7 @@ export function ProductLookupActions({ id, value, selectedId, onCreated }: Produ
     }
   };
 
-  const choose = (card: any) => {
+  const choose = (card: StockCardListItem) => {
     setPickerOpen(false);
     onCreated?.({
       id: card.id,
@@ -73,7 +80,7 @@ export function ProductLookupActions({ id, value, selectedId, onCreated }: Produ
     try {
       const form = await getStockCardForm();
       const list = form.categories ?? [];
-      const first = list.find((item: any) => item.code === '000') ?? list[0];
+      const first = list.find(item => item.code === '000') ?? list[0];
       setCategories(list);
       setCategoryId(String(first?.id ?? ''));
       setOpen(true);

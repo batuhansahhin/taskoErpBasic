@@ -33,6 +33,10 @@ import { money, todayInput } from '../../shared/utils/formatters';
 import {
   createStockEntry,
   getStockEntry,
+  type LookupItem,
+  type StockEntryCardLookup,
+  type StockEntryDetail,
+  type StockEntryLine,
   getStockEntryLookups,
   listStockEntries,
   postStockEntry,
@@ -55,10 +59,10 @@ export function TransferStockPage() {
   const barcodeRef = useRef<HTMLInputElement>(null);
   const [viewMode, setViewMode] = useState<'list' | 'form'>('list');
 
-  const [warehouses, setWarehouses] = useState<any[]>([]);
-  const [cards, setCards] = useState<any[]>([]);
+  const [warehouses, setWarehouses] = useState<LookupItem[]>([]);
+  const [cards, setCards] = useState<StockEntryCardLookup[]>([]);
   const [rows, setRows] = useState<TransferDocRow[]>([]);
-  const [detail, setDetail] = useState<any>(null);
+  const [detail, setDetail] = useState<StockEntryDetail | null>(null);
 
   // List filters
   const [search, setSearch] = useState('');
@@ -335,7 +339,7 @@ export function TransferStockPage() {
               </CTableRow>
             </CTableHead>
             <CTableBody>
-              {(detail.lines ?? []).map((line: any, idx: number) => (
+              {(detail.lines ?? []).map((line: StockEntryLine, idx: number) => (
                 <CTableRow key={`${line.code}-${idx}`}>
                   <CTableDataCell>{line.code} — {line.name}</CTableDataCell>
                   <CTableDataCell className="font-monospace">{line.barcode || '—'}</CTableDataCell>

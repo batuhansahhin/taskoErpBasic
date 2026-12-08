@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { errorText } from '../../shared/api/httpClient';
-import { closeCashDay, getCashClose, listCashCloseHistory } from './api/financeApi';
+import { type CashClose, closeCashDay, getCashClose, listCashCloseHistory } from './api/financeApi';
 
 function today() {
   return new Date().toISOString().slice(0, 10);
@@ -18,9 +18,9 @@ function money(value: unknown) {
 
 export function CashClosePage() {
   const [date, setDate] = useState(today);
-  const [sheet, setSheet] = useState<any>(null);
+  const [sheet, setSheet] = useState<CashClose | null>(null);
   const [counted, setCounted] = useState('');
-  const [history, setHistory] = useState<any[]>([]);
+  const [history, setHistory] = useState<CashClose[]>([]);
   const [historyFrom, setHistoryFrom] = useState(daysAgo(30));
   const [historyTo, setHistoryTo] = useState(today);
   const [message, setMessage] = useState('');

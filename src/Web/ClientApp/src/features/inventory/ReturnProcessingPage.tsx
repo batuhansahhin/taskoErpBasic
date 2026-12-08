@@ -38,6 +38,10 @@ import { listCustomers } from '../finance/api/financeApi';
 import {
   createStockEntry,
   getStockEntry,
+  type LookupItem,
+  type StockEntryCardLookup,
+  type StockEntryDetail,
+  type StockEntryLine,
   getStockEntryLookups,
   listStockEntries,
   postStockEntry,
@@ -69,11 +73,11 @@ export function ReturnProcessingPage() {
   const barcodeRef = useRef<HTMLInputElement>(null);
   const [viewMode, setViewMode] = useState<'list' | 'form'>('list');
 
-  const [warehouses, setWarehouses] = useState<any[]>([]);
-  const [cards, setCards] = useState<any[]>([]);
+  const [warehouses, setWarehouses] = useState<LookupItem[]>([]);
+  const [cards, setCards] = useState<StockEntryCardLookup[]>([]);
   const [customers, setCustomers] = useState<CustomerModalRow[]>([]);
   const [rows, setRows] = useState<ReturnDocRow[]>([]);
-  const [detail, setDetail] = useState<any>(null);
+  const [detail, setDetail] = useState<StockEntryDetail | null>(null);
 
   // List filters
   const [search, setSearch] = useState('');
@@ -107,16 +111,16 @@ export function ReturnProcessingPage() {
     setWarehouses(lookups.warehouses ?? []);
     setCards(lookups.stockCards ?? []);
     setWarehouseId(current => current || String(lookups.warehouses?.[0]?.id ?? ''));
-    setCustomers((customerRows ?? []).map((row: any) => ({
-      id: Number(row.id),
-      code: String(row.code ?? ''),
-      name: String(row.name ?? ''),
+    setCustomers((customerRows ?? []).map(row => ({
+      id: row.id,
+      code: row.code,
+      name: row.name,
       phone: row.phone ?? null,
       balance: row.balance ?? null,
     })));
     const combined: ReturnDocRow[] = [
-      ...(returnInDocs ?? []).map((doc: any) => ({ ...doc, returnKind: 'ReturnIn' as const })),
-      ...(wasteDocs ?? []).map((doc: any) => ({ ...doc, returnKind: 'WasteOut' as const })),
+      ...(returnInDocs ?? []).map(doc => ({ ...doc, returnKind: 'ReturnIn' as const })),
+      ...(wasteDocs ?? []).map(doc => ({ ...doc, returnKind: 'WasteOut' as const })),
     ].sort((a, b) => b.id - a.id);
     setRows(combined);
   };
@@ -374,7 +378,7 @@ export function ReturnProcessingPage() {
               </CTableRow>
             </CTableHead>
             <CTableBody>
-              {(detail.lines ?? []).map((line: any, idx: number) => (
+              {(detail.lines ?? []).map((line: StockEntryLine, idx: number) => (
                 <CTableRow key={`${line.code}-${idx}`}>
                   <CTableDataCell>{line.code} — {line.name}</CTableDataCell>
                   <CTableDataCell className="font-monospace">{line.barcode || '—'}</CTableDataCell>

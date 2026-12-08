@@ -1,7 +1,106 @@
 import { http } from '../../../shared/api/httpClient';
+import type {
+  MarketplaceOperationType,
+  MarketplaceOrderStatus,
+  PaymentStatus,
+  SalesChannel,
+} from '../../../shared/api/enums';
+
+export type MarketplaceCredential = {
+  id: number;
+  channel: SalesChannel;
+  storeName: string;
+  supplierOrMerchantId: string;
+  apiKey: string;
+  apiSecret: string;
+  isActive: boolean;
+  isSandbox: boolean;
+  syncIntervalMinutes: number;
+  nextSyncAt?: string | null;
+  lastOrderSyncAt?: string | null;
+  lastStockSyncAt?: string | null;
+  lastSyncSummary?: string | null;
+  lastErrorMessage?: string | null;
+};
+
+export type MarketplaceConnectionResult = { succeeded: boolean; message: string };
+
+export type MarketplaceSyncResult = {
+  pulled: number;
+  ingested: number;
+  stockPushed: number;
+  succeeded: boolean;
+  message?: string | null;
+};
+
+export type CredentialActionResult = Partial<MarketplaceConnectionResult & MarketplaceSyncResult>;
+
+export type IntegrationLog = {
+  id: number;
+  marketplaceCredentialId?: number | null;
+  createdAt: string;
+  channel: SalesChannel;
+  storeName: string;
+  operationType: MarketplaceOperationType;
+  isSuccess: boolean;
+  friendlyMessage: string;
+  technicalDetail?: string | null;
+};
+
+export type MarketplaceOrderListItem = {
+  id: number;
+  orderNumber: string;
+  channel: SalesChannel;
+  orderDate: string;
+  customerName: string;
+  city?: string | null;
+  district?: string | null;
+  cargoTrackingCode?: string | null;
+  status: MarketplaceOrderStatus;
+  documentNo: string;
+  total: number;
+};
+
+export type MarketplaceOrderResult = {
+  id: number;
+  orderNumber: string;
+  documentNo: string;
+  total: number;
+  shippingFee: number;
+  discountAmount: number;
+  bankAccountInfo?: string | null;
+  status: MarketplaceOrderStatus;
+  paymentRedirectUrl?: string | null;
+  paymentStatus: PaymentStatus;
+};
+
+export type OrderAvailability = {
+  id: number;
+  code: string;
+  name: string;
+  barcode?: string | null;
+  netQuantity: number;
+};
+
+export type OrderImportRow = {
+  rowNumber: number;
+  orderNumber: string;
+  isValid: boolean;
+  error?: string | null;
+  documentNo?: string | null;
+};
+
+export type MarketplaceSyncQueueItem = {
+  id: number;
+  stockCardId: number;
+  code: string;
+  name: string;
+  quantity: number;
+  status: string;
+};
 
 export function listCredentials() {
-  return http<any[]>('/api/marketplace-credentials');
+  return http<MarketplaceCredential[]>('/api/marketplace-credentials');
 }
 
 export function createCredential(body: unknown) {
@@ -17,15 +116,15 @@ export function deleteCredential(id: number) {
 }
 
 export function runCredentialAction(id: number, action: string) {
-  return http<any>(`/api/marketplace-credentials/${id}/${action}`, { method: 'POST' });
+  return http<CredentialActionResult>(`/api/marketplace-credentials/${id}/${action}`, { method: 'POST' });
 }
 
 export function listIntegrationLogs(query: string) {
-  return http<any[]>(`/api/integration-logs${query ? `?${query}` : ''}`);
+  return http<IntegrationLog[]>(`/api/integration-logs${query ? `?${query}` : ''}`);
 }
 
 export function listStoreLogs(credentialId: number) {
-  return http<any[]>(`/api/integration-logs?credentialId=${credentialId}&take=10`);
+  return http<IntegrationLog[]>(`/api/integration-logs?credentialId=${credentialId}&take=10`);
 }
 
 export type PackingLabelLine = {
@@ -54,7 +153,7 @@ export function listPackingLabels() {
 }
 
 export function listMarketplaceOrders(query: string) {
-  return http<any[]>(`/api/MarketplaceOrders?${query}`);
+  return http<MarketplaceOrderListItem[]>(`/api/MarketplaceOrders?${query}`);
 }
 
 export async function downloadOrderExcel(path: string, filename: string) {
@@ -74,27 +173,27 @@ export async function downloadOrderExcel(path: string, filename: string) {
 export function listOrderAvailability(search = '') {
   const params = new URLSearchParams();
   if (search) params.set('search', search);
-  return http<any[]>(`/api/orders/availability?${params.toString()}`);
+  return http<OrderAvailability[]>(`/api/orders/availability?${params.toString()}`);
 }
 
 export function createManualOrder(body: unknown) {
-  return http<any>('/api/orders', { method: 'POST', body: JSON.stringify(body) });
+  return http<MarketplaceOrderResult>('/api/orders', { method: 'POST', body: JSON.stringify(body) });
 }
 
 export function previewOrderExcel(file: File) {
   const body = new FormData();
   body.append('file', file);
-  return http<any[]>('/api/orders/import-excel?dryRun=true', { method: 'POST', body });
+  return http<OrderImportRow[]>('/api/orders/import-excel?dryRun=true', { method: 'POST', body });
 }
 
 export function importOrderExcel(file: File) {
   const body = new FormData();
   body.append('file', file);
-  return http<any[]>('/api/orders/import-excel?dryRun=false', { method: 'POST', body });
+  return http<OrderImportRow[]>('/api/orders/import-excel?dryRun=false', { method: 'POST', body });
 }
 
 export function createMarketplaceOrder(body: unknown) {
-  return http<any>('/api/MarketplaceOrders', { method: 'POST', body: JSON.stringify(body) });
+  return http<MarketplaceOrderResult>('/api/MarketplaceOrders', { method: 'POST', body: JSON.stringify(body) });
 }
 
 export function setMarketplaceOrderStatus(id: number, body: unknown) {
@@ -108,7 +207,7 @@ export type MarketplaceMapping = {
   name: string;
   barcode?: string | null;
   isBundle: boolean;
-  channel: string;
+  channel: SalesChannel;
   externalSku?: string | null;
   externalBarcode: string;
   lastSyncedQuantity: number;
@@ -121,7 +220,7 @@ export function listMappings() {
 }
 
 export function listMappingSyncs() {
-  return http<any[]>('/api/MarketplaceMappings/syncs');
+  return http<MarketplaceSyncQueueItem[]>('/api/MarketplaceMappings/syncs');
 }
 
 export function saveMapping(body: unknown) {

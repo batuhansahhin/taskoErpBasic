@@ -1,12 +1,42 @@
-import { useEffect, useState } from 'react';
+import { type FormEvent, type MouseEvent, useEffect, useState } from 'react';
 import { errorText } from '../../shared/api/httpClient';
-import { collectFromCustomer, deleteCustomer, deleteSupplier, getCustomer, getPartyForm, getSupplier, listParties, paySupplier, recordOpeningBalance, recordSupplierOpeningBalance, saveCustomerDealer, saveParty, updateCustomer, updateSupplier } from './api/financeApi';
+import type { CustomerLedgerEntryType, PartyKind, PaymentMethod, SupplierLedgerEntryType } from '../../shared/api/enums';
+import {
+  type LedgerItem,
+  type PartyListItem,
+  type PartyResource,
+  type SupplierDetail,
+  collectFromCustomer,
+  deleteCustomer,
+  deleteSupplier,
+  getCustomer,
+  getPartyForm,
+  getSupplier,
+  listParties,
+  paySupplier,
+  recordOpeningBalance,
+  recordSupplierOpeningBalance,
+  saveCustomerDealer,
+  saveParty,
+  updateCustomer,
+  updateSupplier,
+} from './api/financeApi';
 
-function money(value) {
+type PartyDetail = Omit<SupplierDetail, 'entries'> & {
+  entries: LedgerItem<CustomerLedgerEntryType | SupplierLedgerEntryType>[];
+  phone?: string | null;
+  creditLimit?: number;
+  note?: string | null;
+  isB2BDealer?: boolean;
+  dealerLoginCode?: string | null;
+  hasDealerPassword?: boolean;
+};
+
+function money(value?: number) {
   return Number(value || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
-const entryLabels = {
+const entryLabels: Record<CustomerLedgerEntryType | SupplierLedgerEntryType, string> = {
   CreditSale: 'Veresiye satış',
   Collection: 'Tahsilat',
   ReturnCredit: 'İade',
@@ -15,18 +45,18 @@ const entryLabels = {
   Payment: 'Ödeme',
 };
 
-const methodLabels = {
+const methodLabels: Partial<Record<PaymentMethod, string>> = {
   Cash: 'Nakit',
   Card: 'Kart',
 };
 
-export function PartyCardsPage({ title, resource }) {
+export function PartyCardsPage({ title, resource }: { title: string; resource: PartyResource }) {
   const isCustomer = resource === 'Customers';
-  const [rows, setRows] = useState([]);
+  const [rows, setRows] = useState<PartyListItem[]>([]);
   const [creating, setCreating] = useState(false);
   const [nextCode, setNextCode] = useState('');
   const [name, setName] = useState('');
-  const [partyKind, setPartyKind] = useState('Company');
+  const [partyKind, setPartyKind] = useState<PartyKind>('Company');
   const [invoiceCity, setInvoiceCity] = useState('');
   const [invoiceDistrict, setInvoiceDistrict] = useState('');
   const [invoiceAddress, setInvoiceAddress] = useState('');
@@ -36,11 +66,11 @@ export function PartyCardsPage({ title, resource }) {
   const [isDealer, setIsDealer] = useState(false);
   const [dealerCode, setDealerCode] = useState('');
   const [dealerPassword, setDealerPassword] = useState('');
-  const [detail, setDetail] = useState(null);
+  const [detail, setDetail] = useState<PartyDetail | null>(null);
   const [dealerDraft, setDealerDraft] = useState({ enabled: false, code: '', password: '' });
-  const [collecting, setCollecting] = useState(null);
+  const [collecting, setCollecting] = useState<PartyListItem | null>(null);
   const [collectAmount, setCollectAmount] = useState('');
-  const [collectMethod, setCollectMethod] = useState('Cash');
+  const [collectMethod, setCollectMethod] = useState<PaymentMethod>('Cash');
   const [collectNote, setCollectNote] = useState('');
   const [openingAmount, setOpeningAmount] = useState('');
   const [openingNote, setOpeningNote] = useState('');
@@ -54,7 +84,11 @@ export function PartyCardsPage({ title, resource }) {
     return list;
   };
 
-  const loadDetail = async (id) => {
+  const patchDetail = (patch: Partial<PartyDetail>) => {
+    setDetail(current => (current ? { ...current, ...patch } : current));
+  };
+
+  const loadDetail = async (id: number) => {
     if (isCustomer) {
       const card = await getCustomer(id);
       setDetail(card);
@@ -96,7 +130,7 @@ export function PartyCardsPage({ title, resource }) {
     }
   };
 
-  const save = async (event) => {
+  const save = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setSaving(true);
     setError('');
@@ -126,7 +160,7 @@ export function PartyCardsPage({ title, resource }) {
     }
   };
 
-  const openDetail = async (row) => {
+  const openDetail = async (row: PartyListItem) => {
     setError('');
     try {
       await loadDetail(row.id);
@@ -135,7 +169,7 @@ export function PartyCardsPage({ title, resource }) {
     }
   };
 
-  const openCollect = (row, event) => {
+  const openCollect = (row: PartyListItem, event: MouseEvent<HTMLButtonElement>) => {
     event.stopPropagation();
     setError('');
     setMessage('');
@@ -145,7 +179,7 @@ export function PartyCardsPage({ title, resource }) {
     setCollecting(row);
   };
 
-  const collect = async (event) => {
+  const collect = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!collecting) return;
     setSaving(true);
@@ -174,7 +208,7 @@ export function PartyCardsPage({ title, resource }) {
     }
   };
 
-  const saveDealer = async (event) => {
+  const saveDealer = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!detail) return;
     setSaving(true);
@@ -195,7 +229,7 @@ export function PartyCardsPage({ title, resource }) {
     }
   };
 
-  const addOpening = async (event) => {
+  const addOpening = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!detail) return;
     setSaving(true);
@@ -217,7 +251,7 @@ export function PartyCardsPage({ title, resource }) {
     }
   };
 
-  const saveCard = async (event) => {
+  const saveCard = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!detail) return;
     setSaving(true);
@@ -298,7 +332,7 @@ export function PartyCardsPage({ title, resource }) {
           </label>
           <label>
             Kişi veya şirket
-            <select id="party-card-kind" value={partyKind} onChange={event => setPartyKind(event.target.value)}>
+            <select id="party-card-kind" value={partyKind} onChange={event => setPartyKind(event.target.value === 'Person' ? 'Person' : 'Company')}>
               <option value="Person">Kişi</option>
               <option value="Company">Şirket</option>
             </select>
@@ -398,34 +432,34 @@ export function PartyCardsPage({ title, resource }) {
             <form id="customer-card-form" onSubmit={saveCard}>
               <label>
                 Kod
-                <input id="customer-code" value={detail.code} readOnly={detail.codeLocked} onChange={event => setDetail(current => ({ ...current, code: event.target.value }))} />
+                <input id="customer-code" value={detail.code} readOnly={detail.codeLocked} onChange={event => patchDetail({ code: event.target.value })} />
               </label>
               {detail.codeLocked && <p>Hareket görmüş kartın kodu kilitli. Kart yalnız pasife alınabilir.</p>}
               <label>
                 Ad
-                <input id="party-detail-name" value={detail.name} maxLength={200} onChange={event => setDetail(current => ({ ...current, name: event.target.value }))} required />
+                <input id="party-detail-name" value={detail.name} maxLength={200} onChange={event => patchDetail({ name: event.target.value })} required />
               </label>
               <label>
                 Kişi veya şirket
-                <select id="party-detail-kind" value={detail.partyKind || 'Company'} onChange={event => setDetail(current => ({ ...current, partyKind: event.target.value }))}>
+                <select id="party-detail-kind" value={detail.partyKind || 'Company'} onChange={event => patchDetail({ partyKind: event.target.value === 'Person' ? 'Person' : 'Company' })}>
                   <option value="Person">Kişi</option>
                   <option value="Company">Şirket</option>
                 </select>
               </label>
               <label>
                 İl
-                <input id="party-detail-city" value={detail.invoiceCity || ''} maxLength={80} onChange={event => setDetail(current => ({ ...current, invoiceCity: event.target.value }))} />
+                <input id="party-detail-city" value={detail.invoiceCity || ''} maxLength={80} onChange={event => patchDetail({ invoiceCity: event.target.value })} />
               </label>
               <label>
                 İlçe
-                <input id="party-detail-district" value={detail.invoiceDistrict || ''} maxLength={80} onChange={event => setDetail(current => ({ ...current, invoiceDistrict: event.target.value }))} />
+                <input id="party-detail-district" value={detail.invoiceDistrict || ''} maxLength={80} onChange={event => patchDetail({ invoiceDistrict: event.target.value })} />
               </label>
               <label>
                 Fatura adresi
-                <input id="party-detail-address" value={detail.invoiceAddress || ''} maxLength={500} onChange={event => setDetail(current => ({ ...current, invoiceAddress: event.target.value }))} />
+                <input id="party-detail-address" value={detail.invoiceAddress || ''} maxLength={500} onChange={event => patchDetail({ invoiceAddress: event.target.value })} />
               </label>
               <label className="channel-check">
-                <input id="customer-active" type="checkbox" checked={detail.isActive !== false} onChange={event => setDetail(current => ({ ...current, isActive: event.target.checked }))} />
+                <input id="customer-active" type="checkbox" checked={detail.isActive !== false} onChange={event => patchDetail({ isActive: event.target.checked })} />
                 Aktif
               </label>
               <button id="customer-card-save" type="submit" disabled={saving}>Kartı kaydet</button>
@@ -461,7 +495,7 @@ export function PartyCardsPage({ title, resource }) {
                       <td>{entryLabels[entry.entryType] ?? entry.entryType}</td>
                       <td>{entry.documentNo || '—'}</td>
                       <td>{money(entry.amount)} TL</td>
-                      <td>{methodLabels[entry.paymentMethod] || '—'}</td>
+                      <td>{(entry.paymentMethod && methodLabels[entry.paymentMethod]) || '—'}</td>
                       <td>{entry.note || '—'}</td>
                     </tr>
                   ))}
@@ -516,7 +550,7 @@ export function PartyCardsPage({ title, resource }) {
             </label>
             <label>
               Ödeme
-              <select id={isCustomer ? 'customer-collect-method' : 'supplier-pay-method'} value={collectMethod} onChange={event => setCollectMethod(event.target.value)}>
+              <select id={isCustomer ? 'customer-collect-method' : 'supplier-pay-method'} value={collectMethod} onChange={event => setCollectMethod(event.target.value === 'Card' ? 'Card' : 'Cash')}>
                 <option value="Cash">Nakit</option>
                 <option value="Card">Kart</option>
               </select>

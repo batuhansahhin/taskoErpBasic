@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useState } from 'react';
 import { markLogsSeen } from '../../app/menuState';
-import { listCredentials, listIntegrationLogs } from './api/marketplaceApi';
+import type { MarketplaceOperationType } from '../../shared/api/enums';
+import { type IntegrationLog, type MarketplaceCredential, listCredentials, listIntegrationLogs } from './api/marketplaceApi';
 
 const channels = [
   ['', 'Tümü'],
@@ -9,7 +10,7 @@ const channels = [
   ['Ciceksepeti', 'Çiçeksepeti'],
 ];
 
-const operations = {
+const operations: Record<MarketplaceOperationType, string> = {
   OrderPull: 'Sipariş çekme',
   StockPush: 'Stok gönderme',
   ConnectionTest: 'Bağlantı testi',
@@ -18,11 +19,11 @@ const operations = {
 export function IntegrationLogsPage() {
   const [channel, setChannel] = useState('');
   const [storeId, setStoreId] = useState('');
-  const [stores, setStores] = useState([]);
+  const [stores, setStores] = useState<MarketplaceCredential[]>([]);
   const [status, setStatus] = useState('all');
   const [date, setDate] = useState('');
-  const [rows, setRows] = useState([]);
-  const [openId, setOpenId] = useState(null);
+  const [rows, setRows] = useState<IntegrationLog[]>([]);
+  const [openId, setOpenId] = useState<number | null>(null);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -46,7 +47,7 @@ export function IntegrationLogsPage() {
         setError('');
         markLogsSeen(rows.filter(row => row.isSuccess === false).map(row => Number(row.id)));
       })
-      .catch(reason => {
+      .catch(() => {
         setRows([]);
         setError('Loglar alınamadı.');
       });

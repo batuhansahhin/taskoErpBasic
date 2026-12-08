@@ -2,9 +2,9 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { BarcodeScannerInput } from '../../../shared/components/BarcodeScannerInput';
 import { EntityLookupModal, productLookupColumns } from '../../../shared/components/EntityLookupModal';
 import { errorText } from '../../../shared/api/httpClient';
-import { createManualOrder, listOrderAvailability } from '../api/marketplaceApi';
+import { type OrderAvailability, createManualOrder, listOrderAvailability } from '../api/marketplaceApi';
 
-type StockRow = { id: number; code: string; name: string; barcode?: string; netQuantity: number };
+type StockRow = OrderAvailability;
 type Line = { barcode: string; name: string; quantity: string; unitPrice: string; netQuantity: number };
 
 const empty = {

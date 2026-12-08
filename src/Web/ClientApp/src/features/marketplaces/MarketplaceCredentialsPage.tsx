@@ -1,16 +1,40 @@
-import { useEffect, useState } from 'react';
+import { type FormEvent, useEffect, useState } from 'react';
 import { errorText } from '../../shared/api/httpClient';
 import { Modal } from '../../shared/components/Modal';
 import { formatDateTime } from '../../shared/utils/formatters';
-import { createCredential, deleteCredential, listCredentials, listStoreLogs, runCredentialAction, updateCredential } from './api/marketplaceApi';
+import {
+  type IntegrationLog,
+  type MarketplaceCredential,
+  createCredential,
+  deleteCredential,
+  listCredentials,
+  listStoreLogs,
+  runCredentialAction,
+  updateCredential,
+} from './api/marketplaceApi';
 
-const channels = [
+type CredentialForm = {
+  id: number;
+  channel: string;
+  storeName: string;
+  supplierOrMerchantId: string;
+  apiKey: string;
+  apiSecret: string;
+  isActive: boolean;
+  isSandbox: boolean;
+  syncIntervalMinutes: number;
+  hasSecret: boolean;
+};
+
+type CredentialAction = 'test' | 'sync-now';
+
+const channels: [string, string][] = [
   ['Trendyol', 'Trendyol'],
   ['Hepsiburada', 'Hepsiburada'],
   ['Ciceksepeti', 'Çiçeksepeti'],
 ];
 
-const intervals = [
+const intervals: [number, string][] = [
   [2, '2 dk'],
   [3, '3 dk'],
   [5, '5 dk (Önerilen)'],
@@ -18,7 +42,7 @@ const intervals = [
   [15, '15 dk'],
 ];
 
-const emptyForm = () => ({
+const emptyForm = (): CredentialForm => ({
   id: 0,
   channel: 'Trendyol',
   storeName: '',
@@ -31,15 +55,15 @@ const emptyForm = () => ({
   hasSecret: false,
 });
 
-function when(value) {
+function when(value?: string | null) {
   return formatDateTime(value);
 }
 
 export function MarketplaceCredentialsPage() {
-  const [rows, setRows] = useState([]);
-  const [form, setForm] = useState(emptyForm);
+  const [rows, setRows] = useState<MarketplaceCredential[]>([]);
+  const [form, setForm] = useState<CredentialForm>(emptyForm);
   const [open, setOpen] = useState(false);
-  const [logs, setLogs] = useState([]);
+  const [logs, setLogs] = useState<IntegrationLog[]>([]);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState('');
@@ -52,12 +76,12 @@ export function MarketplaceCredentialsPage() {
 
   useEffect(load, []);
 
-  const patch = (field, value) => setForm(current => ({ ...current, [field]: value }));
+  const patch = <K extends keyof CredentialForm>(field: K, value: CredentialForm[K]) => setForm(current => ({ ...current, [field]: value }));
   const showSupplier = form.channel === 'Trendyol' || form.channel === 'Hepsiburada';
   const showKey = form.channel !== 'Hepsiburada';
   const showSecret = form.channel !== 'Ciceksepeti';
 
-  const loadLogs = async id => {
+  const loadLogs = async (id: number) => {
     const list = await listStoreLogs(id);
     setLogs(list ?? []);
   };
@@ -70,7 +94,7 @@ export function MarketplaceCredentialsPage() {
     setOpen(true);
   };
 
-  const edit = async row => {
+  const edit = async (row: MarketplaceCredential) => {
     setError('');
     setMessage('');
     setForm({
@@ -99,7 +123,7 @@ export function MarketplaceCredentialsPage() {
     setLogs([]);
   };
 
-  const save = async event => {
+  const save = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setBusy('save');
     setError('');
@@ -146,7 +170,7 @@ export function MarketplaceCredentialsPage() {
     }
   };
 
-  const run = async action => {
+  const run = async (action: CredentialAction) => {
     setBusy(action);
     setError('');
     setMessage('');
@@ -155,7 +179,7 @@ export function MarketplaceCredentialsPage() {
       const text = result?.message
         || (result?.succeeded === false ? 'İşlem tamamlanamadı.' : null)
         || (action === 'sync-now'
-          ? `${result.pulled} sipariş okundu, ${result.ingested} işlendi, ${result.stockPushed} stok gönderildi.`
+          ? `${result?.pulled ?? 0} sipariş okundu, ${result?.ingested ?? 0} işlendi, ${result?.stockPushed ?? 0} stok gönderildi.`
           : 'Bağlantı kuruldu.');
       setMessage(text);
       await loadLogs(form.id);

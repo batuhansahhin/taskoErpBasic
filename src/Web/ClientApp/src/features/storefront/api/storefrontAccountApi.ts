@@ -89,18 +89,23 @@ export function clearStorefrontSession() {
   window.dispatchEvent(new Event('tasko-b2c-customer'));
 }
 
-function authHeaders() {
+function authHeaders(): Record<string, string> {
   const session = readStorefrontSession();
   return session?.accessToken ? { Authorization: `Bearer ${session.accessToken}` } : {};
+}
+
+function withAuth(extra?: HeadersInit) {
+  const headers = new Headers(extra);
+  for (const [name, value] of Object.entries(authHeaders())) {
+    if (!headers.has(name)) headers.set(name, value);
+  }
+  return headers;
 }
 
 function authHttp<T>(path: string, options: RequestInit = {}) {
   return http<T>(path, {
     ...options,
-    headers: {
-      ...authHeaders(),
-      ...(options.headers || {}),
-    },
+    headers: withAuth(options.headers),
   });
 }
 
@@ -188,6 +193,6 @@ export function requestStorefrontReturn(id: number, note?: string) {
   });
 }
 
-export function storefrontCheckoutAuthHeaders() {
+export function storefrontCheckoutAuthHeaders(): Record<string, string> {
   return authHeaders();
 }

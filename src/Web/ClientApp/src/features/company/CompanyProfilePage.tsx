@@ -22,17 +22,9 @@ import { Building2 } from 'lucide-react';
 import { ErpPageHeader } from '../../shared/components/coreui';
 import { panelPath } from '../../app/surfaces';
 import { errorText } from '../../shared/api/httpClient';
-import { getCompanyProfile, saveCompanyProfile } from './api/companyApi';
+import { type CompanyProfile, type CompanySeries, getCompanyProfile, saveCompanyProfile } from './api/companyApi';
 
-type Series = { key: string; title: string; prefix: string; digits: number; nextNumber: string };
-
-type CompanyProfileResponse = {
-  name?: string;
-  taxNumber?: string;
-  quantityPrecision?: number;
-  pricePrecision?: number;
-  series?: Series[];
-};
+type Series = CompanySeries;
 
 export function CompanyProfilePage() {
   const [name, setName] = useState('');
@@ -44,7 +36,7 @@ export function CompanyProfilePage() {
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
-  const apply = (profile: CompanyProfileResponse) => {
+  const apply = (profile: CompanyProfile) => {
     setName(profile.name ?? '');
     setTaxNumber(profile.taxNumber ?? '');
     setQuantityPrecision(String(profile.quantityPrecision ?? 0));

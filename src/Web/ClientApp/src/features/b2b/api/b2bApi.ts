@@ -56,7 +56,7 @@ export function clearB2BSession() {
   localStorage.removeItem(storageKey);
 }
 
-function authHeaders() {
+function authHeaders(): Record<string, string> {
   const session = readB2BSession();
   return session?.sessionKey ? { Authorization: `Bearer ${session.sessionKey}` } : {};
 }
