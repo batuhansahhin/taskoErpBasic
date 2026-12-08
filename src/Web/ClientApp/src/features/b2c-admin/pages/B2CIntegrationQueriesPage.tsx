@@ -3,30 +3,16 @@ import { errorText } from '../../../shared/api/httpClient';
 import {
   getB2CIntegration,
   previewB2CIntegrationQuery,
+  testB2CSyncProducts,
   type B2CIntegrationQueryPreview,
+  type B2CPreviewTable,
 } from '../api/b2cAdminApi';
 
-const templates = [
-  {
-    id: 'listings',
-    title: 'Yayındaki listingler',
-    sql: 'SELECT ProductId, ExternalSku, IsPublished, B2CPrice, DisplayOrder, SyncSource FROM B2CProductListings WHERE IsPublished = 1 ORDER BY DisplayOrder',
-  },
-  {
-    id: 'categories',
-    title: 'Vitrin kategori ayarları',
-    sql: 'SELECT CategoryId, IsVisibleOnB2C, B2CDisplayName, MenuOrder, ShowAsCollectionBubble FROM B2CCategorySettings ORDER BY MenuOrder',
-  },
-  {
-    id: 'config',
-    title: 'Entegrasyon / sistem config',
-    sql: 'SELECT CompanyId, IsStorefrontActive, UnpublishWhenOutOfStock, HideUncategorizedProducts, AutoSyncNewProducts, UseStorePriceWhenB2CPriceZero, SafetyStockBuffer FROM B2CIntegrationConfigs',
-  },
-  {
-    id: 'logs',
-    title: 'Son entegrasyon logları',
-    sql: 'SELECT Id, Source, Operation, AffectedRecords, IsSuccess, CreatedAt FROM B2CIntegrationLogs ORDER BY Id DESC',
-  },
+const tables: { id: B2CPreviewTable; title: string }[] = [
+  { id: 'listings', title: 'Vitrin listingleri' },
+  { id: 'categories', title: 'Vitrin kategori ayarları' },
+  { id: 'config', title: 'Entegrasyon ayarları' },
+  { id: 'logs', title: 'Son entegrasyon logları' },
 ];
 
 const sampleSyncBody = `{
@@ -43,7 +29,8 @@ const sampleSyncBody = `{
 }`;
 
 export function B2CIntegrationQueriesPage() {
-  const [sql, setSql] = useState(templates[0].sql);
+  const [table, setTable] = useState<B2CPreviewTable>('listings');
+  const [search, setSearch] = useState('');
   const [preview, setPreview] = useState<B2CIntegrationQueryPreview | null>(null);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
@@ -53,16 +40,11 @@ export function B2CIntegrationQueriesPage() {
 
   const columnCount = useMemo(() => preview?.columns.length ?? 0, [preview]);
 
-  const copy = async (value: string) => {
-    await navigator.clipboard.writeText(value);
-    setMessage('Panoya kopyalandı.');
-  };
-
   const runPreview = async () => {
     setError('');
     setMessage('');
     try {
-      const result = await previewB2CIntegrationQuery(sql);
+      const result = await previewB2CIntegrationQuery(table, search.trim());
       setPreview(result);
       setMessage(`${result.rowCount} satır önizlendi.`);
     } catch (reason) {
@@ -96,18 +78,10 @@ export function B2CIntegrationQueriesPage() {
         setError('API anahtarı yok. Entegrasyon sayfasından oluşturun.');
         return;
       }
-      const response = await fetch('/api/b2c-integration/sync-products', {
-        method: 'POST',
-        credentials: 'include',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-B2C-Api-Key': key,
-        },
-        body: apiBody,
-      });
-      const text = await response.text();
-      setApiResponse(`${response.status} ${response.statusText}\n${text}`);
-      setMessage(response.ok ? 'API çağrısı tamamlandı.' : 'API çağrısı hata döndü.');
+      const response = await testB2CSyncProducts(key, apiBody);
+      setApiResponse(`${response.status} ${response.statusText}
+${response.body}`);
+      setMessage(response.status < 400 ? 'API çağrısı tamamlandı.' : 'API çağrısı hata döndü.');
     } catch (reason) {
       setError(errorText(reason));
     }
@@ -116,34 +90,24 @@ export function B2CIntegrationQueriesPage() {
   return (
     <div className="b2c-integration-queries">
       <h2>Entegrasyon Sorguları</h2>
-      <p>İzole B2C tabloları için salt-okunur SQL şablonları ve canlı API test konsolu.</p>
+      <p>İzole B2C tabloları için salt-okunur önizleme (en fazla 100 satır) ve canlı API test konsolu.</p>
       {error && <p role="alert">{error}</p>}
       {message && <p>{message}</p>}
 
       <section>
-        <h3>SQL sorgu şablonları</h3>
-        <div className="b2c-catalog-actions">
-          {templates.map(item => (
-            <button
-              key={item.id}
-              type="button"
-              className="outline"
-              onClick={() => {
-                setSql(item.sql);
-                copy(item.sql);
-              }}
-            >
-              {item.title}
-            </button>
-          ))}
-        </div>
+        <h3>Tablo önizleme</h3>
         <label>
-          SQL
-          <textarea rows={5} value={sql} onChange={event => setSql(event.target.value)} />
+          Tablo
+          <select value={table} onChange={event => setTable(event.target.value as B2CPreviewTable)}>
+            {tables.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
+          </select>
+        </label>
+        <label>
+          Ara
+          <input value={search} maxLength={100} onChange={event => setSearch(event.target.value)} />
         </label>
         <div className="b2c-catalog-actions">
-          <button type="button" className="outline" onClick={() => copy(sql)}>Kopyala</button>
-          <button type="button" onClick={runPreview}>SELECT Önizleme Çalıştır</button>
+          <button type="button" onClick={runPreview}>Önizle</button>
         </div>
         {preview && (
           <div className="table-scroll">

@@ -278,11 +278,25 @@ export function saveB2CSystemParameters(body: Omit<B2CSystemParameters, 'updated
   });
 }
 
-export function previewB2CIntegrationQuery(sql: string) {
+export type B2CPreviewTable = 'listings' | 'categories' | 'config' | 'logs';
+
+export function previewB2CIntegrationQuery(table: B2CPreviewTable, search?: string) {
   return http<B2CIntegrationQueryPreview>('/api/B2CAdmin/integration-queries/preview', {
     method: 'POST',
-    body: JSON.stringify({ sql }),
+    body: JSON.stringify({ table, search: search || null }),
   });
+}
+
+export type B2CApiTestResult = { status: number; statusText: string; body: string };
+
+/** Dış entegrasyon ucunu verilen anahtarla dener; hata durumunda da yanıtı döndürür. */
+export async function testB2CSyncProducts(apiKey: string, jsonBody: string): Promise<B2CApiTestResult> {
+  const response = await fetch('/api/b2c-integration/sync-products', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-B2C-Api-Key': apiKey },
+    body: jsonBody,
+  });
+  return { status: response.status, statusText: response.statusText, body: await response.text() };
 }
 
 export function getB2CCustomers() {

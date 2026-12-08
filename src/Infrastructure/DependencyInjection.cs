@@ -6,7 +6,6 @@ using Tasko.Infrastructure.Marketplaces;
 using Tasko.Infrastructure.Orders;
 using Tasko.Infrastructure.Payments;
 using Tasko.Infrastructure.Sales;
-using Tasko.Application.Sales.Storefront.Commands.PreviewB2CIntegrationQuery;
 using Tasko.Infrastructure.Data.Interceptors;
 using Tasko.Infrastructure.Identity;
 using Tasko.Infrastructure.Inventory;
@@ -67,7 +66,6 @@ public static class DependencyInjection
         builder.Services.AddScoped<IOrderExcelWorkbook, ClosedXmlOrderWorkbook>();
         builder.Services.AddScoped<IOpeningStockWorkbook, ClosedXmlOpeningStockWorkbook>();
         builder.Services.AddScoped<IB2CCatalogWorkbook, ClosedXmlB2CCatalogWorkbook>();
-        builder.Services.AddScoped<IB2CSqlPreviewRunner, B2CSqlPreviewRunner>();
         builder.Services.AddHostedService<MarketplaceSyncWorker>();
         builder.Services.Configure<EArchiveOptions>(builder.Configuration.GetSection("EArchive"));
         builder.Services.AddHttpClient(TrendyolEArchiveProvider.HttpClientName);

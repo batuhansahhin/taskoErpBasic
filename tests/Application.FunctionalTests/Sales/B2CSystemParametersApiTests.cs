@@ -96,20 +96,30 @@ public class B2CSystemParametersApiTests
             listing.IsPublished.ShouldBeFalse();
         }
 
-        var preview = await client.PostAsJsonAsync("/api/B2CAdmin/integration-queries/preview", new PreviewB2CIntegrationQueryCommand(
-            "SELECT ProductId, IsPublished, B2CPrice FROM B2CProductListings WHERE ProductId > 0"));
+        var preview = await client.PostAsJsonAsync("/api/B2CAdmin/integration-queries/preview",
+            new PreviewB2CIntegrationQueryCommand(B2CPreviewTables.Listings));
         preview.StatusCode.ShouldBe(HttpStatusCode.OK, await preview.Content.ReadAsStringAsync());
         var previewDto = await preview.Content.ReadFromJsonAsync<B2CIntegrationQueryPreviewDto>();
         previewDto!.Columns.ShouldContain("ProductId");
         previewDto.RowCount.ShouldBeGreaterThan(0);
 
-        var drop = await client.PostAsJsonAsync("/api/B2CAdmin/integration-queries/preview", new PreviewB2CIntegrationQueryCommand(
-            "DROP TABLE B2CProductListings"));
+        var config = await client.PostAsJsonAsync("/api/B2CAdmin/integration-queries/preview",
+            new PreviewB2CIntegrationQueryCommand(B2CPreviewTables.Config));
+        var configDto = await config.Content.ReadFromJsonAsync<B2CIntegrationQueryPreviewDto>();
+        configDto!.Columns.ShouldNotContain("ApiKey");
+
+        // Sprint 1.8: serbest SQL artık kabul edilmez; tablo yalnızca izinli anahtarlardan biri olabilir.
+        var rawSql = await client.PostAsJsonAsync("/api/B2CAdmin/integration-queries/preview",
+            new { sql = "SELECT * FROM B2CProductListings" });
+        rawSql.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+
+        var drop = await client.PostAsJsonAsync("/api/B2CAdmin/integration-queries/preview",
+            new PreviewB2CIntegrationQueryCommand("DROP TABLE B2CProductListings"));
         drop.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
 
-        var delete = await client.PostAsJsonAsync("/api/B2CAdmin/integration-queries/preview", new PreviewB2CIntegrationQueryCommand(
-            "DELETE FROM B2CProductListings"));
-        delete.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        var otherTable = await client.PostAsJsonAsync("/api/B2CAdmin/integration-queries/preview",
+            new PreviewB2CIntegrationQueryCommand("AspNetUsers"));
+        otherTable.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
     }
 
     private static async Task Receive(HttpClient client, int warehouseId, int stockCardId, decimal quantity, decimal unitCost)

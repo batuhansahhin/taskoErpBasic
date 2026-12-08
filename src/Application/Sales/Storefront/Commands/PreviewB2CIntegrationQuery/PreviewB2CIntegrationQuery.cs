@@ -1,14 +1,15 @@
-using System.Text.RegularExpressions;
 using Tasko.Application.Common;
 using Tasko.Application.Common.Interfaces;
 using Tasko.Application.Common.Security;
-using FluentValidation.Results;
-using ValidationException = Tasko.Application.Common.Exceptions.ValidationException;
 
 namespace Tasko.Application.Sales.Storefront.Commands.PreviewB2CIntegrationQuery;
 
+/// <summary>
+/// Salt-okunur, yapılandırılmış B2C tablo önizlemesi. Serbest SQL kabul edilmez:
+/// tablo yalnızca izinli anahtarlardan biridir, kolonlar sabittir ve sorgu şirkete göre sınırlanır.
+/// </summary>
 [Authorize(Roles = RoleSets.Channels)]
-public record PreviewB2CIntegrationQueryCommand(string Sql) : IRequest<B2CIntegrationQueryPreviewDto>;
+public record PreviewB2CIntegrationQueryCommand(string Table, string? Search = null) : IRequest<B2CIntegrationQueryPreviewDto>;
 
 public class B2CIntegrationQueryPreviewDto
 {
@@ -19,122 +20,145 @@ public class B2CIntegrationQueryPreviewDto
     public int RowCount { get; init; }
 }
 
-public interface IB2CSqlPreviewRunner
+public static class B2CPreviewTables
 {
-    Task<B2CIntegrationQueryPreviewDto> RunSelectAsync(string sql, CancellationToken cancellationToken);
+    public const string Listings = "listings";
+    public const string Categories = "categories";
+    public const string Config = "config";
+    public const string Logs = "logs";
+
+    public static readonly IReadOnlyList<string> All = [Listings, Categories, Config, Logs];
 }
 
-public partial class PreviewB2CIntegrationQueryCommandHandler
+public class PreviewB2CIntegrationQueryCommandValidator : AbstractValidator<PreviewB2CIntegrationQueryCommand>
+{
+    public PreviewB2CIntegrationQueryCommandValidator()
+    {
+        RuleFor(command => command.Table)
+            .Must(table => B2CPreviewTables.All.Contains(table))
+            .WithMessage("Tablo izni yok. İzinli: " + string.Join(", ", B2CPreviewTables.All) + ".");
+        RuleFor(command => command.Search).MaximumLength(100);
+    }
+}
+
+public class PreviewB2CIntegrationQueryCommandHandler
     : IRequestHandler<PreviewB2CIntegrationQueryCommand, B2CIntegrationQueryPreviewDto>
 {
-    private static readonly string[] AllowedTables =
-    [
-        "B2CProductListings",
-        "B2CCategorySettings",
-        "B2CIntegrationConfigs",
-        "B2CIntegrationLogs"
-    ];
+    private const int MaxRows = 100;
 
-    private readonly IB2CSqlPreviewRunner _runner;
     private readonly IApplicationDbContext _context;
 
-    public PreviewB2CIntegrationQueryCommandHandler(IB2CSqlPreviewRunner runner, IApplicationDbContext context)
-    {
-        _runner = runner;
-        _context = context;
-    }
+    public PreviewB2CIntegrationQueryCommandHandler(IApplicationDbContext context) => _context = context;
 
     public async Task<B2CIntegrationQueryPreviewDto> Handle(
         PreviewB2CIntegrationQueryCommand request,
         CancellationToken cancellationToken)
     {
         var companyId = await CompanyScope.RequireIdAsync(_context, cancellationToken);
-        var sql = Normalize(request.Sql);
-        ValidateSelectOnly(sql);
+        var search = string.IsNullOrWhiteSpace(request.Search) ? null : request.Search.Trim();
 
-        try
+        var result = request.Table switch
         {
-            var result = await _runner.RunSelectAsync(sql, cancellationToken);
-            await B2CIsolatedStore.WriteLogAsync(
-                _context, companyId, B2CIsolatedStore.SourcePanel, "QueryPreview", result.RowCount, true,
-                sql.Length > 400 ? sql[..400] : sql, cancellationToken);
-            return result;
-        }
-        catch (ValidationException)
-        {
-            throw;
-        }
-        catch (Exception ex)
-        {
-            await B2CIsolatedStore.WriteLogAsync(
-                _context, companyId, B2CIsolatedStore.SourcePanel, "QueryPreview", 0, false,
-                ex.Message, cancellationToken);
-            throw new ValidationException([new ValidationFailure("sql", $"Sorgu çalıştırılamadı: {ex.Message}")]);
-        }
+            B2CPreviewTables.Listings => await ListingsAsync(companyId, search, cancellationToken),
+            B2CPreviewTables.Categories => await CategoriesAsync(companyId, search, cancellationToken),
+            B2CPreviewTables.Config => await ConfigAsync(companyId, cancellationToken),
+            _ => await LogsAsync(companyId, search, cancellationToken),
+        };
+
+        await B2CIsolatedStore.WriteLogAsync(
+            _context, companyId, B2CIsolatedStore.SourcePanel, "QueryPreview", result.RowCount, true,
+            $"table={request.Table}", cancellationToken);
+        return result;
     }
 
-    public static string Normalize(string? sql)
+    private async Task<B2CIntegrationQueryPreviewDto> ListingsAsync(int companyId, string? search, CancellationToken cancellationToken)
     {
-        var text = (sql ?? string.Empty).Trim();
-        text = BlockCommentRegex().Replace(text, " ");
-        text = LineCommentRegex().Replace(text, " ");
-        return WhitespaceRegex().Replace(text, " ").Trim().TrimEnd(';').Trim();
-    }
-
-    public static void ValidateSelectOnly(string sql)
-    {
-        if (string.IsNullOrWhiteSpace(sql))
+        var query = _context.B2CProductListings.AsNoTracking().Where(item => item.Product.CompanyId == companyId);
+        if (search is not null)
         {
-            throw new ValidationException([new ValidationFailure("sql", "SQL boş olamaz.")]);
+            query = query.Where(item => item.Product.Code.Contains(search)
+                || item.Product.Name.Contains(search)
+                || (item.ExternalSku != null && item.ExternalSku.Contains(search)));
         }
 
-        if (!sql.StartsWith("SELECT", StringComparison.OrdinalIgnoreCase))
-        {
-            throw new ValidationException([new ValidationFailure("sql", "Yalnızca SELECT ile başlayan sorgulara izin verilir.")]);
-        }
-
-        if (sql.Contains(';'))
-        {
-            throw new ValidationException([new ValidationFailure("sql", "Çoklu ifade / noktalı virgül yasaktır.")]);
-        }
-
-        if (ForbiddenKeywordRegex().IsMatch(sql))
-        {
-            throw new ValidationException([new ValidationFailure("sql", "INSERT/UPDATE/DELETE/DROP ve benzeri ifadeler engellendi.")]);
-        }
-
-        var tables = FromTableRegex().Matches(sql)
-            .Select(match => match.Groups[1].Value)
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToList();
-        if (tables.Count == 0)
-        {
-            throw new ValidationException([new ValidationFailure("sql", "Sorguda izin verilen B2C tablolarından biri bulunamadı.")]);
-        }
-
-        foreach (var table in tables)
-        {
-            if (!AllowedTables.Contains(table, StringComparer.OrdinalIgnoreCase))
+        var rows = await query
+            .OrderBy(item => item.DisplayOrder).ThenBy(item => item.ProductId)
+            .Take(MaxRows)
+            .Select(item => new object?[]
             {
-                throw new ValidationException([new ValidationFailure("sql", $"Tablo izni yok: {table}. Yalnızca izole B2C tabloları.")]);
-            }
-        }
+                item.ProductId, item.Product.Code, item.Product.Name, item.ExternalSku, item.IsPublished,
+                item.B2CPrice, item.DisplayOrder, item.SyncSource,
+            })
+            .ToListAsync(cancellationToken);
+
+        return Build(["ProductId", "Code", "Name", "ExternalSku", "IsPublished", "B2CPrice", "DisplayOrder", "SyncSource"], rows);
     }
 
-    [GeneratedRegex(@"/\*.*?\*/", RegexOptions.Singleline)]
-    private static partial Regex BlockCommentRegex();
+    private async Task<B2CIntegrationQueryPreviewDto> CategoriesAsync(int companyId, string? search, CancellationToken cancellationToken)
+    {
+        var query = _context.B2CCategorySettings.AsNoTracking().Where(item => item.Category.CompanyId == companyId);
+        if (search is not null)
+        {
+            query = query.Where(item => item.Category.Name.Contains(search)
+                || (item.B2CDisplayName != null && item.B2CDisplayName.Contains(search)));
+        }
 
-    [GeneratedRegex(@"--.*?$", RegexOptions.Multiline)]
-    private static partial Regex LineCommentRegex();
+        var rows = await query
+            .OrderBy(item => item.MenuOrder).ThenBy(item => item.CategoryId)
+            .Take(MaxRows)
+            .Select(item => new object?[]
+            {
+                item.CategoryId, item.Category.Name, item.IsVisibleOnB2C, item.B2CDisplayName, item.MenuOrder,
+                item.ShowAsCollectionBubble,
+            })
+            .ToListAsync(cancellationToken);
 
-    [GeneratedRegex(@"\s+")]
-    private static partial Regex WhitespaceRegex();
+        return Build(["CategoryId", "Category", "IsVisibleOnB2C", "B2CDisplayName", "MenuOrder", "ShowAsCollectionBubble"], rows);
+    }
 
-    [GeneratedRegex(
-        @"\b(INSERT|UPDATE|DELETE|DROP|ALTER|TRUNCATE|EXEC|EXECUTE|MERGE|CREATE|GRANT|REVOKE|INTO|OPENROWSET|OPENDATASOURCE|XP_)\b",
-        RegexOptions.IgnoreCase)]
-    private static partial Regex ForbiddenKeywordRegex();
+    private async Task<B2CIntegrationQueryPreviewDto> ConfigAsync(int companyId, CancellationToken cancellationToken)
+    {
+        // API anahtarı bilinçli olarak önizlemeye dahil edilmez.
+        var rows = await _context.B2CIntegrationConfigs.AsNoTracking()
+            .Where(item => item.CompanyId == companyId)
+            .Take(MaxRows)
+            .Select(item => new object?[]
+            {
+                item.IsStorefrontActive, item.UnpublishWhenOutOfStock, item.HideUncategorizedProducts,
+                item.AutoSyncNewProducts, item.UseStorePriceWhenB2CPriceZero, item.SafetyStockBuffer, item.SyncIntervalMinutes,
+            })
+            .ToListAsync(cancellationToken);
 
-    [GeneratedRegex(@"\b(?:FROM|JOIN)\s+([A-Za-z_][A-Za-z0-9_]*)", RegexOptions.IgnoreCase)]
-    private static partial Regex FromTableRegex();
+        return Build(
+            ["IsStorefrontActive", "UnpublishWhenOutOfStock", "HideUncategorizedProducts", "AutoSyncNewProducts",
+                "UseStorePriceWhenB2CPriceZero", "SafetyStockBuffer", "SyncIntervalMinutes"],
+            rows);
+    }
+
+    private async Task<B2CIntegrationQueryPreviewDto> LogsAsync(int companyId, string? search, CancellationToken cancellationToken)
+    {
+        var query = _context.B2CIntegrationLogs.AsNoTracking().Where(item => item.CompanyId == companyId);
+        if (search is not null)
+        {
+            query = query.Where(item => item.Operation.Contains(search) || item.Source.Contains(search));
+        }
+
+        var rows = await query
+            .OrderByDescending(item => item.Id)
+            .Take(MaxRows)
+            .Select(item => new object?[]
+            {
+                item.Id, item.Source, item.Operation, item.AffectedRecords, item.IsSuccess, item.CreatedAt,
+            })
+            .ToListAsync(cancellationToken);
+
+        return Build(["Id", "Source", "Operation", "AffectedRecords", "IsSuccess", "CreatedAt"], rows);
+    }
+
+    private static B2CIntegrationQueryPreviewDto Build(IReadOnlyList<string> columns, List<object?[]> rows) => new()
+    {
+        Columns = columns,
+        Rows = rows,
+        RowCount = rows.Count,
+    };
 }
