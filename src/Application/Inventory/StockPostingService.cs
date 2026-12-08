@@ -1,0 +1,95 @@
+using Tasko.Application.Common.Interfaces;
+using Tasko.Application.Sales.Storefront;
+using Tasko.Domain.Entities;
+using Tasko.Domain.Enums;
+using Tasko.Domain.Inventory;
+
+namespace Tasko.Application.Inventory;
+
+/// <summary>
+/// Stok fişini işlemenin tek yolu (Sprint 2.1): belge tipine göre işaret kuralını seçer, stok defterine yazar,
+/// bakiyeyi (RowVersion ile) günceller ve sayım kilidini uygular. Stok fişi, B2B sipariş, pazaryeri satış/iade
+/// ve sayım bu servisi kullanır; bakiye başka yerden değiştirilmez. Cari yazımı servisin işi değildir.
+/// </summary>
+public interface IStockPostingService
+{
+    /// <exception cref="Tasko.Domain.Exceptions.DocumentPostingException">Belge kuralı veya stok kısıtı ihlal edilirse.</exception>
+    Task<StockPostingResult> PostAsync(StockDocument document, CancellationToken cancellationToken);
+}
+
+public sealed record StockPostingResult(DocumentPosting Posting, IReadOnlyList<StockBalance> Balances);
+
+public sealed class StockPostingService : IStockPostingService
+{
+    private readonly IApplicationDbContext _context;
+    private readonly TimeProvider _timeProvider;
+
+    public StockPostingService(IApplicationDbContext context, TimeProvider timeProvider)
+    {
+        _context = context;
+        _timeProvider = timeProvider;
+    }
+
+    public async Task<StockPostingResult> PostAsync(StockDocument document, CancellationToken cancellationToken)
+    {
+        var posting = Post(document, _timeProvider.GetUtcNow());
+        _context.StockLedgerEntries.AddRange(posting.StockEntries);
+        var balances = await ApplyBalancesAsync(document, posting, cancellationToken);
+        return new StockPostingResult(posting, balances);
+    }
+
+    private static DocumentPosting Post(StockDocument document, DateTimeOffset postedAt)
+    {
+        if (document.DocumentType == StockDocumentType.Transfer)
+        {
+            return document.PostTransfer(postedAt);
+        }
+
+        if (document.DocumentType == StockDocumentType.CountDiff)
+        {
+            return document.PostCountDiff(postedAt);
+        }
+
+        var effect = DocumentPostingRules.For(document.DocumentType);
+        if (document.MovementSign is int sign)
+        {
+            effect = sign == 0
+                ? effect with { AffectsStock = false, StockSign = -1 }
+                : effect with { StockSign = sign };
+        }
+
+        return document.Post(effect, postedAt);
+    }
+
+    private async Task<IReadOnlyList<StockBalance>> ApplyBalancesAsync(
+        StockDocument document,
+        DocumentPosting posting,
+        CancellationToken cancellationToken)
+    {
+        await CountLock.EnsureAsync(_context, document, cancellationToken);
+        var warehouseIds = posting.StockEntries.Select(entry => entry.WarehouseId).Distinct().ToList();
+        var cardIds = posting.StockEntries.Select(entry => entry.StockCardId).Distinct().ToList();
+        var balances = await _context.StockBalances
+            .Where(balance => balance.CompanyId == document.CompanyId
+                && warehouseIds.Contains(balance.WarehouseId)
+                && cardIds.Contains(balance.StockCardId))
+            .ToListAsync(cancellationToken);
+
+        foreach (var entry in posting.StockEntries)
+        {
+            var balance = balances.SingleOrDefault(item =>
+                item.WarehouseId == entry.WarehouseId && item.StockCardId == entry.StockCardId);
+            if (balance is null)
+            {
+                balance = StockBalance.Open(document.CompanyId, entry.WarehouseId, entry.StockCardId);
+                balances.Add(balance);
+                _context.StockBalances.Add(balance);
+            }
+
+            balance.Apply(entry.Quantity, entry.UnitCost);
+        }
+
+        await B2CStockPublication.SyncAfterStockChangeAsync(_context, document.CompanyId, cardIds, cancellationToken);
+        return balances;
+    }
+}

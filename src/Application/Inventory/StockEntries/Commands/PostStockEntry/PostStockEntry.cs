@@ -5,7 +5,6 @@ using Tasko.Domain.Entities;
 using Tasko.Domain.Enums;
 using Tasko.Domain.Exceptions;
 using Tasko.Application.Inventory;
-using Tasko.Domain.Inventory;
 using Microsoft.EntityFrameworkCore;
 using FluentValidation.Results;
 using ValidationException = Tasko.Application.Common.Exceptions.ValidationException;
@@ -18,12 +17,12 @@ public record PostStockEntryCommand(int Id) : IRequest;
 public class PostStockEntryCommandHandler : IRequestHandler<PostStockEntryCommand>
 {
     private readonly IApplicationDbContext _context;
-    private readonly TimeProvider _timeProvider;
+    private readonly IStockPostingService _stockPosting;
 
-    public PostStockEntryCommandHandler(IApplicationDbContext context, TimeProvider timeProvider)
+    public PostStockEntryCommandHandler(IApplicationDbContext context, IStockPostingService stockPosting)
     {
         _context = context;
-        _timeProvider = timeProvider;
+        _stockPosting = stockPosting;
     }
 
     public async Task Handle(PostStockEntryCommand request, CancellationToken cancellationToken)
@@ -41,36 +40,6 @@ public class PostStockEntryCommandHandler : IRequestHandler<PostStockEntryComman
             throw new ValidationException([new ValidationFailure(nameof(document.Status), "Belge zaten işlendi.")]);
         }
 
-        DocumentPosting posting;
-        try
-        {
-            if (document.DocumentType == StockDocumentType.Transfer)
-            {
-                posting = document.PostTransfer(_timeProvider.GetUtcNow());
-            }
-            else if (document.DocumentType == StockDocumentType.CountDiff)
-            {
-                posting = document.PostCountDiff(_timeProvider.GetUtcNow());
-            }
-            else
-            {
-                var effect = DocumentPostingRules.For(document.DocumentType);
-                if (document.MovementSign is int sign)
-                {
-                    effect = sign == 0
-                        ? effect with { AffectsStock = false, StockSign = -1 }
-                        : effect with { StockSign = sign };
-                }
-
-                posting = document.Post(effect, _timeProvider.GetUtcNow());
-            }
-        }
-        catch (DocumentPostingException ex)
-        {
-            throw new ValidationException([new ValidationFailure(nameof(document.Status), ex.Message)]);
-        }
-
-        _context.StockLedgerEntries.AddRange(posting.StockEntries);
         if (document.CustomerId is int customerId)
         {
             var amount = -decimal.Round(document.Lines.Sum(line => line.Quantity * line.UnitPrice), 4, MidpointRounding.AwayFromZero);
@@ -111,7 +80,7 @@ public class PostStockEntryCommandHandler : IRequestHandler<PostStockEntryComman
 
         try
         {
-            await StockBalanceBook.ApplyAsync(_context, document, posting, cancellationToken);
+            await _stockPosting.PostAsync(document, cancellationToken);
             await _context.SaveChangesAsync(cancellationToken);
         }
         catch (DocumentPostingException ex)

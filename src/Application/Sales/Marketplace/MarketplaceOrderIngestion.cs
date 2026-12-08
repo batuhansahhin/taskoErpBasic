@@ -30,15 +30,18 @@ public class MarketplaceOrderIngestion : IMarketplaceOrderIngestion
     private readonly IApplicationDbContext _context;
     private readonly IMarketplaceStockQueue _marketplace;
     private readonly TimeProvider _timeProvider;
+    private readonly IStockPostingService _stockPosting;
 
     public MarketplaceOrderIngestion(
         IApplicationDbContext context,
         IMarketplaceStockQueue marketplace,
-        TimeProvider timeProvider)
+        TimeProvider timeProvider,
+        IStockPostingService stockPosting)
     {
         _context = context;
         _marketplace = marketplace;
         _timeProvider = timeProvider;
+        _stockPosting = stockPosting;
     }
 
     public async Task<MarketplaceOrderResultDto> IngestAsync(IngestMarketplaceOrderCommand request, CancellationToken cancellationToken)
@@ -249,7 +252,7 @@ public class MarketplaceOrderIngestion : IMarketplaceOrderIngestion
                     await _context.SaveChangesAsync(ct);
                     order.StockDocumentId = document.Id;
                     _context.MarketplaceOrders.Add(order);
-                    await MarketplaceFulfillment.PostAsync(_context, _marketplace, _timeProvider, companyId, document, mappings, ct, useTransaction: false);
+                    await MarketplaceFulfillment.PostAsync(_context, _marketplace, _stockPosting, companyId, document, mappings, ct, useTransaction: false);
                 }, cancellationToken);
             }
             else
@@ -383,7 +386,7 @@ public class MarketplaceOrderIngestion : IMarketplaceOrderIngestion
             .ToListAsync(cancellationToken);
         try
         {
-            await MarketplaceFulfillment.PostAsync(_context, _marketplace, _timeProvider, companyId, document, mappings, cancellationToken);
+            await MarketplaceFulfillment.PostAsync(_context, _marketplace, _stockPosting, companyId, document, mappings, cancellationToken);
         }
         catch (DocumentPostingException ex)
         {
@@ -440,9 +443,7 @@ public class MarketplaceOrderIngestion : IMarketplaceOrderIngestion
             {
             existing.Status = MarketplaceOrderStatus.Cancelled;
             await _context.SaveChangesAsync(ct);
-            var posting = document.Post(DocumentPostingRules.For(document.DocumentType), _timeProvider.GetUtcNow());
-            _context.StockLedgerEntries.AddRange(posting.StockEntries);
-            var balances = await StockBalanceBook.ApplyAsync(_context, document, posting, ct);
+            var (_, balances) = await _stockPosting.PostAsync(document, ct);
             foreach (var balance in balances.GroupBy(item => item.StockCardId).Select(group => group.Last()))
             {
                 _marketplace.QueueStock(companyId, balance.WarehouseId, balance.StockCardId, balance.Quantity);
