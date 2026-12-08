@@ -1,31 +1,22 @@
 import { type FormEvent, useEffect, useState } from 'react';
 import {
-  CAlert,
   CButton,
-  CCard,
-  CCardFooter,
   CCol,
   CFormCheck,
   CFormInput,
   CFormLabel,
   CFormSelect,
-  CInputGroup,
-  CInputGroupText,
   CRow,
-  CTable,
-  CTableBody,
-  CTableDataCell,
-  CTableHead,
-  CTableHeaderCell,
-  CTableRow,
 } from '@coreui/react';
-import { Download, Plus, Search, Tags } from 'lucide-react';
+import { Download, Pencil, Plus, Tags, Trash2 } from 'lucide-react';
 import {
-  ErpPageHeader,
-  ErpPaginationBar,
+  type ErpActiveFilterChip,
+  type ErpListColumn,
+  ErpListView,
   ErpQuickModal,
   ErpStatusBadge,
 } from '../../shared/components/coreui';
+import { isString, usePreference } from '../../shared/storage/preferences';
 import { errorText } from '../../shared/api/httpClient';
 import {
   type StockCardType,
@@ -98,8 +89,7 @@ function suggestChildCode(parent: StockCategoryItem, allRows: StockCategoryItem[
 export function CategoriesPage() {
   const [rows, setRows] = useState<StockCategoryItem[]>([]);
   const [filter, setFilter] = useState('');
-  const [cardTypeFilter, setCardTypeFilter] = useState('');
-  const [page, setPage] = useState(1);
+  const [cardTypeFilter, setCardTypeFilter] = usePreference('filters.stockCategories.cardType', '', isString);
   const [editing, setEditing] = useState<'new' | number | null>(null);
   const [draft, setDraft] = useState<CategoryDraft>(blank());
   const [codeTouched, setCodeTouched] = useState(false);
@@ -117,16 +107,12 @@ export function CategoriesPage() {
     load().catch(reason => setError(errorText(reason)));
   }, []);
 
-  const pageSize = 15;
   const visible = rows.filter(row => {
     if (cardTypeFilter && row.cardType !== cardTypeFilter) return false;
     const q = filter.trim().toLocaleLowerCase('tr-TR');
     if (!q) return true;
     return `${row.code} ${row.name} ${row.parentName}`.toLocaleLowerCase('tr-TR').includes(q);
   });
-  const totalPages = Math.max(1, Math.ceil(visible.length / pageSize));
-  const safePage = Math.min(page, totalPages);
-  const pagedRows = visible.slice((safePage - 1) * pageSize, safePage * pageSize);
 
   const exportCsv = () => {
     const headers = ['Kod', 'Ad', 'Üst Kategori', 'Kart Tipi', 'Birim', 'Alış KDV', 'Satış KDV', 'Paketleme', 'Komisyon %'];
@@ -242,109 +228,84 @@ export function CategoriesPage() {
 
   const parents = rows.filter(row => row.id !== editing);
 
+  const removeRow = async (row: StockCategoryItem) => {
+    if (!window.confirm(`${row.code} — ${row.name} kategorisini silmek istiyor musunuz?`)) return;
+    setError('');
+    setMessage('');
+    try {
+      await deleteStockCategory(row.id);
+      if (editing === row.id) setEditing(null);
+      setMessage('Kategori silindi.');
+      await load();
+    } catch (reason) {
+      setError(errorText(reason));
+    }
+  };
+
+  const activeFilters: ErpActiveFilterChip[] = cardTypeFilter
+    ? [{ key: 'cardType', label: `Kart Tipi: ${cardTypeLabels[cardTypeFilter as StockCardType] ?? cardTypeFilter}`, onRemove: () => setCardTypeFilter('') }]
+    : [];
+
+  const columns: ErpListColumn<StockCategoryItem>[] = [
+    { key: 'code', label: 'Kod', locked: true, render: row => <span className="tasko-code-link">{row.code}</span> },
+    { key: 'name', label: 'Ad', locked: true, render: row => <strong>{row.name}</strong> },
+    { key: 'parent', label: 'Üst Kategori', render: row => row.parentName || '—' },
+    { key: 'cardType', label: 'Kart Tipi', render: row => <ErpStatusBadge tone="info" label={cardTypeLabels[row.cardType] ?? row.cardType} /> },
+    { key: 'unit', label: 'Birim', render: row => row.unitCode },
+    { key: 'vat', label: 'Alış / Satış KDV', render: row => `%${row.purchaseVatRate} / %${row.salesVatRate}` },
+    { key: 'packaging', label: 'Paketleme', align: 'end', render: row => `${money(row.defaultPackagingCost)} TL` },
+    { key: 'commission', label: 'Komisyon %', align: 'end', render: row => `%${row.defaultCommissionRate}` },
+  ];
+
   return (
-    <div className="d-flex flex-column gap-3">
-      <ErpPageHeader
+    <>
+      <ErpListView
+        storageKey="stockCategories"
+        tableId="category-list"
+        searchId="category-search"
         icon={<Tags size={20} strokeWidth={2.1} />}
         title="Ürün Grupları"
         subtitle="Hiyerarşik kategori kodları ve yeni stok kartı ön değer mirası"
-        actions={(
-          <>
-            <CButton type="button" color="light" className="tasko-btn-outline" onClick={exportCsv}>
-              <Download size={15} aria-hidden="true" />
-              <span>Dışa Aktar</span>
-            </CButton>
-            <CButton id="category-new" type="button" color="primary" onClick={openNew}>
-              <Plus size={15} aria-hidden="true" />
-              <span>Yeni Ekle</span>
-            </CButton>
-          </>
-        )}
-      />
-
-      {error && <CAlert color="danger" className="mb-0">{error}</CAlert>}
-      {message && <CAlert color="success" className="mb-0">{message}</CAlert>}
-
-      <CCard className="tasko-cui-card">
-        <div className="tasko-toolbar">
-          <CInputGroup className="tasko-toolbar-search">
-            <CInputGroupText>
-              <Search size={15} aria-hidden="true" />
-            </CInputGroupText>
-            <CFormInput
-              id="category-search"
-              value={filter}
-              onChange={event => { setFilter(event.target.value); setPage(1); }}
-              placeholder="Kod, ad veya üst kategori ara..."
-              aria-label="Kategori ara"
-            />
-          </CInputGroup>
-          <div className="tasko-toolbar-filters">
-            <CFormSelect
-              className="tasko-pill-select"
-              aria-label="Kart tipi filtresi"
-              value={cardTypeFilter}
-              onChange={event => { setCardTypeFilter(event.target.value); setPage(1); }}
-            >
+        error={error}
+        message={message}
+        searchValue={filter}
+        searchPlaceholder="Kod, ad veya üst kategori ara..."
+        onSearchChange={setFilter}
+        activeFilters={activeFilters}
+        onResetFilters={() => setCardTypeFilter('')}
+        drawerFilters={(
+          <div>
+            <CFormLabel htmlFor="filter-category-type">Kart Tipi</CFormLabel>
+            <CFormSelect id="filter-category-type" size="sm" value={cardTypeFilter} onChange={event => setCardTypeFilter(event.target.value)}>
               <option value="">Tüm Kart Tipleri</option>
               {Object.entries(cardTypeLabels).map(([value, label]) => (
                 <option key={value} value={value}>{label}</option>
               ))}
             </CFormSelect>
           </div>
-        </div>
-
-        <CTable hover responsive className="tasko-cui-table tasko-clickable-table mb-0" id="category-list">
-          <CTableHead>
-            <CTableRow>
-              <CTableHeaderCell>Kod</CTableHeaderCell>
-              <CTableHeaderCell>Ad</CTableHeaderCell>
-              <CTableHeaderCell>Üst Kategori</CTableHeaderCell>
-              <CTableHeaderCell>Kart Tipi</CTableHeaderCell>
-              <CTableHeaderCell>Birim</CTableHeaderCell>
-              <CTableHeaderCell>Alış / Satış KDV</CTableHeaderCell>
-              <CTableHeaderCell>Paketleme</CTableHeaderCell>
-              <CTableHeaderCell>Komisyon %</CTableHeaderCell>
-              <CTableHeaderCell className="text-end">İşlem</CTableHeaderCell>
-            </CTableRow>
-          </CTableHead>
-          <CTableBody>
-            {pagedRows.length === 0 && (
-              <CTableRow>
-                <CTableDataCell colSpan={9} className="text-center text-body-secondary py-4">
-                  Kayıt yok.
-                </CTableDataCell>
-              </CTableRow>
-            )}
-            {pagedRows.map(row => (
-              <CTableRow key={row.id} className="tasko-clickable-row" onClick={() => openRow(row)}>
-                <CTableDataCell><span className="tasko-code-link">{row.code}</span></CTableDataCell>
-                <CTableDataCell><strong>{row.name}</strong></CTableDataCell>
-                <CTableDataCell>{row.parentName || '—'}</CTableDataCell>
-                <CTableDataCell><ErpStatusBadge tone="info" label={cardTypeLabels[row.cardType] ?? row.cardType} /></CTableDataCell>
-                <CTableDataCell>{row.unitCode}</CTableDataCell>
-                <CTableDataCell>%{row.purchaseVatRate} / %{row.salesVatRate}</CTableDataCell>
-                <CTableDataCell>{money(row.defaultPackagingCost)} TL</CTableDataCell>
-                <CTableDataCell>%{row.defaultCommissionRate}</CTableDataCell>
-                <CTableDataCell className="text-end" onClick={event => event.stopPropagation()}>
-                  <CButton type="button" size="sm" color="primary" variant="ghost" className="tasko-row-btn-primary" onClick={() => openRow(row)}>
-                    Düzenle
-                  </CButton>
-                </CTableDataCell>
-              </CTableRow>
-            ))}
-          </CTableBody>
-        </CTable>
-
-        <CCardFooter className="bg-transparent border-top px-3 py-2">
-          <ErpPaginationBar
-            totalItems={visible.length}
-            page={safePage}
-            pageSize={pageSize}
-            onPageChange={setPage}
-          />
-        </CCardFooter>
-      </CCard>
+        )}
+        headerActions={(
+          <>
+            <CButton type="button" size="sm" color="light" className="tasko-btn-outline" onClick={exportCsv}>
+              <Download size={14} aria-hidden="true" />
+              <span>Dışa Aktar</span>
+            </CButton>
+            <CButton id="category-new" type="button" size="sm" color="primary" onClick={openNew}>
+              <Plus size={14} aria-hidden="true" />
+              <span>Yeni Kategori</span>
+            </CButton>
+          </>
+        )}
+        columns={columns}
+        rows={visible}
+        rowKey={row => row.id}
+        onRowClick={openRow}
+        emptyText="Kategori bulunamadı."
+        rowActions={row => [
+          { key: 'edit', label: 'Değiştir', icon: <Pencil size={14} aria-hidden="true" />, onClick: () => openRow(row) },
+          { key: 'delete', label: 'Sil', icon: <Trash2 size={14} aria-hidden="true" />, danger: true, onClick: () => removeRow(row) },
+        ]}
+      />
 
       <ErpQuickModal
         visible={editing !== null}
@@ -460,6 +421,6 @@ export function CategoriesPage() {
           </CRow>
         </form>
       </ErpQuickModal>
-    </div>
+    </>
   );
 }

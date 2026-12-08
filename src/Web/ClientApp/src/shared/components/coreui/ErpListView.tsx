@@ -60,6 +60,10 @@ type ErpListViewProps<T> = {
   rowActions?: (row: T) => ErpRowActionItem[];
   emptyText?: string;
   pageSize?: number;
+  /** Sunucu sayfalaması: `rows` yalnız geçerli sayfadır, toplamı sunucu verir. */
+  serverPaging?: { page: number; pageSize: number; totalCount: number; onPageChange: (page: number) => void };
+  /** Tablonun üstünde, arama kutusunun yanında duran ek içerik (ör. toplu işlem butonu). */
+  toolbar?: ReactNode;
 };
 
 function columnPreference(storageKey: string) {
@@ -95,6 +99,8 @@ export function ErpListView<T>({
   rowActions,
   emptyText = 'Kayıt bulunamadı.',
   pageSize = 15,
+  serverPaging,
+  toolbar,
 }: ErpListViewProps<T>) {
   const defaultKeys = columns.filter(c => !c.defaultHidden).map(c => c.key);
   const allKeys = columns.map(c => c.key);
@@ -128,7 +134,7 @@ export function ErpListView<T>({
   const activeColumns = columns.filter(c => visibleKeys.includes(c.key));
   const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
   const safePage = Math.min(page, totalPages);
-  const pagedRows = rows.slice((safePage - 1) * pageSize, safePage * pageSize);
+  const pagedRows = serverPaging ? rows : rows.slice((safePage - 1) * pageSize, safePage * pageSize);
 
   return (
     <div className="d-flex flex-column gap-3">
@@ -175,6 +181,7 @@ export function ErpListView<T>({
               aria-label={searchPlaceholder}
             />
           </CInputGroup>
+          {toolbar && <div className="d-flex align-items-center gap-2 ms-auto">{toolbar}</div>}
 
           {activeFilters.length > 0 && (
             <div className="tasko-filter-chips">
@@ -252,12 +259,21 @@ export function ErpListView<T>({
         </CTable>
 
         <CCardFooter className="bg-transparent border-top px-3 py-2">
-          <ErpPaginationBar
-            totalItems={rows.length}
-            page={safePage}
-            pageSize={pageSize}
-            onPageChange={setPage}
-          />
+          {serverPaging ? (
+            <ErpPaginationBar
+              totalItems={serverPaging.totalCount}
+              page={serverPaging.page}
+              pageSize={serverPaging.pageSize}
+              onPageChange={serverPaging.onPageChange}
+            />
+          ) : (
+            <ErpPaginationBar
+              totalItems={rows.length}
+              page={safePage}
+              pageSize={pageSize}
+              onPageChange={setPage}
+            />
+          )}
         </CCardFooter>
       </CCard>
 

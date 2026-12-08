@@ -1,4 +1,5 @@
 import { type FormEvent, useEffect, useState } from 'react';
+import { oneOf, usePreference } from '../../shared/storage/preferences';
 import {
   CAlert,
   CButton,
@@ -11,8 +12,6 @@ import {
   CFormSelect,
   CFormSwitch,
   CFormTextarea,
-  CInputGroup,
-  CInputGroupText,
   CRow,
   CTable,
   CTableBody,
@@ -21,12 +20,13 @@ import {
   CTableHeaderCell,
   CTableRow,
 } from '@coreui/react';
-import { ArrowLeft, BadgePercent, Copy, Package, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { ArrowLeft, BadgePercent, Copy, Package, Pencil, Plus, Trash2 } from 'lucide-react';
 import {
+  type ErpActiveFilterChip,
+  type ErpListColumn,
+  ErpListView,
   ErpPageHeader,
-  ErpPaginationBar,
   ErpQuickModal,
-  ErpRowActions,
   ErpStatusBadge,
 } from '../../shared/components/coreui';
 import { EntityLookupModal, productLookupColumns } from '../../shared/components/EntityLookupModal';
@@ -79,6 +79,8 @@ function emptyDraft(): PriceListDraft {
   };
 }
 
+const isListStatus = oneOf<'all' | 'active' | 'passive'>('all', 'active', 'passive');
+
 export function PriceListsPage({ kind }: { kind: PriceKind }) {
   const isPurchase = kind === 'Purchase';
   const pageTitle = isPurchase ? 'Satınalma Fiyat Listeleri' : 'Satış Fiyat Listeleri';
@@ -88,8 +90,7 @@ export function PriceListsPage({ kind }: { kind: PriceKind }) {
 
   const [rows, setRows] = useState<PriceListSummaryDto[]>([]);
   const [filter, setFilter] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'passive'>('all');
-  const [page, setPage] = useState(1);
+  const [statusFilter, setStatusFilter] = usePreference<'all' | 'active' | 'passive'>(`filters.priceLists.${kind}.status`, 'all', isListStatus);
 
   const [editor, setEditor] = useState<'new' | number | null>(null);
   const [draft, setDraft] = useState<PriceListDraft>(emptyDraft);
@@ -123,7 +124,6 @@ export function PriceListsPage({ kind }: { kind: PriceKind }) {
     return undefined;
   }, [pickerOpen]);
 
-  const pageSize = 15;
   const visibleRows = rows.filter(row => {
     if (statusFilter === 'active' && !row.isActive) return false;
     if (statusFilter === 'passive' && row.isActive) return false;
@@ -131,9 +131,6 @@ export function PriceListsPage({ kind }: { kind: PriceKind }) {
     if (!q) return true;
     return `${row.code} ${row.name} ${row.description ?? ''}`.toLocaleLowerCase('tr-TR').includes(q);
   });
-  const totalPages = Math.max(1, Math.ceil(visibleRows.length / pageSize));
-  const safePage = Math.min(page, totalPages);
-  const pagedRows = visibleRows.slice((safePage - 1) * pageSize, safePage * pageSize);
 
   const openNew = () => {
     setDraft(emptyDraft());
@@ -487,124 +484,75 @@ export function PriceListsPage({ kind }: { kind: PriceKind }) {
     );
   }
 
+  const activeFilters: ErpActiveFilterChip[] = statusFilter === 'all'
+    ? []
+    : [{ key: 'status', label: `Durum: ${statusFilter === 'active' ? 'Aktif' : 'Pasif'}`, onRemove: () => setStatusFilter('all') }];
+
+  const columns: ErpListColumn<PriceListSummaryDto>[] = [
+    { key: 'code', label: 'Kod', locked: true, render: row => <span className="tasko-code-link">{row.code}</span> },
+    { key: 'name', label: 'Liste Adı', locked: true, render: row => <strong>{row.name}</strong> },
+    {
+      key: 'validity',
+      label: 'Geçerlilik',
+      render: row => (row.validFrom || row.validTo ? `${row.validFrom || '—'} → ${row.validTo || '—'}` : 'Süresiz'),
+    },
+    { key: 'items', label: 'Ürün Sayısı', render: row => <ErpStatusBadge tone="info" label={`${row.itemCount} ürün`} /> },
+    {
+      key: 'status',
+      label: 'Durum',
+      render: row => <ErpStatusBadge tone={row.isActive ? 'success' : 'secondary'} label={row.isActive ? 'Aktif' : 'Pasif'} />,
+    },
+  ];
+
   return (
-    <div className="d-flex flex-column gap-3" style={{ maxWidth: '1200px' }}>
-      <ErpPageHeader
+    <>
+      <ErpListView
+        storageKey={`priceLists.${kind}`}
+        tableId="price-list-table"
+        searchId="price-list-search"
         icon={<BadgePercent size={20} strokeWidth={2.1} />}
         title={pageTitle}
         subtitle={pageSubtitle}
-        actions={(
-          <CButton id="price-list-new" type="button" size="sm" color="primary" onClick={openNew}>
-            <Plus size={15} aria-hidden="true" />
-            <span>Yeni Liste</span>
-          </CButton>
-        )}
-      />
-
-      {error && <CAlert color="danger" className="mb-0 py-2 small">{error}</CAlert>}
-      {message && <CAlert color="success" className="mb-0 py-2 small">{message}</CAlert>}
-
-      <CCard className="tasko-cui-card">
-        <div className="tasko-toolbar">
-          <CInputGroup size="sm" className="tasko-toolbar-search">
-            <CInputGroupText>
-              <Search size={14} aria-hidden="true" />
-            </CInputGroupText>
-            <CFormInput
-              id="price-list-search"
-              value={filter}
-              onChange={event => { setFilter(event.target.value); setPage(1); }}
-              placeholder="Liste kodu veya adı ara..."
-              aria-label="Fiyat listesi ara"
-            />
-          </CInputGroup>
-
-          <div className="tasko-toolbar-filters">
+        error={error}
+        message={message}
+        searchValue={filter}
+        searchPlaceholder="Liste kodu veya adı ara..."
+        onSearchChange={setFilter}
+        activeFilters={activeFilters}
+        onResetFilters={() => setStatusFilter('all')}
+        drawerFilters={(
+          <div>
+            <CFormLabel htmlFor="filter-price-list-status">Durum</CFormLabel>
             <CFormSelect
+              id="filter-price-list-status"
               size="sm"
-              className="tasko-pill-select"
-              aria-label="Durum filtresi"
               value={statusFilter}
-              onChange={event => { setStatusFilter(event.target.value as 'all' | 'active' | 'passive'); setPage(1); }}
+              onChange={event => setStatusFilter(event.target.value === 'active' ? 'active' : event.target.value === 'passive' ? 'passive' : 'all')}
             >
               <option value="all">Tüm Durumlar</option>
               <option value="active">Aktif</option>
               <option value="passive">Pasif</option>
             </CFormSelect>
           </div>
-        </div>
-
-        <CTable hover responsive className="tasko-cui-table tasko-clickable-table mb-0" id="price-list-table">
-          <CTableHead>
-            <CTableRow>
-              <CTableHeaderCell>Kod</CTableHeaderCell>
-              <CTableHeaderCell>Liste Adı</CTableHeaderCell>
-              <CTableHeaderCell>Geçerlilik</CTableHeaderCell>
-              <CTableHeaderCell>Ürün Sayısı</CTableHeaderCell>
-              <CTableHeaderCell>Durum</CTableHeaderCell>
-              <CTableHeaderCell className="text-end" style={{ width: '3.5rem' }}></CTableHeaderCell>
-            </CTableRow>
-          </CTableHead>
-          <CTableBody>
-            {pagedRows.length === 0 && (
-              <CTableRow>
-                <CTableDataCell colSpan={6} className="text-center text-body-secondary py-4">
-                  Henüz fiyat listesi tanımlanmadı.
-                </CTableDataCell>
-              </CTableRow>
-            )}
-            {pagedRows.map(row => (
-              <CTableRow key={row.id} className="tasko-clickable-row" onClick={() => openEdit(row)}>
-                <CTableDataCell><span className="tasko-code-link">{row.code}</span></CTableDataCell>
-                <CTableDataCell><strong>{row.name}</strong></CTableDataCell>
-                <CTableDataCell className="small text-body-secondary">
-                  {row.validFrom || row.validTo ? `${row.validFrom || '—'} → ${row.validTo || '—'}` : 'Süresiz'}
-                </CTableDataCell>
-                <CTableDataCell><ErpStatusBadge tone="info" label={`${row.itemCount} ürün`} /></CTableDataCell>
-                <CTableDataCell>
-                  <ErpStatusBadge tone={row.isActive ? 'success' : 'secondary'} label={row.isActive ? 'Aktif' : 'Pasif'} />
-                </CTableDataCell>
-                <CTableDataCell className="text-end">
-                  <ErpRowActions
-                    ariaLabel={`${row.code} işlemleri`}
-                    items={[
-                      {
-                        key: 'edit',
-                        label: 'Düzenle',
-                        icon: <Pencil size={14} aria-hidden="true" />,
-                        onClick: () => openEdit(row),
-                      },
-                      {
-                        key: 'copy',
-                        label: 'Listeyi Kopyala',
-                        icon: <Copy size={14} aria-hidden="true" />,
-                        onClick: () => openCopy(row),
-                      },
-                      { type: 'divider', key: 'div-1' },
-                      {
-                        key: 'delete',
-                        label: 'Sil',
-                        icon: <Trash2 size={14} aria-hidden="true" />,
-                        danger: true,
-                        onClick: () => remove(row),
-                      },
-                    ]}
-                  />
-                </CTableDataCell>
-              </CTableRow>
-            ))}
-          </CTableBody>
-        </CTable>
-
-        <CCardFooter className="bg-transparent border-top px-3 py-2">
-          <ErpPaginationBar
-            totalItems={visibleRows.length}
-            page={safePage}
-            pageSize={pageSize}
-            onPageChange={setPage}
-          />
-        </CCardFooter>
-      </CCard>
+        )}
+        headerActions={(
+          <CButton id="price-list-new" type="button" size="sm" color="primary" onClick={openNew}>
+            <Plus size={14} aria-hidden="true" />
+            <span>Yeni Liste</span>
+          </CButton>
+        )}
+        columns={columns}
+        rows={visibleRows}
+        rowKey={row => row.id}
+        onRowClick={openEdit}
+        emptyText="Henüz fiyat listesi tanımlanmadı."
+        rowActions={row => [
+          { key: 'edit', label: 'Değiştir', icon: <Pencil size={14} aria-hidden="true" />, onClick: () => openEdit(row) },
+          { key: 'copy', label: 'Listeyi Kopyala', icon: <Copy size={14} aria-hidden="true" />, onClick: () => openCopy(row) },
+          { type: 'divider', key: 'div-1' },
+          { key: 'delete', label: 'Sil', icon: <Trash2 size={14} aria-hidden="true" />, danger: true, onClick: () => remove(row) },
+        ]}
+      />
 
       <ErpQuickModal
         visible={copySource !== null}
@@ -677,6 +625,6 @@ export function PriceListsPage({ kind }: { kind: PriceKind }) {
           </CRow>
         </form>
       </ErpQuickModal>
-    </div>
+    </>
   );
 }
