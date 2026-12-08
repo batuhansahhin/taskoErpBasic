@@ -1,9 +1,9 @@
-﻿<Project Sdk="Aspire.AppHost.Sdk/13.2.0">
+<Project Sdk="Aspire.AppHost.Sdk/13.2.0">
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <RootNamespace>ErpLite.AppHost</RootNamespace>
-    <AssemblyName>ErpLite.AppHost</AssemblyName>
+    <RootNamespace>Tasko.AppHost</RootNamespace>
+    <AssemblyName>Tasko.AppHost</AssemblyName>
   </PropertyGroup>
 
   <ItemGroup>

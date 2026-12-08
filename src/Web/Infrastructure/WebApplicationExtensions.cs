@@ -1,6 +1,6 @@
 using System.Reflection;
 
-namespace ErpLite.Web.Infrastructure;
+namespace Tasko.Web.Infrastructure;
 
 public static class WebApplicationExtensions
 {

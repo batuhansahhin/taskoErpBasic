@@ -1,8 +1,8 @@
-using ErpLite.Application.Common;
-using ErpLite.Application.Common.Interfaces;
-using ErpLite.Domain.Inventory;
+using Tasko.Application.Common;
+using Tasko.Application.Common.Interfaces;
+using Tasko.Domain.Inventory;
 
-namespace ErpLite.Application.Inventory.StockEntries.Commands.CreateStockEntry;
+namespace Tasko.Application.Inventory.StockEntries.Commands.CreateStockEntry;
 
 public class CreateStockEntryCommandValidator : AbstractValidator<CreateStockEntryCommand>
 {

@@ -1,6 +1,6 @@
-using ErpLite.Domain.Enums;
+using Tasko.Domain.Enums;
 
-namespace ErpLite.Application.Inventory.StockEntries.Queries.GetStockEntries;
+namespace Tasko.Application.Inventory.StockEntries.Queries.GetStockEntries;
 
 public class StockEntryListItemDto
 {
@@ -17,6 +17,4 @@ public class StockEntryListItemDto
     public decimal TotalQuantity { get; init; }
 
     public decimal PostedStockQuantity { get; init; }
-
-    public int CurrentAccountEntryCount { get; init; }
 }

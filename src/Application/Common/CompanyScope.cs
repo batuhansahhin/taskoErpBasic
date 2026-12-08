@@ -1,6 +1,6 @@
-using ErpLite.Application.Common.Interfaces;
+using Tasko.Application.Common.Interfaces;
 
-namespace ErpLite.Application.Common;
+namespace Tasko.Application.Common;
 
 public static class CompanyScope
 {

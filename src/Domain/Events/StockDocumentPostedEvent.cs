@@ -1,4 +1,4 @@
-namespace ErpLite.Domain.Events;
+namespace Tasko.Domain.Events;
 
 public class StockDocumentPostedEvent : BaseEvent
 {

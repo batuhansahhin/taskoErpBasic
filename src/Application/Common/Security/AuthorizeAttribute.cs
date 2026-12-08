@@ -1,4 +1,4 @@
-﻿namespace ErpLite.Application.Common.Security;
+namespace Tasko.Application.Common.Security;
 
 /// <summary>
 /// Specifies the class this attribute is applied to requires authorization.

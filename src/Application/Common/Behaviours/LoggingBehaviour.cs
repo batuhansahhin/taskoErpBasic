@@ -1,8 +1,8 @@
-﻿using ErpLite.Application.Common.Interfaces;
+using Tasko.Application.Common.Interfaces;
 using MediatR.Pipeline;
 using Microsoft.Extensions.Logging;
 
-namespace ErpLite.Application.Common.Behaviours;
+namespace Tasko.Application.Common.Behaviours;
 
 public class LoggingBehaviour<TRequest> : IRequestPreProcessor<TRequest>
     where TRequest : notnull
@@ -29,7 +29,7 @@ public class LoggingBehaviour<TRequest> : IRequestPreProcessor<TRequest>
             userName = await _identityService.GetUserNameAsync(userId);
         }
 
-        _logger.LogInformation("ErpLite Request: {Name} {@UserId} {@UserName} {@Request}",
+        _logger.LogInformation("Tasko Request: {Name} {@UserId} {@UserName} {@Request}",
             requestName, userId, userName, request);
     }
 }

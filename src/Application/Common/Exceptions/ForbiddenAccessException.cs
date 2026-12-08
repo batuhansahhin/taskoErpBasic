@@ -1,4 +1,4 @@
-﻿namespace ErpLite.Application.Common.Exceptions;
+namespace Tasko.Application.Common.Exceptions;
 
 public class ForbiddenAccessException : Exception
 {

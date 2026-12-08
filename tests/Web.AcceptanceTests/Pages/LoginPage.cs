@@ -1,4 +1,4 @@
-namespace ErpLite.Web.AcceptanceTests.Pages;
+namespace Tasko.Web.AcceptanceTests.Pages;
 
 public class LoginPage(IPage page) : BasePage(page)
 {

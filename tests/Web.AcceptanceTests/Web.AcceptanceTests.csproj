@@ -1,8 +1,8 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
     <PropertyGroup>
-        <RootNamespace>ErpLite.Web.AcceptanceTests</RootNamespace>
-        <AssemblyName>ErpLite.Web.AcceptanceTests</AssemblyName>
+        <RootNamespace>Tasko.Web.AcceptanceTests</RootNamespace>
+        <AssemblyName>Tasko.Web.AcceptanceTests</AssemblyName>
         <ReqnrollUseIntermediateOutputPathForCodeBehind>true</ReqnrollUseIntermediateOutputPathForCodeBehind>
     </PropertyGroup>
 

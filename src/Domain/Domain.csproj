@@ -1,8 +1,8 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <RootNamespace>ErpLite.Domain</RootNamespace>
-    <AssemblyName>ErpLite.Domain</AssemblyName>
+    <RootNamespace>Tasko.Domain</RootNamespace>
+    <AssemblyName>Tasko.Domain</AssemblyName>
   </PropertyGroup>
 
   <ItemGroup>

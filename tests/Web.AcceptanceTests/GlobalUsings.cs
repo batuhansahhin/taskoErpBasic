@@ -1,5 +1,5 @@
-﻿global using ErpLite.Web.AcceptanceTests.Pages;
-global using ErpLite.Shared;
+global using Tasko.Web.AcceptanceTests.Pages;
+global using Tasko.Shared;
 global using Microsoft.Playwright;
 global using Reqnroll;
 global using Reqnroll.BoDi;

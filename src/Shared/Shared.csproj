@@ -1,8 +1,8 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <RootNamespace>ErpLite.Shared</RootNamespace>
-    <AssemblyName>ErpLite.Shared</AssemblyName>
+    <RootNamespace>Tasko.Shared</RootNamespace>
+    <AssemblyName>Tasko.Shared</AssemblyName>
   </PropertyGroup>
 
   <PropertyGroup>

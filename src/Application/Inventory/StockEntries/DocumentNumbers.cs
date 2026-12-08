@@ -1,9 +1,9 @@
-using ErpLite.Application.Common.Interfaces;
-using ErpLite.Domain.Entities;
-using ErpLite.Domain.Enums;
-using ErpLite.Domain.Inventory;
+using Tasko.Application.Common.Interfaces;
+using Tasko.Domain.Entities;
+using Tasko.Domain.Enums;
+using Tasko.Domain.Inventory;
 
-namespace ErpLite.Application.Inventory.StockEntries;
+namespace Tasko.Application.Inventory.StockEntries;
 
 internal static class DocumentNumbers
 {
@@ -30,6 +30,9 @@ internal static class DocumentNumbers
 
         sequence.LastNumber++;
 
-        return $"{DocumentPostingRules.NumberPrefix(documentType)}-{sequence.LastNumber:000000}";
+        var prefix = DocumentPostingRules.NumberPrefix(documentType);
+        return string.IsNullOrEmpty(prefix)
+            ? sequence.LastNumber.ToString("000000")
+            : $"{prefix}-{sequence.LastNumber:000000}";
     }
 }

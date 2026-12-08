@@ -1,4 +1,4 @@
-namespace ErpLite.Application.FunctionalTests.Infrastructure;
+namespace Tasko.Application.FunctionalTests.Infrastructure;
 
 public abstract class TestBase
 {

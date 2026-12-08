@@ -1,4 +1,4 @@
-namespace ErpLite.Application.Inventory.StockEntries;
+namespace Tasko.Application.Inventory.StockEntries;
 
 public record StockEntryLineInput
 {

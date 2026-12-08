@@ -1,4 +1,4 @@
-namespace ErpLite.Web.AcceptanceTests.StepDefinitions;
+namespace Tasko.Web.AcceptanceTests.StepDefinitions;
 
 [Binding]
 public sealed class ManualStockEntryStepDefinitions(ManualStockEntryPage page)

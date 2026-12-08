@@ -1,4 +1,4 @@
-﻿namespace ErpLite.Application.Common.Interfaces;
+namespace Tasko.Application.Common.Interfaces;
 
 public interface IUser
 {

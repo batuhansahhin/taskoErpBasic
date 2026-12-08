@@ -1,6 +1,6 @@
-﻿using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity;
 
-namespace ErpLite.Infrastructure.Identity;
+namespace Tasko.Infrastructure.Identity;
 
 public class ApplicationUser : IdentityUser
 {

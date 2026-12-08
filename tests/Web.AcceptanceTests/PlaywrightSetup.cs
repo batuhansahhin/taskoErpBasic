@@ -1,6 +1,6 @@
 using System.Diagnostics;
 
-namespace ErpLite.Web.AcceptanceTests;
+namespace Tasko.Web.AcceptanceTests;
 
 [SetUpFixture]
 public class PlaywrightSetup

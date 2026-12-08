@@ -1,4 +1,4 @@
-namespace ErpLite.Domain.Inventory;
+namespace Tasko.Domain.Inventory;
 
 /// <summary>
 /// Her stok fişi sayfası buraya bir satır ekler. Tablo, aggregate ve ekran kopyalanmaz.
@@ -8,7 +8,18 @@ public static class DocumentPostingRules
 {
     private static readonly Dictionary<StockDocumentType, PostingEffect> Rules = new()
     {
-        [StockDocumentType.ManualEntry] = new(AffectsStock: true, AffectsCurrentAccount: false, StockSign: 1)
+        [StockDocumentType.ManualEntry] = new(AffectsStock: true, AffectsCurrentAccount: false, StockSign: 1),
+        [StockDocumentType.ReturnIn] = new(AffectsStock: true, AffectsCurrentAccount: false, StockSign: 1),
+        [StockDocumentType.WasteOut] = new(AffectsStock: true, AffectsCurrentAccount: false, StockSign: -1),
+        [StockDocumentType.CountDiff] = new(AffectsStock: true, AffectsCurrentAccount: false, StockSign: 0),
+        [StockDocumentType.MarketplaceSale] = new(AffectsStock: true, AffectsCurrentAccount: false, StockSign: -1),
+        [StockDocumentType.B2BSale] = new(AffectsStock: true, AffectsCurrentAccount: false, StockSign: -1),
+        [StockDocumentType.OpeningEntry] = new(AffectsStock: true, AffectsCurrentAccount: false, StockSign: 1),
+        [StockDocumentType.Transfer] = new(AffectsStock: true, AffectsCurrentAccount: false, StockSign: -1),
+        [StockDocumentType.ManualOut] = new(AffectsStock: true, AffectsCurrentAccount: false, StockSign: -1),
+        [StockDocumentType.InternalConsumption] = new(AffectsStock: true, AffectsCurrentAccount: false, StockSign: -1),
+        [StockDocumentType.OtherIn] = new(AffectsStock: true, AffectsCurrentAccount: false, StockSign: 1),
+        [StockDocumentType.OtherOut] = new(AffectsStock: true, AffectsCurrentAccount: false, StockSign: -1)
     };
 
     public static bool IsDefined(StockDocumentType type) => Rules.ContainsKey(type);
@@ -26,6 +37,17 @@ public static class DocumentPostingRules
     public static string NumberPrefix(StockDocumentType type) => type switch
     {
         StockDocumentType.ManualEntry => "MG",
+        StockDocumentType.ReturnIn => "IG",
+        StockDocumentType.WasteOut => "FR",
+        StockDocumentType.CountDiff => "SY",
+        StockDocumentType.MarketplaceSale => "PZ",
+        StockDocumentType.B2BSale => "BB",
+        StockDocumentType.OpeningEntry => "DV",
+        StockDocumentType.Transfer => "TR",
+        StockDocumentType.ManualOut => "MC",
+        StockDocumentType.InternalConsumption => "SR",
+        StockDocumentType.OtherIn => "DG",
+        StockDocumentType.OtherOut => "DC",
         _ => throw new DocumentPostingException($"Belge tipi için numara öneki yok: {type}.")
     };
 }

@@ -1,0 +1,32 @@
+---
+description: BMAD Method proje kontrolü — plan/ship akışı ve ajan skill yönlendirmesi
+alwaysApply: true
+---
+
+# BMAD Method (proje kontrolü)
+
+Bu repoda BMAD Method kurulu. Yeni özellik, büyük refactor veya belirsiz kapsam işlerinde önce BMAD akışını kullan.
+
+## Kurulum konumları
+
+- Çekirdek ve modüller: `_bmad/`
+- Cursor skill’leri: `.agents/skills/bmad-*`
+- Çıktılar: `_bmad-output/`
+- Uzun ömürlü bilgi: `docs/`
+- Mevcut ürün kuralları (öncelikli domain kilidi): `.cursor/rules/logo-lite-logic.mdc`, `golden-slice.mdc`, `cleanup-and-scope.mdc`
+
+## Zorunlu yönlendirme
+
+1. Kullanıcı “ne yapayım / sıradaki adım / bmad” derse `bmad-help` skill’ini oku ve öner.
+2. Planlama (brief, PRD, mimari, epic/story): `bmad-product-brief`, `bmad-prd`, `bmad-architecture`, `bmad-create-epics-and-stories`, `bmad-sprint-planning`.
+3. Uygulama: `bmad-build` veya `bmad-build-auto`; bitişte `bmad-code-review` / `bmad-review`.
+4. Domain kısıtları BMAD çıktısından üstündür: 14 çekirdek ekran, stok fişi golden slice, Lite ürün mantığı.
+
+## Dil ve yapılandırma
+
+- İletişim: Turkish (`_bmad/config.user.toml`)
+- Doküman çıktısı: Turkish
+- Proje adı: Tasko
+- Config çözümleme: `uv run _bmad/scripts/resolve_config.py --project-root .`
+
+BMAD skill aktivasyonunda Python scriptleri için `uv` gerekir.

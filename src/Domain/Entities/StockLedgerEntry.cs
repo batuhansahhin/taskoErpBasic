@@ -1,4 +1,4 @@
-namespace ErpLite.Domain.Entities;
+namespace Tasko.Domain.Entities;
 
 public class StockLedgerEntry : BaseEntity
 {
@@ -16,7 +16,15 @@ public class StockLedgerEntry : BaseEntity
 
     public decimal Quantity { get; set; }
 
-    public static StockLedgerEntry From(StockDocument document, StockDocumentLine line, int stockSign)
+    public decimal UnitCost { get; set; }
+
+    public decimal UnitPrice { get; set; }
+
+    public decimal ChannelDeductionSnapshot { get; set; }
+
+    public decimal NetProfitSnapshot { get; set; }
+
+    public static StockLedgerEntry From(StockDocument document, StockDocumentLine line, int stockSign, int? warehouseId = null)
     {
         return new StockLedgerEntry
         {
@@ -24,9 +32,13 @@ public class StockLedgerEntry : BaseEntity
             StockDocumentId = document.Id,
             StockDocumentLineId = line.Id,
             StockCardId = line.StockCardId,
-            WarehouseId = document.WarehouseId,
+            WarehouseId = warehouseId ?? document.WarehouseId,
             DocumentType = document.DocumentType,
-            Quantity = line.Quantity * stockSign
+            Quantity = line.Quantity * stockSign,
+            UnitCost = line.UnitCost,
+            UnitPrice = line.UnitPrice,
+            ChannelDeductionSnapshot = line.ChannelDeductionSnapshot,
+            NetProfitSnapshot = line.NetProfitSnapshot
         };
     }
 }

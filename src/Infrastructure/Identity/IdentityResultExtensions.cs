@@ -1,7 +1,7 @@
-﻿using ErpLite.Application.Common.Models;
+using Tasko.Application.Common.Models;
 using Microsoft.AspNetCore.Identity;
 
-namespace ErpLite.Infrastructure.Identity;
+namespace Tasko.Infrastructure.Identity;
 
 public static class IdentityResultExtensions
 {

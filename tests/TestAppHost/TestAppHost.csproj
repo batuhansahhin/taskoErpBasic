@@ -2,8 +2,8 @@
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <RootNamespace>ErpLite.TestAppHost</RootNamespace>
-    <AssemblyName>ErpLite.TestAppHost</AssemblyName>
+    <RootNamespace>Tasko.TestAppHost</RootNamespace>
+    <AssemblyName>Tasko.TestAppHost</AssemblyName>
   </PropertyGroup>
 
   <ItemGroup>

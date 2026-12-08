@@ -1,6 +1,5 @@
-﻿global using ErpLite.Domain.Common;
-global using ErpLite.Domain.Entities;
-global using ErpLite.Domain.Enums;
-global using ErpLite.Domain.Events;
-global using ErpLite.Domain.Exceptions;
-global using ErpLite.Domain.ValueObjects;
+global using Tasko.Domain.Common;
+global using Tasko.Domain.Entities;
+global using Tasko.Domain.Enums;
+global using Tasko.Domain.Events;
+global using Tasko.Domain.Exceptions;

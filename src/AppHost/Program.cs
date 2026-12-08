@@ -1,4 +1,4 @@
-using ErpLite.Shared;
+using Tasko.Shared;
 
 var builder = DistributedApplication.CreateBuilder(args);
 

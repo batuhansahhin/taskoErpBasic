@@ -1,12 +1,12 @@
-using ErpLite.Domain.Constants;
-using ErpLite.Infrastructure.Data;
-using ErpLite.Infrastructure.Identity;
+using Tasko.Domain.Constants;
+using Tasko.Infrastructure.Data;
+using Tasko.Infrastructure.Identity;
 using MediatR;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace ErpLite.Application.FunctionalTests.Infrastructure;
+namespace Tasko.Application.FunctionalTests.Infrastructure;
 
 public static class TestApp
 {

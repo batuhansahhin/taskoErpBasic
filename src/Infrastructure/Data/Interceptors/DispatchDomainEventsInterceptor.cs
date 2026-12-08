@@ -1,9 +1,9 @@
-﻿using ErpLite.Domain.Common;
+using Tasko.Domain.Common;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 
-namespace ErpLite.Infrastructure.Data.Interceptors;
+namespace Tasko.Infrastructure.Data.Interceptors;
 
 public class DispatchDomainEventsInterceptor : SaveChangesInterceptor
 {

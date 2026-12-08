@@ -1,4 +1,5 @@
 import { Navigate, useLocation } from 'react-router-dom';
+import { panelPath } from '../../app/surfaces';
 import { useAuth } from './AuthContext';
 
 export function ProtectedRoute({ children }) {
@@ -6,6 +7,6 @@ export function ProtectedRoute({ children }) {
   const location = useLocation();
 
   if (isLoading) return null;
-  if (!isAuthenticated) return <Navigate to="/login" state={{ returnUrl: location.pathname }} replace />;
+  if (!isAuthenticated) return <Navigate to={panelPath('/login')} state={{ returnUrl: location.pathname }} replace />;
   return children;
 }

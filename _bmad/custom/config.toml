@@ -1,0 +1,11 @@
+# Tasko team overrides — installer does not overwrite this file.
+
+[core]
+project_name = "Tasko"
+document_output_language = "Turkish"
+output_folder = "_bmad-output"
+
+[modules.bmm]
+project_knowledge = "docs"
+planning_artifacts = "{project-root}/_bmad-output/planning-artifacts"
+implementation_artifacts = "{project-root}/_bmad-output/implementation-artifacts"

@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace ErpLite.Domain.Enums;
+namespace Tasko.Domain.Enums;
 
 [JsonConverter(typeof(JsonStringEnumConverter))]
 public enum DocumentStatus

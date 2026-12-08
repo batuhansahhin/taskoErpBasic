@@ -1,0 +1,98 @@
+---
+paths:
+  - "src/Domain/**"
+  - "src/Application/**"
+  - "docs/**"
+  - "_bmad-output/**"
+---
+
+# ERP iş kuralları (PO / İş Analisti)
+
+Kaynak: Logo Cloud Lite teknik lansman dokümanının kapsam içi bölümleri. Dokümanda olmayan alan eklenmez. Çelişkide `.cursor/rules/cleanup-and-scope.mdc` önce gelir. Tüm tutarlar TL'dir.
+
+Kapsam dışı (kurala alınmaz): çek/senet, döviz/kur ve kur farkı dekontları, ÖTV, tevkifat, konaklama, seri/lot, alternatif birim, POS ve kredi kartı kasa fişleri, teminat, ithalat/ihracat, fason, konsinye, üretim fişleri (talep edilmedikçe).
+
+## 1. Firma ve kurulum
+
+| Konu | Kural |
+|---|---|
+| Kurulum sırası | Firma → kullanıcı/yetki → stok kartı → depo ve devir → müşteri/tedarikçi ve bakiyeleri → kasa/banka → ilk alım → ilk satış → e-belge |
+| Hassasiyet | Miktar ve birim fiyat ondalık hassasiyeti 0–5 |
+| KDV | KDV dahil/hariç; sipariş ve belge ön değeri |
+| Negatif stok | Kapalıysa stoğu eksiye düşüren çıkış reddedilir |
+| Maliyet yöntemi | Tarih aralığına göre seçilir; aynı aralıkta ikinci yöntem yok; silme yalnızca geçmişten bugüne |
+| Depo | İlk firmada `Merkez Depo` + `Merkez Bölüm` oluşur ve hareketlerde ön değer gelir |
+
+## 2. Kategori ve kart
+
+| Konu | Kural |
+|---|---|
+| Hiyerarşi | Ana kategori → alt kategori (örn. `150` → `150.01`). Tüm kart türleri kategori taşır |
+| Ön değer | Varsayılan kategori `000-Kategorisiz Kartlar` |
+| Ön değer mirası | Stok: kart tipi, temel birim, satılabilir, satınalınabilir, alış/satış KDV. Müşteri/tedarikçi: cari tipi |
+| Örnek kategoriler | Kasa `100.01`, banka `102.01`, müşteri `120.01`, tedarikçi `320.01`, gelir/gider `760` / `770` / `780` |
+| Stok kart kodu | Kategori kodundan türer, kategori başına dört hane sıra: `KUP-0001`, `150.01-0001` (mevcut `StockCardCodes` kararı) |
+| Kodsuz kart | `0000000001` ile başlar; kullanıcı ilk kodu değiştirebilir, sonrakiler bir artar |
+| Kaydet | `Kaydet` ilk sekmeyi kaydeder; `Kaydet ve Devam Et` sonraki sekmeye geçer |
+| Hareket kilidi | Hareket görmüş kartta kart tipi değiştirilemez ve kart silinemez; bağlı belgeler silinince kilit açılır |
+| Stok kartı sekmeleri | Alış fiyatı, satış fiyatı, temin yeri (tedarikçi + onun kodu), satış yeri (müşteri + onun kodu) |
+| Hizmet kartı | Genel hizmet değildir; nakliye ve işçilik gibi stok maliyetine giren kalemdir |
+| Fiyat listesi | Alış ve satış ayrı; belgede seçilir; güncellenir; kopyalanarak yeni liste açılır |
+
+## 3. Belge serisi
+
+`Belge Grup + Belge Tip + Alt Belge Türü` bazında seri. Varsayılan seri işareti ve son numara tutulur. Belge no seriye göre bir artar, kullanıcı değiştirebilir, seri içinde tekildir. Önek numaraya gömülmez.
+
+## 4. Stok hareketleri
+
+| Konu | Kural |
+|---|---|
+| Tek belge | Tüm stok fişleri tek `StockDocument`; tip `StockDocumentType` ile ayrılır |
+| Giriş tipleri | Manuel giriş, devir giriş (Excel aktarımı kabul eder), sayım farkı giriş, iade giriş, diğer giriş |
+| Çıkış tipleri | Manuel çıkış, fire, işletme içi sarf, sayım farkı çıkış, diğer çıkış |
+| Muhasebe | Manuel giriş/çıkış depoyu günceller, cari satırı yazmaz |
+| Çıkış maliyeti | Çıkış fişlerinin birim fiyatı maliyet çalışınca güncellenir |
+| Depo transferi | Kaynak bölümü azaltır, hedef bölümü artırır |
+| Sayım sonuç fişi | Depo bazında fiili − kayıtlı farka göre giriş veya çıkış üretir. Giriş birim fiyatı o günün envanter maliyeti; çıkış maliyet yönteminden gelir |
+| Sayım kilidi | Sayım tarihi ve öncesine, sayılan depoya yeni hareket yazılmaz |
+
+## 5. Cari, kasa, banka
+
+| Konu | Kural |
+|---|---|
+| Müşteri / tedarikçi | Ayrı kartlar; ayrım rapor içindir, ters kayıt engellenmez |
+| Cari tipi | Şirket (VKN) veya Kişi (TCKN); ön değer Şirket |
+| Adres | Her adres tipinde bir birincil adres; belgeye otomatik gelir |
+| Kasa tipi | Nakit veya şirket kredi kartı. Kart ile tahsilat banka kartına yazılır |
+| Banka hesap tipi | Vadesiz, vadeli, kredi |
+| IBAN | Zorunlu ve firma içinde tekil |
+| E-belge bayrağı | Banka kartı `E-Belge = Evet` ise banka bilgisi e-arşiv çıktısına eklenir |
+
+## 6. Gelir / gider ve finans fişleri
+
+Gelir/gider kartı miktar takibi yapmaz. Alanlar: kod/ad, gelir çalışır, gider çalışır, gider analizinde kullanılır, alış KDV, satış KDV, gelir tablosu alanı (örn. `632`, `652`).
+
+| Fiş | Başlık kartı | Detay kartları |
+|---|---|---|
+| Tahsilat makbuzu | Kasa borç | Alacak |
+| Tediye makbuzu | Kasa alacak | Borç |
+| Gelen havale | Banka borç | Alacak |
+| Gönderilen havale | Banka alacak | Borç |
+| Alacak dekontu | Borç | Alacak |
+| Borç dekontu | Alacak | Borç |
+| Masraf fişi (detayda KDV) | Alacak | Borç |
+| Virman | Borç | Alacak |
+| Cari devir fişi | Müşteri, tedarikçi, kasa, banka açılış bakiyesi borç/alacak | — |
+
+Finans fişleri tek belge yapısında toplanır (stok fişi kalıbı gibi); fiş tipi başına tablo açılmaz.
+
+## 7. Cari bakiye kapama
+
+| Konu | Kural |
+|---|---|
+| Amaç | Müşteri veya tedarikçinin borç ve alacak hareketlerini eşleştirmek |
+| Manuel | Kullanıcı belirli borç ile belirli alacağı seçip eşleştirir |
+| Otomatik (FIFO) | İlk tarihli borç, ilk tarihli alacakla kapanır; kısmi kapama desteklenir, kalan açık bakiye sonraki alacakla kapanır |
+| Kabul örneği | 10.000 borç + 8.000 borç; 10.000 alacak ilk borcu kapatır; 5.000 alacak ikinci borcun 5.000'ini kapatır; 3.000 açık kalır |
+| İptal | Manuel ve otomatik kapamalar kullanıcı tarafından iptal edilebilir |
+| Rapor | Açık/kapalı hareketler ve yaşlandırma belge ve vade tarihine göre |

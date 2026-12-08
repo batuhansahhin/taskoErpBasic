@@ -1,0 +1,10 @@
+# Claude okumaz (token tasarrufu). Etkin engel: .claude/settings.json → permissions.deny
+bin/
+obj/
+node_modules/
+dist/
+**/web-api-client.ts
+**/wwwroot/openapi/**
+src/Infrastructure/Data/Migrations/**
+*.pdf
+*.xlsx

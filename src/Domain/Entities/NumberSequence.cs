@@ -1,4 +1,4 @@
-namespace ErpLite.Domain.Entities;
+namespace Tasko.Domain.Entities;
 
 public class NumberSequence : BaseEntity
 {

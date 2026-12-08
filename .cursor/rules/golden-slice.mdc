@@ -1,38 +1,34 @@
 ---
-description: Altın dilim. Yeni ERP sayfası bu stok fişi kalıbının kopyasıdır; belge tipi değişir.
+description: Altın dilim (yalnızca backend). Tek StockDocument + DocumentPostingRules. Kaynak kopya: .claude/rules/backend.md
 alwaysApply: true
 ---
 
-# Altın dilim: stok fişi
+<!-- Bu dosya .claude/rules/backend.md golden slice bölümüyle aynı tutulur. Frontend kuralları: .claude/rules/frontend.md -->
+## Golden slice: stok fişi (yalnızca backend)
 
-Manuel Giriş referanstır. Fire, sarf, devir, sayım farkı için yeni tablo, yeni aggregate veya yeni form bileşeni açma.
+Manuel Giriş referanstır. Fire, sarf, devir, sayım farkı, transfer için yeni tablo, aggregate veya form açılmaz.
 
-## Nereye bakılır
+| Parça | Yer |
+|---|---|
+| Kural ve işaret | `src/Domain/Inventory/DocumentPostingRules.cs` |
+| Belge | `src/Domain/Entities/StockDocument.cs` (`CreateDraft`, `AddLine`, `Post`) |
+| Oluşturma / işleme | `Application/Inventory/StockEntries/Commands/CreateStockEntry`, `PostStockEntry` |
+| Liste | `Application/Inventory/StockEntries/Queries/GetStockEntries` |
+| Uç | `src/Web/Endpoints/StockEntries.cs` → `/api/StockEntries?documentType=` |
 
-- Kural ve işaret: `src/Domain/Inventory/DocumentPostingRules.cs`
-- Belge: `src/Domain/Entities/StockDocument.cs` (`CreateDraft`, `AddLine`, `Post`)
-- Komut: `src/Application/Inventory/StockEntries/Commands/CreateStockEntry`
-- İşleme: `src/Application/Inventory/StockEntries/Commands/PostStockEntry`
-- Liste: `src/Application/Inventory/StockEntries/Queries/GetStockEntries`
-- Uç: `src/Web/Endpoints/StockEntries.cs` → `/api/StockEntries?documentType=`
-- Ekran: `src/Web/ClientApp/src/components/StockEntryPage.jsx`
-- Rota: `AppRoutes.jsx` içinde `/stok/manuel-giris`
+Yeni stok fişi tipi:
+1. `StockDocumentType` sonuna açık sayıyla değer ekle (2 boş bırakılmıştır; eski sayı değişmez).
+2. `DocumentPostingRules` içine stok işaretini yaz: giriş +1, çıkış -1. Manuel giriş/çıkış cari bayrağı false (muhasebeleşmez).
+3. Belge numarası hareket serisinden gelir; koda `MG-` gibi önek gömülmez.
 
-## Yeni stok fişi sayfası
-
-1. `StockDocumentType` değerine yeni bir sayı ekle. Eski sayıyı değiştirme.
-2. `DocumentPostingRules` içine stok işareti (`StockSign` +1 giriş, -1 çıkış) ve cari bayrağını yaz. Numara önekini ekle.
-3. `AppRoutes.jsx` içine aynı `StockEntryPage` ile yeni rota ekle: `type` enum adı, `title` menü adı.
-4. Menüye tek link ekle.
-
-Cari bayrağı true olan belge (fatura, tahsilat) stok fişine satır eklenerek yapılmaz. Ayrı aggregate cari defterine (`CurrentAccountLedgerEntry`) yazar. Stok fişi cari üretirse `Post` hata verir.
-
-Her belgede `CompanyId` vardır. Numara `DocumentNumbers` üzerinden gelir. Taslak deftere yazmaz. `Post` stok defterini (`StockLedgerEntry`) doldurur.
+- Cari üreten belge (fatura, tahsilat) stok fişine satır eklenerek yapılmaz; cari `CustomerLedgerEntry` / `SupplierLedgerEntry` defterine ayrı yazılır. Stok fişi cari üretirse `Post` hata verir.
+- Her belgede `CompanyId` vardır. Taslak deftere yazmaz; `Post` `StockLedgerEntry` ve `StockBalance` (`RowVersion`) günceller.
+- Satış ve çıkış satırındaki birim maliyet anlık kopyası ve pazaryeri stok kuyruğu bozulmaz.
 
 ## Test
 
-Sayfa başına test yazma. Yeni tipin testi, işleme kuralının stok miktarını ve cari satır sayısını doğrular.
-
+- Sayfa başına test yazılmaz. Yeni tipin testi stok miktarını ve cari satır sayısını doğrular.
 - Birim: `tests/Domain.UnitTests/Inventory/ManualStockEntryPostingTests.cs`
-- API: `tests/Application.FunctionalTests/Inventory/StockEntryApiTests.cs`. Test konağı SQLite kullanır; böylece Docker gerekmez. Uygulamanın kendi veritabanı SQL Server'dır.
-- Ekran: tek Playwright akışı, `tests/Web.AcceptanceTests/Features/ManualStockEntry.feature`. Liste ve form görünür. Her fiş tipi için yeni senaryo açma.
+- API: `tests/Application.FunctionalTests/Inventory/StockEntryApiTests.cs` (SQLite; Docker gerekmez)
+- Yeni command/query için en az bir yanlış rol → 403 testi.
+- Doğrulama: `dotnet build` + ilgili `dotnet test --filter ...`

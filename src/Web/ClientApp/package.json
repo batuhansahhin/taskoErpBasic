@@ -1,10 +1,11 @@
 {
-  "name": "erplite.web",
+  "name": "tasko.web",
   "version": "0.1.0",
   "private": true,
   "type": "module",
   "dependencies": {
-    "@picocss/pico": "^2.0.6",
+    "@coreui/coreui": "^5.10.0",
+    "@coreui/react": "^5.14.0",
     "lucide-react": "^1.0.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",

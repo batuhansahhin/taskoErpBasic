@@ -1,6 +1,6 @@
-﻿using MediatR;
+using MediatR;
 
-namespace ErpLite.Domain.Common;
+namespace Tasko.Domain.Common;
 
 public abstract class BaseEvent : INotification
 {

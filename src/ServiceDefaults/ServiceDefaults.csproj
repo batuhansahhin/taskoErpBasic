@@ -1,9 +1,9 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <IsAspireSharedProject>true</IsAspireSharedProject>
-    <RootNamespace>ErpLite.ServiceDefaults</RootNamespace>
-    <AssemblyName>ErpLite.ServiceDefaults</AssemblyName>
+    <RootNamespace>Tasko.ServiceDefaults</RootNamespace>
+    <AssemblyName>Tasko.ServiceDefaults</AssemblyName>
   </PropertyGroup>
 
   <ItemGroup>

@@ -1,8 +1,8 @@
-﻿using System.Security.Claims;
+using System.Security.Claims;
 
-using ErpLite.Application.Common.Interfaces;
+using Tasko.Application.Common.Interfaces;
 
-namespace ErpLite.Web.Services;
+namespace Tasko.Web.Services;
 
 public class CurrentUser : IUser
 {

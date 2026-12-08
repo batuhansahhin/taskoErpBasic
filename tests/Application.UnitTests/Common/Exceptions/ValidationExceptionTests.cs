@@ -1,9 +1,9 @@
-﻿using ErpLite.Application.Common.Exceptions;
+using Tasko.Application.Common.Exceptions;
 using FluentValidation.Results;
 using NUnit.Framework;
 using Shouldly;
 
-namespace ErpLite.Application.UnitTests.Common.Exceptions;
+namespace Tasko.Application.UnitTests.Common.Exceptions;
 
 public class ValidationExceptionTests
 {

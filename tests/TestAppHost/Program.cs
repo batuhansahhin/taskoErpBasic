@@ -1,6 +1,6 @@
-using ErpLite.Shared;
+using Tasko.Shared;
 
-namespace ErpLite.TestAppHost;
+namespace Tasko.TestAppHost;
 
 public class Program
 {

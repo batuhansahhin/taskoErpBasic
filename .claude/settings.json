@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "deny": [
+      "Read(**/bin/**)",
+      "Read(**/obj/**)",
+      "Read(**/node_modules/**)",
+      "Read(**/dist/**)",
+      "Read(**/web-api-client.ts)",
+      "Edit(**/web-api-client.ts)",
+      "Read(**/wwwroot/openapi/**)",
+      "Edit(**/wwwroot/openapi/**)",
+      "Read(./src/Infrastructure/Data/Migrations/**)",
+      "Read(**/*.pdf)",
+      "Read(**/*.xlsx)"
+    ]
+  }
+}

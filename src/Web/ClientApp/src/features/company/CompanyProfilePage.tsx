@@ -1,0 +1,169 @@
+import { type FormEvent, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  CAlert,
+  CButton,
+  CCard,
+  CCardBody,
+  CCardFooter,
+  CCardHeader,
+  CCol,
+  CFormInput,
+  CFormLabel,
+  CRow,
+  CTable,
+  CTableBody,
+  CTableDataCell,
+  CTableHead,
+  CTableHeaderCell,
+  CTableRow,
+} from '@coreui/react';
+import { Building2 } from 'lucide-react';
+import { ErpPageHeader } from '../../shared/components/coreui';
+import { panelPath } from '../../app/surfaces';
+import { errorText } from '../../shared/api/httpClient';
+import { getCompanyProfile, saveCompanyProfile } from './api/companyApi';
+
+type Series = { key: string; title: string; prefix: string; digits: number; nextNumber: string };
+
+type CompanyProfileResponse = {
+  name?: string;
+  taxNumber?: string;
+  quantityPrecision?: number;
+  pricePrecision?: number;
+  series?: Series[];
+};
+
+export function CompanyProfilePage() {
+  const [name, setName] = useState('');
+  const [taxNumber, setTaxNumber] = useState('');
+  const [quantityPrecision, setQuantityPrecision] = useState('0');
+  const [pricePrecision, setPricePrecision] = useState('2');
+  const [series, setSeries] = useState<Series[]>([]);
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  const apply = (profile: CompanyProfileResponse) => {
+    setName(profile.name ?? '');
+    setTaxNumber(profile.taxNumber ?? '');
+    setQuantityPrecision(String(profile.quantityPrecision ?? 0));
+    setPricePrecision(String(profile.pricePrecision ?? 2));
+    setSeries(profile.series ?? []);
+    window.dispatchEvent(new CustomEvent('tasko-company', { detail: profile.name }));
+  };
+
+  useEffect(() => {
+    getCompanyProfile().then(apply).catch(reason => setError(errorText(reason)));
+  }, []);
+
+  const updateSeries = (key: string, field: 'prefix' | 'digits', value: string) => {
+    setSeries(current => current.map(item => item.key === key ? { ...item, [field]: field === 'digits' ? Number(value) : value } : item));
+  };
+
+  const save = async (event: FormEvent) => {
+    event.preventDefault();
+    setSaving(true);
+    setError('');
+    setMessage('');
+    try {
+      const profile = await saveCompanyProfile({
+        name,
+        taxNumber,
+        quantityPrecision: Number(quantityPrecision),
+        pricePrecision: Number(pricePrecision),
+        series: series.map(item => ({ key: item.key, prefix: item.prefix, digits: Number(item.digits) })),
+      });
+      apply(profile);
+      setMessage('Firma tanımları kaydedildi.');
+    } catch (reason) {
+      setError(errorText(reason));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="d-flex flex-column gap-3">
+      <ErpPageHeader
+        icon={<Building2 size={20} strokeWidth={2.1} />}
+        title="Firma Tanımları"
+        subtitle="Şirket bilgileri, ondalık hassasiyetleri ve belge numara serileri"
+      />
+
+      {error && <CAlert color="danger" className="mb-0">{error}</CAlert>}
+      {message && <CAlert color="success" className="mb-0">{message}</CAlert>}
+
+      <form id="company-form" onSubmit={save} className="d-flex flex-column gap-3">
+        <CCard className="tasko-cui-card">
+          <CCardHeader className="bg-transparent">
+            <h3 className="h6 fw-bold mb-0">Şirket Bilgileri</h3>
+          </CCardHeader>
+          <CCardBody>
+            <CRow className="g-3">
+              <CCol md={6}>
+                <CFormLabel htmlFor="company-name">Şirket Adı</CFormLabel>
+                <CFormInput id="company-name" value={name} maxLength={200} onChange={event => setName(event.target.value)} required />
+              </CCol>
+              <CCol md={6}>
+                <CFormLabel htmlFor="company-tax">VKN</CFormLabel>
+                <CFormInput id="company-tax" value={taxNumber} maxLength={11} onChange={event => setTaxNumber(event.target.value)} />
+              </CCol>
+              <CCol md={6}>
+                <CFormLabel htmlFor="company-quantity-precision">Miktar Hassasiyeti</CFormLabel>
+                <CFormInput id="company-quantity-precision" type="number" min="0" max="5" value={quantityPrecision} onChange={event => setQuantityPrecision(event.target.value)} required />
+              </CCol>
+              <CCol md={6}>
+                <CFormLabel htmlFor="company-price-precision">Birim Fiyat Hassasiyeti</CFormLabel>
+                <CFormInput id="company-price-precision" type="number" min="0" max="5" value={pricePrecision} onChange={event => setPricePrecision(event.target.value)} required />
+              </CCol>
+              <CCol xs={12}>
+                <small className="text-body-secondary">
+                  Vitrin kargo, IBAN, logo ve yasal metinler tek yerden yönetilir:{' '}
+                  <Link className="tasko-code-link" to={panelPath('/b2c/ayarlar')}>B2C Vitrin Ayarları</Link>
+                </small>
+              </CCol>
+            </CRow>
+          </CCardBody>
+        </CCard>
+
+        <CCard className="tasko-cui-card">
+          <CCardHeader className="bg-transparent">
+            <h3 className="h6 fw-bold mb-0">Kart Açma ve Fiş Kalıpları</h3>
+          </CCardHeader>
+          <CCardBody className="p-0">
+            <CTable hover responsive className="tasko-cui-table mb-0" id="company-series">
+              <CTableHead>
+                <CTableRow>
+                  <CTableHeaderCell>Kalıp</CTableHeaderCell>
+                  <CTableHeaderCell>Önek</CTableHeaderCell>
+                  <CTableHeaderCell>Hane</CTableHeaderCell>
+                  <CTableHeaderCell>Sıradaki Numara</CTableHeaderCell>
+                </CTableRow>
+              </CTableHead>
+              <CTableBody>
+                {series.map(item => (
+                  <CTableRow key={item.key}>
+                    <CTableDataCell><strong>{item.title}</strong></CTableDataCell>
+                    <CTableDataCell style={{ maxWidth: '9rem' }}>
+                      <CFormInput size="sm" aria-label={`${item.title} önek`} value={item.prefix} maxLength={6} onChange={event => updateSeries(item.key, 'prefix', event.target.value)} />
+                    </CTableDataCell>
+                    <CTableDataCell style={{ maxWidth: '7rem' }}>
+                      <CFormInput size="sm" aria-label={`${item.title} hane`} type="number" min="1" max="10" value={item.digits} onChange={event => updateSeries(item.key, 'digits', event.target.value)} />
+                    </CTableDataCell>
+                    <CTableDataCell className="font-monospace">{item.nextNumber}</CTableDataCell>
+                  </CTableRow>
+                ))}
+              </CTableBody>
+            </CTable>
+          </CCardBody>
+          <CCardFooter className="bg-transparent d-flex justify-content-end px-4 py-3">
+            <CButton id="company-save" type="submit" color="primary" disabled={saving}>
+              {saving ? 'Kaydediliyor...' : 'Kaydet'}
+            </CButton>
+          </CCardFooter>
+        </CCard>
+      </form>
+    </div>
+  );
+}

@@ -1,0 +1,18 @@
+---
+description: Tasko ERP çalışma disiplini. Tek kaynak CLAUDE.md ve .claude/rules/*.md.
+alwaysApply: true
+---
+
+# Tasko ERP — Çalışma disiplini
+
+Tek kaynak kök dizindeki `CLAUDE.md` dosyasıdır (karar tablosu, yürütme protokolü, yerel çalıştırma). Göreve başlamadan önce oku.
+
+Katman kuralları:
+
+| Çalışılan alan | Okunacak dosya |
+|---|---|
+| `src/**/*.cs`, `tests/**` | `.claude/rules/backend.md` |
+| `src/Web/ClientApp/**` | `.claude/rules/frontend.md` (sabit sayfa şablonu: Stok Kartları Listesi) |
+| Domain / Application iş kuralı, analiz | `.claude/rules/erp-po.md` |
+
+Kapsam kilidi: `.cursor/rules/cleanup-and-scope.mdc` her zaman önce gelir.

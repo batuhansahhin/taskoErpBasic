@@ -1,7 +1,8 @@
 using Azure.Identity;
-using ErpLite.Application.Common.Interfaces;
-using ErpLite.Infrastructure.Data;
-using ErpLite.Web.Services;
+using Tasko.Application.Common.Interfaces;
+using Tasko.Infrastructure.Data;
+using Tasko.Web.Marketplaces;
+using Tasko.Web.Services;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Microsoft.Extensions.DependencyInjection;
@@ -31,6 +32,7 @@ public static class DependencyInjection
         });
 
         builder.Services.AddCors();
+        builder.Services.AddSingleton<IMockMarketplaceStore, MockMarketplaceStore>();
     }
 
     public static void AddKeyVaultIfConfigured(this IHostApplicationBuilder builder)

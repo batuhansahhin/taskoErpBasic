@@ -1,10 +1,10 @@
-using ErpLite.Application.Common.Interfaces;
-using ErpLite.Application.Common.Models;
+using Tasko.Application.Common.Interfaces;
+using Tasko.Application.Common.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
-namespace ErpLite.Infrastructure.Identity;
+namespace Tasko.Infrastructure.Identity;
 
 public class IdentityService : IIdentityService
 {

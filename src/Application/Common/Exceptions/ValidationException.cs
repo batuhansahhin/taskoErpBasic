@@ -1,6 +1,6 @@
-﻿using FluentValidation.Results;
+using FluentValidation.Results;
 
-namespace ErpLite.Application.Common.Exceptions;
+namespace Tasko.Application.Common.Exceptions;
 
 public class ValidationException : Exception
 {

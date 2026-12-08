@@ -2,7 +2,7 @@ using Microsoft.Data.SqlClient;
 using Respawn;
 using System.Data.Common;
 
-namespace ErpLite.Application.FunctionalTests.Infrastructure;
+namespace Tasko.Application.FunctionalTests.Infrastructure;
 
 internal sealed class DatabaseResetter : IAsyncDisposable
 {

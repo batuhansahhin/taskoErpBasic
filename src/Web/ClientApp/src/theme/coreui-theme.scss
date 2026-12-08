@@ -1,0 +1,2406 @@
+// =============================================================================
+// Tasko ERP — CoreUI Corporate Light Theme & App Shell
+// =============================================================================
+
+:root,
+[data-coreui-theme="light"] {
+  --cui-primary: #0C2340;
+  --cui-primary-rgb: 12, 35, 64;
+  --cui-primary-text-emphasis: #0C2340;
+  --cui-primary-bg-subtle: #EEF2F6;
+  --cui-primary-border-subtle: #CBD5E1;
+
+  --cui-info: #0C2340;
+  --cui-info-rgb: 12, 35, 64;
+  --cui-link-color: #0C2340;
+  --cui-link-hover-color: #163A63;
+
+  --cui-body-bg: #F7F8FA;
+  --cui-body-color: #1E293B;
+  --cui-secondary-color: #526277;
+  --cui-tertiary-bg: #FFFFFF;
+  --cui-border-color: #E5E7EB;
+  --cui-card-bg: #FFFFFF;
+  --cui-card-border-color: #E5E7EB;
+  --cui-border-radius: 0.5rem;
+  --cui-border-radius-lg: 0.75rem;
+
+  --cui-font-sans-serif: "Instrument Sans", "Inter", system-ui, -apple-system, sans-serif;
+  --cui-font-monospace: "Spline Sans Mono", ui-monospace, monospace;
+  --tasko-font-heading: "Red Hat Text", "Instrument Sans", system-ui, sans-serif;
+
+  // Gold & Brand accents
+  --tasko-gold: #C9A227;
+  --tasko-gold-bg: #FBF6E6;
+  --tasko-gold-border: rgba(201, 162, 39, 0.4);
+  --tasko-brand-trendyol: #F27A1A;
+  --tasko-brand-hepsiburada: #FF6000;
+  --tasko-brand-ciceksepeti: #0059B3;
+  --tasko-brand-store: #C9A227;
+
+  // Sidebar tokens (240px fixed, white + navy + gold)
+  --cui-sidebar-bg: #FFFFFF;
+  --cui-sidebar-color: #475569;
+  --cui-sidebar-border-color: #E5E7EB;
+  --cui-sidebar-width: 240px;
+  --cui-sidebar-narrow-width: 68px;
+  --cui-sidebar-header-height: 56px;
+  --cui-sidebar-header-border-color: #E5E7EB;
+  --cui-sidebar-footer-border-color: #E5E7EB;
+  --cui-sidebar-nav-link-color: #475569;
+  --cui-sidebar-nav-link-hover-color: #0C2340;
+  --cui-sidebar-nav-link-hover-bg: #F7F8FA;
+  --cui-sidebar-nav-link-active-color: #0C2340;
+  --cui-sidebar-nav-link-active-bg: #EEF2F6;
+  --cui-sidebar-nav-title-color: #64748B;
+
+  // Header (56px) & Footer tokens
+  --cui-header-bg: #FFFFFF;
+  --cui-header-border-color: #E5E7EB;
+  --cui-header-min-height: 56px;
+  --cui-footer-bg: #FFFFFF;
+  --cui-footer-border-color: #E5E7EB;
+  --cui-footer-color: #526277;
+  --cui-footer-min-height: 44px;
+
+  // Tasko accent tokens
+  --tasko-accent-mid: #163A63;
+  --tasko-accent-bright: #1D70B8;
+  --tasko-surface: #FFFFFF;
+  --tasko-bg: #F7F8FA;
+  --tasko-border: #E5E7EB;
+  --tasko-input-border: #D1D5DB;
+}
+
+[data-coreui-theme="dark"] {
+  --cui-primary: #2F71E3;
+  --cui-primary-rgb: 47, 113, 227;
+  --cui-primary-text-emphasis: #FFFFFF;
+  --cui-primary-bg-subtle: rgba(47, 113, 227, 0.14);
+  --cui-primary-border-subtle: rgba(47, 113, 227, 0.35);
+  --cui-link-color: #60A5FA;
+  --cui-link-hover-color: #93C5FD;
+
+  --cui-body-bg: #070708;
+  --cui-body-color: #FFFFFF;
+  --cui-secondary-color: #94A3B8;
+  --cui-tertiary-bg: #16181D;
+  --cui-border-color: #1E2128;
+  --cui-card-bg: #111215;
+  --cui-card-border-color: #1E2128;
+
+  --tasko-gold: #F59E0B;
+  --tasko-gold-bg: rgba(245, 158, 11, 0.12);
+  --tasko-gold-border: rgba(245, 158, 11, 0.3);
+  --tasko-brand-trendyol: #F27A1A;
+  --tasko-brand-hepsiburada: #FF6000;
+  --tasko-brand-ciceksepeti: #3B82F6;
+  --tasko-brand-store: #2F71E3;
+
+  --cui-sidebar-bg: #111215;
+  --cui-sidebar-color: #CBD5E1;
+  --cui-sidebar-border-color: #1E2128;
+  --cui-sidebar-header-border-color: #1E2128;
+  --cui-sidebar-footer-border-color: #1E2128;
+  --cui-sidebar-nav-link-color: #94A3B8;
+  --cui-sidebar-nav-link-hover-color: #FFFFFF;
+  --cui-sidebar-nav-link-hover-bg: #16181D;
+  --cui-sidebar-nav-link-active-color: #FFFFFF;
+  --cui-sidebar-nav-link-active-bg: rgba(47, 113, 227, 0.14);
+  --cui-sidebar-nav-title-color: #64748B;
+
+  --cui-header-bg: #111215;
+  --cui-header-border-color: #1E2128;
+  --cui-footer-bg: #111215;
+  --cui-footer-border-color: #1E2128;
+  --cui-footer-color: #94A3B8;
+
+  --tasko-accent-mid: #2560C7;
+  --tasko-surface: #111215;
+  --tasko-bg: #070708;
+  --tasko-border: #1E2128;
+  --tasko-input-border: #262A34;
+}
+
+// =============================================================================
+// CoreUI App Shell Scoped Overrides (.tasko-cui-shell)
+// =============================================================================
+
+.tasko-cui-shell {
+  min-height: 100vh;
+  background: var(--cui-body-bg);
+  color: var(--cui-body-color);
+  font-family: var(--cui-font-sans-serif);
+
+  // Neutralize Pico global button/nav rules inside CoreUI shell chrome
+  .sidebar,
+  .header,
+  .footer {
+    button {
+      margin: 0;
+      width: auto;
+    }
+
+    ul,
+    ol {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    li {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+  }
+}
+
+.tasko-cui-wrapper {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  padding-left: var(--cui-sidebar-occupy-start, 0);
+  transition: padding-left 0.15s ease;
+  background: var(--cui-body-bg);
+}
+
+.tasko-cui-sidebar {
+  background: var(--cui-sidebar-bg) !important;
+  border-right: 1px solid var(--cui-sidebar-border-color) !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+
+  .sidebar-header {
+    min-height: var(--cui-sidebar-header-height);
+    padding: 0 1rem;
+    border-bottom: 1px solid var(--cui-sidebar-header-border-color);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .sidebar-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
+    text-decoration: none;
+    color: var(--cui-body-color);
+    font-weight: 700;
+
+    &:hover {
+      color: var(--cui-primary);
+    }
+  }
+
+  .tasko-brand-icon {
+    width: 2rem;
+    height: 2rem;
+    border-radius: 0.55rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #0F5C8E 0%, #2E86DE 100%);
+    color: #FFFFFF;
+    flex: 0 0 auto;
+    box-shadow: 0 3px 8px rgba(15, 92, 142, 0.25);
+  }
+
+  .tasko-brand-text {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.15;
+
+    strong {
+      font-family: "Outfit", sans-serif;
+      font-size: 1.12rem;
+      font-weight: 700;
+      color: var(--cui-body-color);
+    }
+
+    small {
+      font-size: 0.7rem;
+      color: var(--cui-secondary-color);
+      font-weight: 500;
+    }
+  }
+
+  .tasko-sidebar-search {
+    padding: 0.65rem 0.75rem 0.4rem;
+    border-bottom: 1px solid transparent;
+
+    .search-box {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.25rem 0.6rem;
+      border-radius: 0.5rem;
+      border: 1px solid var(--cui-border-color);
+      background: var(--cui-body-bg);
+      color: var(--cui-secondary-color);
+    }
+
+    input {
+      border: 0;
+      background: transparent;
+      box-shadow: none;
+      margin: 0;
+      padding: 0.2rem 0;
+      font-size: 0.83rem;
+      color: var(--cui-body-color);
+      width: 100%;
+
+      &:focus {
+        outline: none;
+        box-shadow: none;
+      }
+    }
+
+    .search-clear {
+      border: 0;
+      background: transparent;
+      color: var(--cui-secondary-color);
+      padding: 0 0.2rem;
+      font-size: 1rem;
+      line-height: 1;
+      cursor: pointer;
+    }
+  }
+
+  .sidebar-nav {
+    padding: 0.35rem 0.6rem 0.75rem;
+    gap: 0.1rem;
+
+    .nav-link,
+    .nav-group-toggle {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      padding: 0.46rem 0.65rem;
+      border-radius: 0.5rem;
+      font-size: 0.86rem;
+      font-weight: 500;
+      color: var(--cui-sidebar-nav-link-color);
+      text-decoration: none;
+      border: 0;
+      background: transparent;
+      width: 100%;
+      text-align: left;
+      cursor: pointer;
+      transition: background-color 0.12s ease, color 0.12s ease;
+
+      &:hover {
+        background: var(--cui-sidebar-nav-link-hover-bg);
+        color: var(--cui-sidebar-nav-link-hover-color);
+      }
+
+      &.active,
+      &[aria-current="page"] {
+        background: var(--cui-sidebar-nav-link-active-bg);
+        color: var(--cui-sidebar-nav-link-active-color);
+        font-weight: 600;
+      }
+    }
+
+    .nav-group-toggle {
+      font-weight: 600;
+      color: var(--cui-body-color);
+      justify-content: space-between;
+
+      .nav-group-label {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.55rem;
+        min-width: 0;
+      }
+
+      .nav-chevron {
+        color: var(--cui-secondary-color);
+        transition: transform 0.15s ease;
+        flex: 0 0 auto;
+      }
+
+      &[aria-expanded="true"] .nav-chevron {
+        transform: rotate(90deg);
+      }
+    }
+
+    .nav-group-items {
+      padding-left: 0.7rem;
+      margin-top: 0.1rem;
+      margin-bottom: 0.25rem;
+    }
+
+    .tasko-nav-subheading {
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--cui-sidebar-nav-title-color);
+      padding: 0.5rem 0.65rem 0.2rem;
+    }
+
+    .tasko-nav-badge {
+      margin-left: auto;
+      font-size: 0.7rem;
+    }
+
+    .tasko-nav-external {
+      margin-left: auto;
+      font-size: 0.75rem;
+      opacity: 0.65;
+    }
+  }
+
+  .sidebar-footer {
+    padding: 0.55rem 0.85rem;
+    border-top: 1px solid var(--cui-sidebar-footer-border-color);
+    background: color-mix(in srgb, var(--cui-body-bg) 55%, var(--cui-sidebar-bg));
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+
+  .tasko-sidebar-shortcuts {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    padding-bottom: 0.4rem;
+    border-bottom: 1px solid var(--cui-sidebar-border-color);
+  }
+
+  .tasko-server-status {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.76rem;
+    color: var(--cui-secondary-color);
+
+    .status-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .status-dot {
+      width: 0.5rem;
+      height: 0.5rem;
+      border-radius: 999px;
+      background: #16A34A;
+      box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.16);
+    }
+
+    small {
+      font-family: var(--cui-font-monospace);
+      font-size: 0.72rem;
+    }
+  }
+
+  // Narrow (unfoldable/collapsed) adjustments
+  &.sidebar-narrow {
+    .tasko-brand-text,
+    .tasko-sidebar-search,
+    .tasko-nav-subheading,
+    .nav-label-text,
+    .nav-chevron,
+    .tasko-nav-badge,
+    .tasko-nav-external,
+    .tasko-sidebar-shortcuts,
+    .status-label,
+    .status-version {
+      display: none !important;
+    }
+
+    .sidebar-header {
+      justify-content: center;
+      padding-inline: 0.5rem;
+    }
+
+    .sidebar-nav .nav-link,
+    .sidebar-nav .nav-group-toggle {
+      justify-content: center;
+      padding: 0.55rem;
+    }
+
+    .sidebar-nav .nav-group-items {
+      padding-left: 0;
+    }
+
+    .tasko-server-status {
+      justify-content: center;
+    }
+  }
+}
+
+// ── CoreUI Header ────────────────────────────────────────────────────────────
+
+.tasko-cui-header {
+  position: sticky !important;
+  top: 0;
+  z-index: 1020;
+  min-height: var(--cui-header-min-height);
+  background: var(--cui-header-bg) !important;
+  border-bottom: 1px solid var(--cui-header-border-color) !important;
+  padding: 0 !important;
+
+  .container-fluid {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: var(--cui-header-min-height);
+    padding-inline: 1.25rem;
+  }
+
+  .header-toggler {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.2rem;
+    height: 2.2rem;
+    padding: 0;
+    border-radius: 0.5rem;
+    color: var(--cui-secondary-color);
+    border: 1px solid transparent;
+    background: transparent;
+
+    &:hover {
+      background: var(--cui-body-bg);
+      color: var(--cui-primary);
+      border-color: var(--cui-border-color);
+    }
+  }
+
+  .tasko-header-company {
+    font-family: "Outfit", sans-serif;
+    font-size: 1rem;
+    font-weight: 650;
+    color: var(--cui-body-color);
+    text-decoration: none;
+    margin-left: 0.5rem;
+
+    &:hover {
+      color: var(--cui-primary);
+    }
+  }
+
+  .tasko-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .tasko-bell-toggle {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.2rem;
+    height: 2.2rem;
+    padding: 0;
+    border-radius: 0.5rem;
+    color: var(--cui-secondary-color);
+
+    &::after {
+      display: none !important;
+    }
+
+    &:hover {
+      background: var(--cui-body-bg);
+      color: var(--cui-primary);
+    }
+  }
+
+  .tasko-bell-badge {
+    position: absolute;
+    top: 0.12rem;
+    right: 0.12rem;
+    font-size: 0.62rem;
+    padding: 0.15rem 0.35rem;
+  }
+
+  .tasko-user-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.22rem 0.6rem 0.22rem 0.28rem;
+    border-radius: 999px;
+    border: 1px solid var(--cui-border-color);
+    background: var(--cui-header-bg);
+    color: var(--cui-body-color);
+
+    &::after {
+      display: none !important;
+    }
+
+    &:hover {
+      background: var(--cui-body-bg);
+    }
+  }
+
+  .tasko-user-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    line-height: 1.15;
+
+    strong {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--cui-body-color);
+    }
+
+    small {
+      font-size: 0.69rem;
+      color: var(--cui-secondary-color);
+    }
+  }
+
+  .dropdown-menu {
+    min-width: 15rem;
+    border: 1px solid var(--cui-border-color);
+    border-radius: 0.75rem;
+    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.1);
+    padding: 0.35rem;
+  }
+
+  .dropdown-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    border-radius: 0.45rem;
+    font-size: 0.84rem;
+    padding: 0.48rem 0.65rem;
+    color: var(--cui-body-color);
+
+    &:hover {
+      background: var(--cui-body-bg);
+      color: var(--cui-primary);
+    }
+  }
+}
+
+// ── CoreUI Main Body & Footer ────────────────────────────────────────────────
+
+.tasko-cui-body {
+  flex: 1 1 auto;
+  padding: 1.15rem 0 2rem;
+
+  .container-fluid {
+    padding-inline: 1.5rem;
+  }
+}
+
+.tasko-cui-footer {
+  background: var(--cui-footer-bg) !important;
+  border-top: 1px solid var(--cui-footer-border-color) !important;
+  color: var(--cui-footer-color);
+  padding: 0.65rem 1.5rem !important;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.78rem;
+}
+
+.tasko-footer-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+
+  strong {
+    font-family: "Outfit", sans-serif;
+    color: var(--cui-body-color);
+    font-weight: 700;
+  }
+}
+
+.tasko-footer-icon {
+  width: 1.35rem;
+  height: 1.35rem;
+  border-radius: 0.35rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #0F5C8E 0%, #2E86DE 100%);
+  color: #FFFFFF;
+}
+
+@media (max-width: 991.98px) {
+  .tasko-cui-wrapper {
+    padding-left: 0;
+  }
+
+  .tasko-cui-header .tasko-user-meta {
+    display: none;
+  }
+
+  .tasko-cui-body .container-fluid {
+    padding-inline: 1rem;
+  }
+}
+
+// =============================================================================
+// Tasko ERP — CoreUI Dashboard & Shared Card/Table Styles (Faz 2)
+// =============================================================================
+
+.tasko-hero {
+  border-radius: 1rem !important;
+  background: linear-gradient(125deg, #0B4A73 0%, #0F5C8E 52%, #1D70B8 100%) !important;
+  color: #FFFFFF;
+  box-shadow: 0 10px 24px rgba(15, 92, 142, 0.18);
+
+  .text-white-75 {
+    color: rgba(255, 255, 255, 0.86);
+  }
+}
+
+.tasko-hero-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.42rem 0.95rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  color: #FFFFFF;
+  font-size: 0.84rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 0.14s ease, transform 0.14s ease;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.26);
+    color: #FFFFFF;
+    transform: translateY(-1px);
+  }
+}
+
+.tasko-hero-clock {
+  text-align: right;
+  flex: 0 0 auto;
+  padding: 0.75rem 1.1rem;
+  border-radius: 0.75rem;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+
+  .hero-time {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-family: "Outfit", sans-serif;
+    font-size: 1.55rem;
+    font-weight: 700;
+    line-height: 1.1;
+    color: #FFFFFF;
+  }
+
+  small {
+    display: block;
+    margin-top: 0.2rem;
+    color: rgba(255, 255, 255, 0.84);
+    font-size: 0.78rem;
+  }
+}
+
+.tasko-kpi-link {
+  display: block;
+  height: 100%;
+  text-decoration: none;
+}
+
+.tasko-kpi-card {
+  position: relative;
+  overflow: hidden;
+  min-height: 7.5rem;
+  border-radius: 0.85rem !important;
+  color: #FFFFFF;
+  box-shadow: 0 6px 16px rgba(15, 92, 142, 0.14);
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 22px rgba(15, 92, 142, 0.2);
+  }
+
+  &.tone-1 {
+    background: linear-gradient(135deg, #0D4F7A 0%, #1565A0 100%) !important;
+  }
+
+  &.tone-2 {
+    background: linear-gradient(135deg, #135E96 0%, #1D70B8 100%) !important;
+  }
+
+  &.tone-3 {
+    background: linear-gradient(135deg, #1969AA 0%, #247EC9 100%) !important;
+  }
+
+  &.tone-4 {
+    background: linear-gradient(135deg, #1D70B8 0%, #2E86DE 100%) !important;
+  }
+
+  .kpi-label {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.86);
+    position: relative;
+    z-index: 1;
+  }
+
+  .kpi-value {
+    margin: 0.35rem 0 0.2rem;
+    font-family: "Outfit", sans-serif;
+    font-size: 1.55rem;
+    font-weight: 700;
+    color: #FFFFFF;
+    position: relative;
+    z-index: 1;
+  }
+
+  .kpi-sub {
+    font-size: 0.76rem;
+    color: rgba(255, 255, 255, 0.82);
+    position: relative;
+    z-index: 1;
+  }
+
+  .kpi-bg-icon {
+    position: absolute;
+    right: 0.65rem;
+    bottom: 0.45rem;
+    color: #FFFFFF;
+    opacity: 0.16;
+    pointer-events: none;
+  }
+}
+
+.tasko-cui-card {
+  background: var(--cui-card-bg);
+  border: 1px solid var(--cui-card-border-color) !important;
+  border-radius: 0.85rem !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(15, 23, 42, 0.03);
+  overflow: hidden;
+
+  .card-header {
+    padding: 0.95rem 1.2rem;
+    border-bottom: 1px solid var(--cui-border-color);
+  }
+}
+
+.tasko-card-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--cui-link-color);
+  text-decoration: none;
+
+  &:hover {
+    color: var(--cui-primary);
+    text-decoration: underline;
+  }
+}
+
+.tasko-cui-table {
+  font-size: 0.86rem;
+
+  thead th {
+    font-size: 0.73rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--cui-secondary-color);
+    background: color-mix(in srgb, var(--cui-body-bg) 70%, var(--cui-card-bg));
+    border-bottom: 1px solid var(--cui-border-color);
+    padding: 0.65rem 0.9rem;
+    font-weight: 650;
+  }
+
+  tbody td {
+    padding: 0.68rem 0.9rem;
+    border-bottom: 1px solid var(--cui-border-color);
+    vertical-align: middle;
+  }
+
+  tbody tr:last-child td {
+    border-bottom: 0;
+  }
+}
+
+.tasko-code-link {
+  color: var(--cui-link-color);
+  font-weight: 600;
+  text-decoration: none;
+
+  &:hover {
+    color: var(--cui-primary);
+    text-decoration: underline;
+  }
+}
+
+.tasko-donut-layout {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  padding: 0.35rem 0;
+}
+
+.tasko-donut-wrap {
+  position: relative;
+  width: 9.5rem;
+  height: 9.5rem;
+  flex: 0 0 auto;
+}
+
+.tasko-donut-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.tasko-donut-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 0.5rem;
+
+  small {
+    font-size: 0.68rem;
+    color: var(--cui-secondary-color);
+  }
+
+  strong {
+    font-family: "Outfit", sans-serif;
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--cui-body-color);
+  }
+}
+
+.tasko-donut-legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+
+  li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.5rem 0.7rem;
+    border-radius: 0.5rem;
+    background: var(--cui-body-bg);
+    font-size: 0.84rem;
+  }
+
+  .legend-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .legend-dot {
+    width: 0.65rem;
+    height: 0.65rem;
+    border-radius: 999px;
+    flex: 0 0 auto;
+  }
+
+  .legend-right {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.45rem;
+
+    strong {
+      font-weight: 650;
+    }
+
+    small {
+      font-size: 0.74rem;
+      color: var(--cui-secondary-color);
+    }
+  }
+}
+
+@media (max-width: 767.98px) {
+  .tasko-hero-clock {
+    width: 100%;
+    text-align: left;
+  }
+
+  .tasko-donut-layout {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .tasko-donut-wrap {
+    margin-inline: auto;
+  }
+}
+
+// =============================================================================
+// Tasko ERP — CoreUI Shared Primitives & Golden Slice Styles (Faz 3)
+// =============================================================================
+
+.tasko-cui-shell {
+  // Prevent Pico global form margins/widths from breaking CoreUI forms & buttons
+  .form-control,
+  .form-select {
+    margin-bottom: 0;
+  }
+
+  .form-check-input {
+    margin-top: 0.2em;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    width: auto;
+    margin: 0;
+    font-weight: 600;
+  }
+
+  .pagination {
+    margin: 0;
+
+    .page-link {
+      cursor: pointer;
+    }
+  }
+}
+
+.tasko-page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.tasko-page-header-left {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+
+  h2 {
+    font-family: "Outfit", sans-serif;
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: var(--cui-body-color);
+    line-height: 1.2;
+  }
+}
+
+.tasko-page-header-icon {
+  width: 2.65rem;
+  height: 2.65rem;
+  border-radius: 0.65rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--cui-primary-bg-subtle);
+  color: var(--cui-primary);
+  border: 1px solid var(--cui-primary-border-subtle);
+  flex: 0 0 auto;
+}
+
+.tasko-page-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.tasko-btn-outline {
+  background: var(--cui-card-bg) !important;
+  color: var(--cui-body-color) !important;
+  border: 1px solid var(--cui-border-color) !important;
+
+  &:hover {
+    background: var(--cui-body-bg) !important;
+    color: var(--cui-primary) !important;
+    border-color: #CBD5E1 !important;
+  }
+}
+
+// ── Toolbar & Pill Filters ───────────────────────────────────────────────────
+
+.tasko-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding: 0.9rem 1.15rem;
+  border-bottom: 1px solid var(--cui-border-color);
+}
+
+.tasko-toolbar-search {
+  flex: 1 1 16rem;
+  max-width: 24rem;
+
+  .input-group-text {
+    background: var(--cui-body-bg);
+    border-color: var(--cui-border-color);
+    border-top-left-radius: 999px;
+    border-bottom-left-radius: 999px;
+    color: var(--cui-secondary-color);
+  }
+
+  .form-control {
+    background: var(--cui-body-bg);
+    border-color: var(--cui-border-color);
+    border-left: 0;
+    border-top-right-radius: 999px;
+    border-bottom-right-radius: 999px;
+    font-size: 0.86rem;
+  }
+}
+
+.tasko-toolbar-filters {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.tasko-pill-select {
+  width: auto !important;
+  min-width: 11rem;
+  border-radius: 999px !important;
+  font-size: 0.84rem !important;
+  border-color: var(--cui-border-color) !important;
+  cursor: pointer;
+}
+
+// ── Clickable Table & Row Actions ────────────────────────────────────────────
+
+.tasko-clickable-table tbody tr.tasko-clickable-row {
+  cursor: pointer;
+  transition: background-color 0.14s ease;
+
+  &:hover > td {
+    background-color: color-mix(in srgb, var(--cui-primary) 8%, transparent) !important;
+  }
+}
+
+.tasko-row-btn {
+  border: 1px solid var(--cui-border-color) !important;
+  background: var(--cui-card-bg) !important;
+  color: var(--cui-secondary-color) !important;
+  font-size: 0.78rem !important;
+  padding: 0.25rem 0.6rem !important;
+
+  &:hover {
+    color: var(--cui-body-color) !important;
+    background: var(--cui-body-bg) !important;
+  }
+}
+
+.tasko-row-btn-primary {
+  font-size: 0.78rem !important;
+  padding: 0.25rem 0.65rem !important;
+  background: var(--cui-primary-bg-subtle) !important;
+  color: var(--cui-primary) !important;
+
+  &:hover {
+    background: var(--cui-primary) !important;
+    color: #FFFFFF !important;
+  }
+}
+
+// ── Pill Status Badges ───────────────────────────────────────────────────────
+
+.tasko-status-badge {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.28rem 0.62rem !important;
+  font-size: 0.74rem !important;
+  font-weight: 600 !important;
+
+  .status-dot {
+    width: 0.42rem;
+    height: 0.42rem;
+    border-radius: 999px;
+    background: currentColor;
+  }
+
+  &.tone-success {
+    background: #ECFDF5 !important;
+    color: #047857 !important;
+    border: 1px solid #A7F3D0;
+  }
+
+  &.tone-info {
+    background: #EAF3FA !important;
+    color: #0F5C8E !important;
+    border: 1px solid #BFDBFE;
+  }
+
+  &.tone-secondary {
+    background: #F1F5F9 !important;
+    color: #475569 !important;
+    border: 1px solid #E2E8F0;
+  }
+
+  &.tone-warning {
+    background: #FFFBEB !important;
+    color: #B45309 !important;
+    border: 1px solid #FDE68A;
+  }
+
+  &.tone-danger {
+    background: #FEF2F2 !important;
+    color: #B91C1C !important;
+    border: 1px solid #FECACA;
+  }
+}
+
+// ── Pagination Bar ───────────────────────────────────────────────────────────
+
+.tasko-pagination-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+// ── Highlight Strip & Tabs (Stock Card Detail) ───────────────────────────────
+
+.tasko-highlight-grid {
+  display: grid;
+  grid-template-columns: auto repeat(5, minmax(0, 1fr));
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.85rem 1.15rem !important;
+}
+
+.tasko-tabs-header {
+  padding: 0.65rem 1.25rem 0;
+  border-bottom: 1px solid var(--cui-border-color);
+  background: color-mix(in srgb, var(--cui-body-bg) 45%, var(--cui-card-bg));
+}
+
+.tasko-nav-tabs {
+  border-bottom: 0 !important;
+  gap: 0.25rem;
+
+  .nav-link {
+    cursor: pointer;
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: var(--cui-secondary-color);
+    border: 1px solid transparent;
+    border-top-left-radius: 0.55rem;
+    border-top-right-radius: 0.55rem;
+    padding: 0.55rem 1rem;
+
+    &:hover {
+      color: var(--cui-primary);
+    }
+
+    &.active {
+      color: var(--cui-primary) !important;
+      background: var(--cui-card-bg) !important;
+      border-color: var(--cui-border-color) var(--cui-border-color) var(--cui-card-bg) !important;
+    }
+  }
+}
+
+@media (max-width: 991.98px) {
+  .tasko-highlight-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+// =============================================================================
+// Tasko ERP — CoreUI Semantic Element Defaults & Legacy Token Aliases (Faz 4)
+// Ensures all remaining /panel screens & B2C/B2B pages render cleanly without PicoCSS
+// =============================================================================
+
+:root,
+[data-coreui-theme="light"] {
+  --pico-background-color: var(--cui-body-bg);
+  --pico-card-background-color: var(--cui-card-bg);
+  --pico-color: var(--cui-body-color);
+  --pico-contrast: var(--cui-body-color);
+  --pico-muted-color: var(--cui-secondary-color);
+  --pico-muted-border-color: var(--cui-border-color);
+  --pico-table-border-color: var(--cui-border-color);
+  --pico-primary: var(--cui-primary);
+  --pico-primary-background: var(--cui-primary);
+  --pico-primary-hover: var(--tasko-accent-mid);
+  --pico-primary-border: var(--cui-primary);
+  --pico-border-radius: 0.5rem;
+  --pico-del-color: #DC2626;
+  --pico-font-family-sans-serif: var(--cui-font-sans-serif);
+  --pico-font-family-headings: "Outfit", sans-serif;
+  --pico-font-family-monospace: var(--cui-font-monospace);
+}
+
+[data-coreui-theme="dark"] {
+  --pico-background-color: var(--cui-body-bg);
+  --pico-card-background-color: var(--cui-card-bg);
+  --pico-color: var(--cui-body-color);
+  --pico-contrast: var(--cui-body-color);
+  --pico-muted-color: var(--cui-secondary-color);
+  --pico-muted-border-color: var(--cui-border-color);
+  --pico-table-border-color: var(--cui-border-color);
+  --pico-primary: var(--cui-primary);
+  --pico-del-color: #F05050;
+}
+
+// Clean CoreUI-consistent styling for native HTML controls on remaining /panel pages
+.tasko-cui-body {
+  h2 {
+    font-family: "Outfit", sans-serif;
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: var(--cui-body-color);
+    margin-bottom: 0.75rem;
+  }
+
+  h3 {
+    font-family: "Outfit", sans-serif;
+    font-size: 1.05rem;
+    font-weight: 650;
+    color: var(--cui-body-color);
+    margin: 1rem 0 0.5rem;
+  }
+
+  // Native inputs/selects/textareas not using CoreUI classes
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not(.form-control):not(.form-select),
+  select:not(.form-select),
+  textarea:not(.form-control) {
+    display: block;
+    width: 100%;
+    padding: 0.44rem 0.72rem;
+    font-size: 0.875rem;
+    line-height: 1.45;
+    color: var(--cui-body-color);
+    background-color: var(--cui-card-bg);
+    border: 1px solid var(--cui-border-color);
+    border-radius: 0.5rem;
+    transition: border-color 0.14s ease, box-shadow 0.14s ease;
+
+    &:focus {
+      outline: 0;
+      border-color: var(--cui-primary);
+      box-shadow: 0 0 0 0.2rem rgba(var(--cui-primary-rgb), 0.15);
+    }
+
+    &:disabled,
+    &[readonly] {
+      background-color: var(--cui-body-bg);
+      opacity: 0.85;
+    }
+  }
+
+  label:not(.form-label):not(.form-check-label):not(.search-box):not(.toolbar-search) {
+    display: block;
+    font-size: 0.84rem;
+    font-weight: 500;
+    color: var(--cui-body-color);
+
+    > input:not([type="checkbox"]):not([type="radio"]),
+    > select,
+    > textarea {
+      margin-top: 0.3rem;
+    }
+  }
+
+  button:not(.btn):not(.btn-close):not(.page-favorite):not(.nav-link):not(.nav-group-toggle):not(.dropdown-item):not(.drawer-backdrop):not(.search-clear) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    padding: 0.45rem 0.9rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+    border-radius: 0.5rem;
+    border: 1px solid var(--cui-primary);
+    background: var(--cui-primary);
+    color: #FFFFFF;
+    cursor: pointer;
+    transition: background-color 0.14s ease, border-color 0.14s ease;
+
+    &:hover:not(:disabled) {
+      background: var(--tasko-accent-mid);
+      border-color: var(--tasko-accent-mid);
+    }
+
+    &:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    &.secondary {
+      background: var(--cui-card-bg);
+      color: var(--cui-body-color);
+      border-color: var(--cui-border-color);
+
+      &:hover:not(:disabled) {
+        background: var(--cui-body-bg);
+        color: var(--cui-primary);
+        border-color: #CBD5E1;
+      }
+    }
+  }
+
+  table:not(.table) {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--cui-card-bg);
+    border: 1px solid var(--cui-border-color);
+    border-radius: 0.75rem;
+    overflow: hidden;
+    font-size: 0.86rem;
+
+    thead th {
+      text-align: left;
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--cui-secondary-color);
+      background: color-mix(in srgb, var(--cui-body-bg) 70%, var(--cui-card-bg));
+      border-bottom: 1px solid var(--cui-border-color);
+      padding: 0.65rem 0.85rem;
+      font-weight: 650;
+    }
+
+    tbody td {
+      padding: 0.65rem 0.85rem;
+      border-bottom: 1px solid var(--cui-border-color);
+      vertical-align: middle;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: 0;
+    }
+
+    tbody tr:hover td {
+      background: color-mix(in srgb, var(--cui-primary) 6%, transparent);
+    }
+  }
+
+  article:not(.card) {
+    background: var(--cui-card-bg);
+    border: 1px solid var(--cui-border-color);
+    border-radius: 0.85rem;
+    padding: 1.15rem 1.25rem;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+
+  p[role="alert"] {
+    padding: 0.7rem 1rem;
+    border-radius: 0.55rem;
+    background: #FEF2F2;
+    border: 1px solid #FECACA;
+    color: #B91C1C;
+    font-size: 0.86rem;
+    font-weight: 500;
+  }
+}
+
+// =============================================================================
+// Tasko ERP — Sidebar Submenu Fix, Row (...) Dropdown & Dense View/Edit Form
+// =============================================================================
+
+// 1. Fix CoreUI sidebar double arrow & ensure .nav-group.show expands cleanly
+.tasko-cui-sidebar {
+  .sidebar-nav {
+    .nav-group-toggle::after {
+      display: none !important;
+      content: none !important;
+    }
+
+    .nav-group > .nav-group-items {
+      height: auto !important;
+      overflow: visible !important;
+      max-height: none !important;
+    }
+  }
+}
+
+// 2. Row (...) Action Dropdown Menu
+.tasko-cui-card .table-responsive {
+  overflow: visible;
+}
+
+.tasko-dots-btn {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  padding: 0 !important;
+  border-radius: 0.45rem !important;
+  border: 1px solid transparent !important;
+  background: transparent !important;
+  color: var(--cui-secondary-color) !important;
+
+  &::before,
+  &::after {
+    display: none !important;
+  }
+
+  &:hover,
+  &[aria-expanded="true"] {
+    background: var(--cui-body-bg) !important;
+    border-color: var(--cui-border-color) !important;
+    color: var(--cui-primary) !important;
+  }
+}
+
+.tasko-row-dropdown {
+  min-width: 13.5rem !important;
+  padding: 0.3rem !important;
+  border: 1px solid var(--cui-border-color) !important;
+  border-radius: 0.65rem !important;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.12) !important;
+  z-index: 1050 !important;
+
+  .dropdown-item {
+    border-radius: 0.4rem;
+    padding: 0.42rem 0.65rem;
+    font-size: 0.83rem;
+    font-weight: 500;
+    color: var(--cui-body-color);
+
+    &:hover:not(:disabled) {
+      background: var(--cui-primary-bg-subtle);
+      color: var(--cui-primary);
+    }
+
+    &.text-danger:hover:not(:disabled) {
+      background: #FEF2F2;
+      color: #B91C1C !important;
+    }
+  }
+}
+
+// 3. Left Vertical Tabs + Right Compact Content Panel
+.tasko-vertical-shell {
+  display: grid;
+  grid-template-columns: 13.5rem minmax(0, 1fr);
+  min-height: 22rem;
+}
+
+.tasko-vertical-tabs {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.85rem 0.65rem;
+  border-right: 1px solid var(--cui-border-color);
+  background: color-mix(in srgb, var(--cui-body-bg) 55%, var(--cui-card-bg));
+
+  .vtab-btn {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    text-align: left;
+    padding: 0.5rem 0.75rem;
+    border: 0 !important;
+    border-radius: 0.48rem !important;
+    background: transparent !important;
+    color: var(--cui-secondary-color) !important;
+    font-size: 0.84rem !important;
+    font-weight: 550 !important;
+    cursor: pointer;
+    transition: background-color 0.12s ease, color 0.12s ease;
+
+    &:hover {
+      background: var(--cui-card-bg) !important;
+      color: var(--cui-body-color) !important;
+    }
+
+    &.is-active {
+      background: var(--cui-primary-bg-subtle) !important;
+      color: var(--cui-primary) !important;
+      font-weight: 650 !important;
+    }
+  }
+}
+
+.tasko-vertical-content {
+  padding: 1.15rem 1.35rem;
+  min-width: 0;
+}
+
+.tasko-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-bottom: 0.6rem;
+  margin-bottom: 0.9rem;
+  border-bottom: 1px solid var(--cui-border-color);
+
+  h3 {
+    font-family: "Outfit", sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--cui-body-color);
+  }
+}
+
+.tasko-edit-pencil-btn {
+  border: 1px solid var(--cui-border-color) !important;
+  background: var(--cui-card-bg) !important;
+  color: var(--cui-primary) !important;
+  font-size: 0.78rem !important;
+  padding: 0.25rem 0.65rem !important;
+
+  &:hover {
+    background: var(--cui-primary-bg-subtle) !important;
+    border-color: var(--cui-primary-border-subtle) !important;
+  }
+}
+
+// View Mode: Underlined Clean Read-Only Fields
+.tasko-read-field {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 0.4rem;
+  border-bottom: 1px solid var(--cui-border-color);
+
+  .read-label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--cui-secondary-color);
+    margin-bottom: 0.15rem;
+  }
+
+  .read-value {
+    font-size: 0.88rem;
+    font-weight: 500;
+    color: var(--cui-body-color);
+    word-break: break-word;
+  }
+}
+
+// Edit Mode: Dense ERP Controls (max-height 34px)
+.tasko-dense-form {
+  .form-label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--cui-secondary-color);
+    margin-bottom: 0.2rem;
+  }
+
+  .form-control-sm,
+  .form-select-sm,
+  .adorned-select select {
+    height: 34px;
+    max-height: 34px;
+    font-size: 0.84rem;
+    padding-top: 0.25rem;
+    padding-bottom: 0.25rem;
+  }
+
+  .form-check-label {
+    font-size: 0.82rem;
+  }
+
+  textarea.form-control {
+    font-size: 0.84rem;
+  }
+}
+
+@media (max-width: 991.98px) {
+  .tasko-vertical-shell {
+    grid-template-columns: 1fr;
+  }
+
+  .tasko-vertical-tabs {
+    flex-direction: row;
+    overflow-x: auto;
+    border-right: 0;
+    border-bottom: 1px solid var(--cui-border-color);
+
+    .vtab-btn {
+      width: auto;
+      white-space: nowrap;
+    }
+  }
+}
+
+// =============================================================================
+// Tasko ERP — Calm 1440px Polish: Slim Scrollbar, Breadcrumb Header,
+// 5-Metric Hairline Strip, 210px Left-Aligned Icon Tabs, 38px Uniform Controls
+// =============================================================================
+
+// Calm minimal shadows & slim sidebar scrollbar
+.tasko-cui-sidebar {
+  box-shadow: none !important;
+
+  .sidebar-nav {
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+
+    &:hover {
+      scrollbar-color: #CBD5E1 transparent;
+    }
+
+    &::-webkit-scrollbar {
+      width: 5px;
+    }
+
+    &::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    &::-webkit-scrollbar-thumb {
+      background: transparent;
+      border-radius: 999px;
+    }
+
+    &:hover::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+    }
+  }
+
+  .sidebar-footer {
+    padding: 0.7rem 0.9rem;
+    gap: 0.65rem;
+    background: #FFFFFF;
+  }
+
+  .tasko-sidebar-shortcuts {
+    padding-bottom: 0.65rem;
+  }
+}
+
+.tasko-cui-card {
+  box-shadow: none !important;
+  border: 1px solid #E2E8F0 !important;
+  border-radius: 0.75rem !important;
+}
+
+// Single-row Breadcrumb + Title + Code Badge + Right Actions
+.tasko-detail-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.tasko-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.78rem;
+  color: #64748B;
+  margin-bottom: 0.35rem;
+
+  button {
+    border: 0;
+    background: transparent;
+    padding: 0;
+    color: #64748B;
+    font-size: inherit;
+    font-weight: 500;
+    cursor: pointer;
+
+    &:hover {
+      color: #0F5C8E;
+      text-decoration: underline;
+    }
+  }
+}
+
+.tasko-detail-title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+
+  h1 {
+    margin: 0;
+    font-family: "Outfit", sans-serif;
+    font-size: 1.45rem;
+    font-weight: 700;
+    color: #0F172A;
+    line-height: 1.2;
+  }
+}
+
+.tasko-code-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.6rem;
+  border-radius: 0.45rem;
+  background: #F1F5F9;
+  border: 1px solid #E2E8F0;
+  color: #475569;
+  font-family: var(--cui-font-monospace);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.tasko-detail-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.tasko-btn-ghost {
+  background: transparent !important;
+  border: 1px solid transparent !important;
+  color: #475569 !important;
+  font-weight: 500 !important;
+
+  &:hover {
+    background: #F1F5F9 !important;
+    color: #0F172A !important;
+  }
+}
+
+.tasko-fav-icon-btn {
+  width: 34px;
+  height: 34px;
+  padding: 0 !important;
+  border-radius: 0.5rem !important;
+  border: 1px solid #E2E8F0 !important;
+  background: #FFFFFF !important;
+  color: #64748B !important;
+
+  &:hover {
+    border-color: #CBD5E1 !important;
+    color: #0F5C8E !important;
+  }
+
+  &.is-saved {
+    color: #D97706 !important;
+    background: #FFFBEB !important;
+    border-color: #FDE68A !important;
+  }
+}
+
+// 5-Metric Thin White Highlight Strip with Hairline Dividers (Stitch 2:2:2:4:2)
+.tasko-highlight-5 {
+  display: grid;
+  grid-template-columns: 2fr 2fr 2fr 4fr 2fr;
+  padding: 0.9rem 1.25rem !important;
+
+  .metric-cell {
+    padding: 0 1.15rem;
+    border-left: 1px solid #E2E8F0;
+    min-width: 0;
+
+    &:first-child {
+      padding-left: 0;
+      border-left: 0;
+    }
+
+    small {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: #64748B;
+      margin-bottom: 0.25rem;
+    }
+
+    strong {
+      display: block;
+      font-family: var(--tasko-font-heading);
+      font-size: 0.9rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: #0F172A;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+}
+
+// 210px Left-Aligned Icon Vertical Tabs with 3px Blue Active Bar (Stitch p-3 + 8px radius)
+.tasko-vertical-shell {
+  grid-template-columns: 210px minmax(0, 1fr);
+}
+
+.tasko-vertical-tabs {
+  padding: 0.75rem !important;
+  background: #FFFFFF !important;
+  border-right: 1px solid #E2E8F0 !important;
+  gap: 0.25rem !important;
+
+  .vtab-btn {
+    justify-content: flex-start !important;
+    text-align: left !important;
+    gap: 0.6rem;
+    padding: 0.58rem 0.75rem !important;
+    border-radius: 8px !important;
+    border-left: 3px solid transparent !important;
+    color: #64748B !important;
+    font-size: 0.84rem !important;
+    font-weight: 500 !important;
+
+    &:hover {
+      background: #F8FAFC !important;
+      color: #0F172A !important;
+    }
+
+    &.is-active {
+      background: #F0F7FF !important;
+      color: #0F5C8E !important;
+      border-left-color: #0F5C8E !important;
+      font-weight: 600 !important;
+    }
+  }
+}
+
+// Spacious Calm Form Area (Uniform 38px controls, 8px radius, #CBD5E1 border)
+.tasko-calm-form {
+  padding: 1.5rem 1.75rem !important;
+
+  .tasko-form-section {
+    padding-bottom: 1.35rem;
+    margin-bottom: 1.35rem;
+    border-bottom: 1px solid #E2E8F0;
+
+    &:last-child {
+      padding-bottom: 0;
+      margin-bottom: 0;
+      border-bottom: 0;
+    }
+  }
+
+  .tasko-form-section-title {
+    font-family: "Outfit", sans-serif;
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: #0F172A;
+    margin-bottom: 0.95rem;
+  }
+
+  .form-label {
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: #64748B;
+    margin-bottom: 0.35rem;
+  }
+
+  .form-control,
+  .form-select,
+  .adorned-select select {
+    height: 38px;
+    max-height: 38px;
+    border-radius: 8px;
+    border: 1px solid #CBD5E1;
+    background-color: #FFFFFF;
+    color: #0F172A;
+    font-size: 0.875rem;
+    padding: 0.42rem 0.75rem;
+
+    &:focus {
+      border-color: #0F5C8E;
+      box-shadow: 0 0 0 3px rgba(15, 92, 142, 0.12);
+    }
+
+    &[readonly],
+    &:disabled {
+      background-color: #F8FAFC;
+      color: #475569;
+    }
+  }
+
+  .input-group {
+    .form-control {
+      border-top-right-radius: 0;
+      border-bottom-right-radius: 0;
+    }
+
+    .btn {
+      height: 38px;
+      border-top-right-radius: 8px;
+      border-bottom-right-radius: 8px;
+    }
+  }
+
+  textarea.form-control {
+    height: auto;
+    max-height: none;
+    min-height: 82px;
+    border-radius: 8px;
+  }
+
+  .tasko-switch-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1.75rem;
+    padding: 0.65rem 0.95rem;
+    border-radius: 8px;
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    margin-bottom: 1rem;
+
+    .form-check {
+      margin: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .form-check-input {
+      width: 2.35rem;
+      height: 1.25rem;
+      margin: 0;
+      cursor: pointer;
+
+      &:checked {
+        background-color: #0F5C8E;
+        border-color: #0F5C8E;
+      }
+    }
+
+    .form-check-label {
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: #0F172A;
+      cursor: pointer;
+    }
+  }
+}
+
+.tasko-card-action-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  padding: 0.9rem 1.75rem !important;
+  border-top: 1px solid #E2E8F0 !important;
+  background: #FFFFFF !important;
+
+  .btn-primary {
+    background-color: #0F5C8E !important;
+    border-color: #0F5C8E !important;
+
+    &:hover {
+      background-color: #0B4A73 !important;
+      border-color: #0B4A73 !important;
+    }
+  }
+}
+
+@media (max-width: 991.98px) {
+  .tasko-highlight-5 {
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+
+    .metric-cell {
+      border-left: 0;
+      padding: 0;
+    }
+  }
+}
+
+// =============================================================================
+// Tasko ERP — Beyaz & Lacivert & Altın + Obsidian Dark Refinements
+// (Marketplace Mappings + Channel Prices Matrix)
+// =============================================================================
+
+.tasko-cui-card {
+  border-color: var(--cui-card-border-color) !important;
+  background: var(--cui-card-bg) !important;
+}
+
+.tasko-cui-sidebar {
+  .sidebar-footer {
+    background: var(--cui-sidebar-bg) !important;
+  }
+
+  .tasko-brand-icon {
+    background: var(--cui-primary) !important;
+    color: var(--tasko-gold) !important;
+    box-shadow: none !important;
+  }
+}
+
+.tasko-vertical-tabs {
+  background: var(--cui-card-bg) !important;
+  border-right-color: var(--cui-border-color) !important;
+
+  .vtab-btn {
+    color: var(--cui-secondary-color) !important;
+
+    &:hover {
+      background: var(--cui-body-bg) !important;
+      color: var(--cui-body-color) !important;
+    }
+
+    &.is-active {
+      background: var(--cui-primary-bg-subtle) !important;
+      color: var(--cui-primary-text-emphasis) !important;
+      border-left-color: var(--tasko-gold) !important;
+    }
+  }
+}
+
+.tasko-calm-form {
+  .tasko-form-section {
+    border-bottom-color: var(--cui-border-color);
+  }
+
+  .tasko-form-section-title {
+    color: var(--cui-body-color);
+  }
+
+  .form-label {
+    color: var(--cui-secondary-color);
+  }
+
+  .form-control,
+  .form-select,
+  .adorned-select select {
+    border-color: var(--tasko-input-border);
+    background-color: var(--cui-card-bg);
+    color: var(--cui-body-color);
+
+    &:focus {
+      border-color: var(--cui-primary);
+      box-shadow: 0 0 0 3px rgba(var(--cui-primary-rgb), 0.15);
+    }
+
+    &[readonly],
+    &:disabled {
+      background-color: var(--cui-body-bg);
+      color: var(--cui-secondary-color);
+    }
+  }
+
+  .tasko-switch-row {
+    background: var(--cui-body-bg);
+    border-color: var(--cui-border-color);
+
+    .form-check-label {
+      color: var(--cui-body-color);
+    }
+  }
+}
+
+.tasko-card-action-bar {
+  border-top-color: var(--cui-border-color) !important;
+  background: var(--cui-card-bg) !important;
+
+  .btn-primary {
+    background-color: var(--cui-primary) !important;
+    border-color: var(--cui-primary) !important;
+
+    &:hover {
+      background-color: var(--tasko-accent-mid) !important;
+      border-color: var(--tasko-accent-mid) !important;
+    }
+  }
+}
+
+.tasko-detail-title-row h1 {
+  color: var(--cui-body-color);
+}
+
+.tasko-code-pill {
+  background: var(--cui-body-bg);
+  border-color: var(--cui-border-color);
+  color: var(--cui-secondary-color);
+}
+
+.tasko-highlight-5 .metric-cell {
+  border-left-color: var(--cui-border-color);
+
+  small {
+    color: var(--cui-secondary-color);
+  }
+
+  strong {
+    color: var(--cui-body-color);
+  }
+}
+
+// Gold info pill & marketplace brand dots
+.tasko-gold-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  background: var(--tasko-gold-bg);
+  border: 1px solid var(--tasko-gold-border);
+  color: var(--cui-body-color);
+  font-size: 0.8rem;
+  font-weight: 500;
+
+  svg {
+    color: var(--tasko-gold);
+    flex: 0 0 auto;
+  }
+}
+
+.tasko-brand-dot {
+  width: 0.58rem;
+  height: 0.58rem;
+  border-radius: 999px;
+  display: inline-block;
+  flex: 0 0 auto;
+
+  &.brand-Store { background: var(--tasko-brand-store); }
+  &.brand-Trendyol { background: var(--tasko-brand-trendyol); }
+  &.brand-Hepsiburada { background: var(--tasko-brand-hepsiburada); }
+  &.brand-Ciceksepeti { background: var(--tasko-brand-ciceksepeti); }
+}
+
+// Stitch Underline Tabs (Gold active bottom border)
+.tasko-underline-tabs {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  padding: 0 1.25rem;
+  border-bottom: 1px solid var(--cui-border-color);
+  background: var(--cui-card-bg);
+
+  button {
+    border: 0 !important;
+    border-bottom: 2px solid transparent !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    padding: 0.8rem 0.1rem !important;
+    font-family: var(--tasko-font-heading);
+    font-size: 0.88rem !important;
+    font-weight: 600 !important;
+    color: var(--cui-secondary-color) !important;
+    cursor: pointer;
+
+    &:hover {
+      color: var(--cui-body-color) !important;
+    }
+
+    &.is-active {
+      color: var(--cui-body-color) !important;
+      border-bottom-color: var(--tasko-gold) !important;
+    }
+  }
+}
+
+// Channel Prices: Calculator Box + 4-Col Channel Cards + Matrix
+.tasko-calc-panel {
+  background: var(--cui-body-bg);
+  border: 1px solid var(--cui-border-color);
+  border-radius: 10px;
+  padding: 1rem 1.15rem;
+}
+
+.tasko-channel-cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.9rem;
+}
+
+.tasko-channel-card {
+  background: var(--cui-body-bg);
+  border: 1px solid var(--cui-border-color);
+  border-radius: 10px;
+  padding: 0.95rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+
+  .ch-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--cui-body-color);
+  }
+
+  .ch-price {
+    font-family: var(--tasko-font-heading);
+    font-size: 1.3rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--cui-body-color);
+  }
+
+  .ch-divider {
+    border: 0;
+    border-top: 1px solid var(--cui-border-color);
+    margin: 0;
+  }
+
+  .ch-stats {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    font-size: 0.78rem;
+
+    > div {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    span {
+      color: var(--cui-secondary-color);
+    }
+
+    strong {
+      font-variant-numeric: tabular-nums;
+      color: var(--cui-body-color);
+
+      &.is-positive { color: #047857; }
+      &.is-negative { color: #DC2626; }
+    }
+  }
+}
+
+.tasko-empty-state {
+  padding: 2.75rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  text-align: center;
+  color: var(--cui-secondary-color);
+
+  .empty-icon {
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--tasko-gold-bg);
+    border: 1px solid var(--tasko-gold-border);
+    color: var(--cui-primary);
+  }
+}
+
+@media (max-width: 1199.98px) {
+  .tasko-channel-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 575.98px) {
+  .tasko-channel-cards {
+    grid-template-columns: 1fr;
+  }
+}
+
+// =============================================================================
+// Tasko ERP — 3-Level Iconless Accordion Sidebar Tree Polish
+// =============================================================================
+
+.tasko-cui-sidebar {
+  .sidebar-nav {
+    .nav-group-items.level-2 {
+      padding-left: 1.35rem;
+      margin-top: 0.15rem;
+      margin-bottom: 0.35rem;
+    }
+
+    .nav-subgroup-toggle {
+      font-size: 0.83rem !important;
+      font-weight: 550 !important;
+      color: var(--cui-sidebar-nav-link-color) !important;
+      padding: 0.38rem 0.55rem !important;
+
+      &:hover {
+        color: var(--cui-sidebar-nav-link-hover-color) !important;
+      }
+
+      &[aria-expanded="true"] {
+        color: var(--cui-body-color) !important;
+        font-weight: 600 !important;
+      }
+    }
+
+    .nav-group-items.level-3 {
+      margin-left: 0.55rem;
+      padding-left: 0.65rem;
+      margin-top: 0.12rem;
+      margin-bottom: 0.3rem;
+      border-left: 1px solid var(--cui-border-color);
+
+      .nav-link {
+        font-size: 0.815rem;
+        padding: 0.34rem 0.55rem;
+      }
+    }
+  }
+}
+
+// =============================================================================
+// Tasko ERP — Filter Chips & Right-Side Filter/Column Drawer (COffcanvas)
+// =============================================================================
+
+.tasko-filter-drawer {
+  width: 340px !important;
+  max-width: 92vw;
+  background: var(--cui-card-bg) !important;
+  border-left: 1px solid var(--cui-border-color) !important;
+}
+
+.tasko-filter-chips {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.tasko-filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  background: var(--cui-primary-bg-subtle);
+  border: 1px solid var(--cui-primary-border-subtle);
+  color: var(--cui-primary-text-emphasis);
+  font-size: 0.78rem;
+  font-weight: 500;
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 0 !important;
+    background: transparent !important;
+    color: inherit !important;
+    padding: 0 !important;
+    cursor: pointer;
+    opacity: 0.75;
+
+    &:hover {
+      opacity: 1;
+    }
+  }
+}
+
+.tasko-clear-chips-btn {
+  border: 0 !important;
+  background: transparent !important;
+  color: var(--cui-secondary-color) !important;
+  font-size: 0.78rem !important;
+  font-weight: 500 !important;
+  padding: 0.15rem 0.35rem !important;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--cui-primary) !important;
+    text-decoration: underline;
+  }
+}

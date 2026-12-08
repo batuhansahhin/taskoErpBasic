@@ -1,7 +1,14 @@
-﻿using ErpLite.Application.Common.Interfaces;
-using ErpLite.Infrastructure.Data;
-using ErpLite.Infrastructure.Data.Interceptors;
-using ErpLite.Infrastructure.Identity;
+using Tasko.Application.Common.Interfaces;
+using Tasko.Infrastructure.Data;
+using Tasko.Infrastructure.EArchive;
+using Tasko.Infrastructure.Marketplaces;
+using Tasko.Infrastructure.Orders;
+using Tasko.Infrastructure.Payments;
+using Tasko.Infrastructure.Sales;
+using Tasko.Application.Sales.Storefront.Commands.PreviewB2CIntegrationQuery;
+using Tasko.Infrastructure.Data.Interceptors;
+using Tasko.Infrastructure.Identity;
+using Tasko.Infrastructure.Inventory;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -44,6 +51,29 @@ public static class DependencyInjection
         }
 
         builder.Services.AddScoped<IApplicationDbContext>(provider => provider.GetRequiredService<ApplicationDbContext>());
+        builder.Services.Configure<MarketplaceEndpointOptions>(builder.Configuration.GetSection(MarketplaceEndpointOptions.SectionName));
+        builder.Services.AddHttpClient(TrendyolMarketplaceProvider.HttpClientName);
+        builder.Services.AddHttpClient(HepsiburadaMarketplaceProvider.HttpClientName);
+        builder.Services.AddHttpClient(CiceksepetiMarketplaceProvider.HttpClientName);
+        builder.Services.AddScoped<IMarketplaceStockQueue, MarketplaceStockQueue>();
+        builder.Services.AddScoped<IMarketplaceProvider, TrendyolMarketplaceProvider>();
+        builder.Services.AddScoped<IMarketplaceProvider, HepsiburadaMarketplaceProvider>();
+        builder.Services.AddScoped<IMarketplaceProvider, CiceksepetiMarketplaceProvider>();
+        builder.Services.AddScoped<IMarketplaceSyncService, MarketplaceSyncService>();
+        builder.Services.AddScoped<IOrderExcelWorkbook, ClosedXmlOrderWorkbook>();
+        builder.Services.AddScoped<IOpeningStockWorkbook, ClosedXmlOpeningStockWorkbook>();
+        builder.Services.AddScoped<IB2CCatalogWorkbook, ClosedXmlB2CCatalogWorkbook>();
+        builder.Services.AddScoped<IB2CSqlPreviewRunner, B2CSqlPreviewRunner>();
+        builder.Services.AddHostedService<MarketplaceSyncWorker>();
+        builder.Services.Configure<EArchiveOptions>(builder.Configuration.GetSection("EArchive"));
+        builder.Services.AddHttpClient(TrendyolEArchiveProvider.HttpClientName);
+        builder.Services.AddHttpClient(QnbEArchiveProvider.HttpClientName);
+        builder.Services.AddHttpClient(ParasutEArchiveProvider.HttpClientName);
+        builder.Services.AddScoped<IEArchiveInvoiceProvider, TrendyolEArchiveProvider>();
+        builder.Services.AddScoped<IEArchiveInvoiceProvider, QnbEArchiveProvider>();
+        builder.Services.AddScoped<IEArchiveInvoiceProvider, ParasutEArchiveProvider>();
+        builder.Services.Configure<PayTrOptions>(builder.Configuration.GetSection(PayTrOptions.SectionName));
+        builder.Services.AddScoped<ICardPaymentGateway, PayTrPaymentGateway>();
 
         builder.Services.AddScoped<ApplicationDbContextInitialiser>();
 
@@ -65,6 +95,9 @@ public static class DependencyInjection
             .AddApiEndpoints();
 
         builder.Services.AddSingleton(TimeProvider.System);
+        builder.Services.AddSingleton<IDealerPasswordHasher, DealerPasswordHasher>();
+        builder.Services.AddSingleton<IDealerSession, DealerSession>();
+        builder.Services.AddSingleton<IStorefrontCustomerSession, StorefrontCustomerSession>();
         builder.Services.AddTransient<IIdentityService, IdentityService>();
     }
 }

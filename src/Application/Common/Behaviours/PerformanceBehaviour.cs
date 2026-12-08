@@ -1,8 +1,8 @@
-﻿using System.Diagnostics;
-using ErpLite.Application.Common.Interfaces;
+using System.Diagnostics;
+using Tasko.Application.Common.Interfaces;
 using Microsoft.Extensions.Logging;
 
-namespace ErpLite.Application.Common.Behaviours;
+namespace Tasko.Application.Common.Behaviours;
 
 public class PerformanceBehaviour<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
     where TRequest : notnull
@@ -45,7 +45,7 @@ public class PerformanceBehaviour<TRequest, TResponse> : IPipelineBehavior<TRequ
                 userName = await _identityService.GetUserNameAsync(userId);
             }
 
-            _logger.LogWarning("ErpLite Long Running Request: {Name} ({ElapsedMilliseconds} milliseconds) {@UserId} {@UserName} {@Request}",
+            _logger.LogWarning("Tasko Long Running Request: {Name} ({ElapsedMilliseconds} milliseconds) {@UserId} {@UserName} {@Request}",
                 requestName, elapsedMilliseconds, userId, userName, request);
         }
 

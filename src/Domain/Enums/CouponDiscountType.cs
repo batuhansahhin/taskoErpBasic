@@ -1,0 +1,11 @@
+using System.Text.Json.Serialization;
+
+namespace Tasko.Domain.Enums;
+
+[JsonConverter(typeof(JsonStringEnumConverter))]
+public enum CouponDiscountType
+{
+    Percentage = 1,
+
+    FixedAmount = 2
+}

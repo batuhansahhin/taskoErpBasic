@@ -1,4 +1,4 @@
-namespace ErpLite.Domain.Exceptions;
+namespace Tasko.Domain.Exceptions;
 
 public class DocumentPostingException : Exception
 {

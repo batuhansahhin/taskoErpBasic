@@ -1,12 +1,17 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using ErpLite.Application.Inventory.StockEntries.Commands.CreateStockEntry;
-using ErpLite.Application.Inventory.StockEntries.Queries.GetStockEntries;
-using ErpLite.Application.Inventory.StockEntries.Queries.GetStockEntryLookups;
-using ErpLite.Domain.Enums;
+using ClosedXML.Excel;
+using Tasko.Application.Inventory.StockEntries.Commands.ImportOpeningStock;
+using Tasko.Application.Inventory.StockEntries.Commands.CreateStockEntry;
+using Tasko.Application.Inventory.StockEntries.Queries.GetStockEntries;
+using Tasko.Application.Inventory.StockEntries.Queries.GetStockEntryLookups;
+using Tasko.Domain.Enums;
+using Tasko.Infrastructure.Data;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
 
-namespace ErpLite.ApiTests;
+namespace Tasko.ApiTests;
 
 public class StockEntryApiTests
 {
@@ -44,7 +49,7 @@ public class StockEntryApiTests
             Description = "Açılış",
             Lines =
             [
-                new ErpLite.Application.Inventory.StockEntries.StockEntryLineInput
+                new Tasko.Application.Inventory.StockEntries.StockEntryLineInput
                 {
                     StockCardId = stockCardId,
                     Quantity = 5m,
@@ -60,7 +65,6 @@ public class StockEntryApiTests
         var draft = before.Single(item => item.Id == id);
         draft.Status.ShouldBe(DocumentStatus.Draft);
         draft.PostedStockQuantity.ShouldBe(0m);
-        draft.CurrentAccountEntryCount.ShouldBe(0);
 
         var posted = await client.PostAsync($"/api/StockEntries/{id}/post", content: null);
         posted.StatusCode.ShouldBe(HttpStatusCode.NoContent);
@@ -70,7 +74,75 @@ public class StockEntryApiTests
         row.Status.ShouldBe(DocumentStatus.Posted);
         row.DocumentNo.ShouldStartWith("MG-");
         row.PostedStockQuantity.ShouldBe(5m);
-        row.CurrentAccountEntryCount.ShouldBe(0);
+
+        using var scope = _factory.Services.CreateScope();
+        var balances = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().StockBalances;
+        var balance = balances.Single(item => item.StockCardId == stockCardId && item.WarehouseId == warehouseId);
+        balance.Quantity.ShouldBe(5m);
+        balance.AverageUnitCost.ShouldBe(10m);
+        balance.RowVersion.ShouldBe(1);
+    }
+
+    [Test]
+    public async Task OpeningExcelCreatesDraftAndDoesNotIncreaseStockUntilPost()
+    {
+        using var client = await LoginAsync();
+        var lookups = await client.GetFromJsonAsync<StockEntryLookupsDto>("/api/StockEntries/lookups");
+        var warehouseId = lookups!.Warehouses[0].Id;
+        var card = lookups.StockCards[0];
+
+        var template = await client.GetAsync("/api/StockEntries/opening-template");
+        template.StatusCode.ShouldBe(HttpStatusCode.OK);
+        using (var workbook = new XLWorkbook(await template.Content.ReadAsStreamAsync()))
+        {
+            workbook.Worksheets.Count.ShouldBe(1);
+            workbook.Worksheet("Devir").Cell(1, 1).GetString().ShouldBe("Barkod");
+            workbook.Worksheet("Devir").Cell(1, 3).GetString().ShouldBe("BirimMaliyet");
+            workbook.Worksheet("Devir").Cell(3, 1).GetString().ShouldNotBeNullOrWhiteSpace();
+        }
+
+        using var content = new MultipartFormDataContent();
+        var file = new ByteArrayContent(Workbook(card.Barcode!));
+        file.Headers.ContentType = new MediaTypeHeaderValue("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+        content.Add(file, "file", "devir.xlsx");
+        var imported = await client.PostAsync($"/api/StockEntries/opening-import?warehouseId={warehouseId}&documentDate=2026-11-01&dryRun=false", content);
+        imported.StatusCode.ShouldBe(HttpStatusCode.OK, await imported.Content.ReadAsStringAsync());
+        var result = await imported.Content.ReadFromJsonAsync<OpeningStockImportDto>();
+        result!.DocumentNo.ShouldStartWith("DV-");
+        result.Rows.Single(row => row.Barcode == "YOK").IsValid.ShouldBeFalse();
+        result.Rows.Single(row => row.Barcode == card.Barcode).IsValid.ShouldBeTrue();
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            db.StockBalances.Any(item => item.StockCardId == card.Id && item.WarehouseId == warehouseId && item.Quantity > 0).ShouldBeFalse();
+            db.StockDocuments.Single(item => item.DocumentType == StockDocumentType.OpeningEntry).Status.ShouldBe(DocumentStatus.Draft);
+        }
+
+        (await client.PostAsync($"/api/StockEntries/{result.DocumentId}/post", content: null)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            db.StockBalances.Single(item => item.StockCardId == card.Id && item.WarehouseId == warehouseId).Quantity.ShouldBe(3m);
+        }
+    }
+
+    private static byte[] Workbook(string barcode)
+    {
+        using var workbook = new XLWorkbook();
+        var sheet = workbook.AddWorksheet("Devir");
+        sheet.Cell(1, 1).Value = "Barkod";
+        sheet.Cell(1, 2).Value = "Adet";
+        sheet.Cell(1, 3).Value = "BirimMaliyet";
+        sheet.Cell(2, 1).Value = "YOK";
+        sheet.Cell(2, 2).Value = 1;
+        sheet.Cell(2, 3).Value = 5;
+        sheet.Cell(3, 1).Value = barcode;
+        sheet.Cell(3, 2).Value = 3;
+        sheet.Cell(3, 3).Value = 9;
+        using var stream = new MemoryStream();
+        workbook.SaveAs(stream);
+        return stream.ToArray();
     }
 
     private async Task<HttpClient> LoginAsync()
@@ -94,11 +166,53 @@ public class StockEntryApiTests
         return client;
     }
 
-    private static async Task<List<StockEntryListItemDto>> ListAsync(HttpClient client)
+    private static async Task<List<StockEntryListItemDto>> ListAsync(HttpClient client, string documentType = "ManualEntry")
     {
         var items = await client.GetFromJsonAsync<List<StockEntryListItemDto>>(
-            "/api/StockEntries?documentType=ManualEntry");
+            $"/api/StockEntries?documentType={documentType}");
 
         return items ?? [];
+    }
+
+    [Test]
+    public async Task ExtendedInAndOutStockEntriesAssignSeriesAndUpdateBalances()
+    {
+        using var client = await LoginAsync();
+        var lookups = await client.GetFromJsonAsync<StockEntryLookupsDto>("/api/StockEntries/lookups");
+        var warehouseId = lookups!.Warehouses.First().Id;
+        var cardId = lookups.StockCards.First().Id;
+
+        var inResp = await client.PostAsJsonAsync("/api/StockEntries", new
+        {
+            documentType = "OtherIn",
+            documentDate = "2026-12-08",
+            warehouseId,
+            description = "Diğer giriş testi",
+            lines = new[] { new { stockCardId = cardId, quantity = 10m, unitCost = 25m } }
+        });
+        inResp.StatusCode.ShouldBe(HttpStatusCode.Created, await inResp.Content.ReadAsStringAsync());
+        var inId = await inResp.Content.ReadFromJsonAsync<int>();
+        (await client.PostAsync($"/api/StockEntries/{inId}/post", null)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        var inList = await ListAsync(client, "OtherIn");
+        inList.Single(item => item.Id == inId).DocumentNo.ShouldStartWith("DG-");
+
+        foreach (var (docType, prefix) in new[] { ("ManualOut", "MC-"), ("InternalConsumption", "SR-"), ("OtherOut", "DC-") })
+        {
+            var outResp = await client.PostAsJsonAsync("/api/StockEntries", new
+            {
+                documentType = docType,
+                documentDate = "2026-12-08",
+                warehouseId,
+                description = $"{docType} testi",
+                lines = new[] { new { stockCardId = cardId, quantity = 2m, unitCost = 25m } }
+            });
+            outResp.StatusCode.ShouldBe(HttpStatusCode.Created, await outResp.Content.ReadAsStringAsync());
+            var outId = await outResp.Content.ReadFromJsonAsync<int>();
+            (await client.PostAsync($"/api/StockEntries/{outId}/post", null)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+            var outList = await ListAsync(client, docType);
+            outList.Single(item => item.Id == outId).DocumentNo.ShouldStartWith(prefix);
+        }
     }
 }

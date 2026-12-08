@@ -1,6 +1,6 @@
-﻿using ErpLite.Application.Common.Models;
+using Tasko.Application.Common.Models;
 
-namespace ErpLite.Application.Common.Interfaces;
+namespace Tasko.Application.Common.Interfaces;
 
 public interface IIdentityService
 {

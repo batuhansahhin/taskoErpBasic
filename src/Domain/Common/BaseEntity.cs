@@ -1,6 +1,6 @@
-﻿using System.ComponentModel.DataAnnotations.Schema;
+using System.ComponentModel.DataAnnotations.Schema;
 
-namespace ErpLite.Domain.Common;
+namespace Tasko.Domain.Common;
 
 public abstract class BaseEntity
 {

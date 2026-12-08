@@ -1,8 +1,8 @@
-using ErpLite.Application.Common.Exceptions;
+using Tasko.Application.Common.Exceptions;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 
-namespace ErpLite.Web.Infrastructure;
+namespace Tasko.Web.Infrastructure;
 
 /// <summary>
 /// Converts well-known application exceptions into RFC 9110-compliant <see cref="ProblemDetails"/> responses,
@@ -46,7 +46,15 @@ public class ProblemDetailsExceptionHandler : IExceptionHandler
         if (problemDetails is null) return false;
 
         httpContext.Response.StatusCode = statusCode;
-        await httpContext.Response.WriteAsJsonAsync(problemDetails, cancellationToken);
+        if (problemDetails is ValidationProblemDetails validation)
+        {
+            await httpContext.Response.WriteAsJsonAsync(validation, cancellationToken);
+        }
+        else
+        {
+            await httpContext.Response.WriteAsJsonAsync(problemDetails, cancellationToken);
+        }
+
         return true;
     }
 }

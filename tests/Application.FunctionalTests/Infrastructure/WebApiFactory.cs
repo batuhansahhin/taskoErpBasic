@@ -1,18 +1,18 @@
-using ErpLite.Application.Common.Interfaces;
+using Tasko.Application.Common.Interfaces;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
-namespace ErpLite.Application.FunctionalTests.Infrastructure;
+namespace Tasko.Application.FunctionalTests.Infrastructure;
 
 public class WebApiFactory(string connectionString) : WebApplicationFactory<Program>
 {
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder
-            .UseSetting("ConnectionStrings:ErpLiteDb", connectionString);
+            .UseSetting("ConnectionStrings:TaskoDb", connectionString);
 
         builder.ConfigureTestServices(services =>
         {

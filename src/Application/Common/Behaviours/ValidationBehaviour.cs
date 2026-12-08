@@ -1,6 +1,6 @@
-﻿using ValidationException = ErpLite.Application.Common.Exceptions.ValidationException;
+using ValidationException = Tasko.Application.Common.Exceptions.ValidationException;
 
-namespace ErpLite.Application.Common.Behaviours;
+namespace Tasko.Application.Common.Behaviours;
 
 public class ValidationBehaviour<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
     where TRequest : notnull

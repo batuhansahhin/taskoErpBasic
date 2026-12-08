@@ -1,0 +1,168 @@
+# Tasko ERP — Ana Sprint Yol Haritası (ERP + B2B + B2C, 3'ü 1 Arada)
+
+Esas: `CLAUDE.md`, `.claude/rules/backend.md`, `.claude/rules/frontend.md`, `.claude/rules/erp-po.md`.
+Kapsam kilidi: yalnızca TL. POS/yazar kasa, çek/senet, döviz/kur, ÖTV/konaklama/tevkifat, seri/lot, alternatif birim yoktur.
+Varsayım: ayrı fatura ekranı açılmaz; alış belgesi mal kabul içinde, satış belgesi kanal satışı içinde ele alınır ve e-arşiv havuzuna bağlanır.
+
+İşaretleme: `[ ]` bekliyor, `[x]` tamamlandı. Her görev dikey dilim sırasına uyar (Domain + Migration → Application + Endpoint + Functional test → Frontend). Her sprint sonunda doğrulama: backend `dotnet build` + ilgili `dotnet test`, frontend `npx tsc --noEmit` + `npm run build`.
+
+| Sprint | Ad | Bağımlılık |
+|---|---|---|
+| 1 | Kural, Güvenlik ve RBAC Temeli | — |
+| 2 | Mimari Temizlik ve Veri Hijyeni | S1 |
+| 3 | Frontend Clean Code ve Sabit UI Standardı | S1 (S2 ile paralel olabilir) |
+| 4 | Stok ve Tanım Çekirdeği | S2, S3 |
+| 5 | Finans Çekirdeği I — Kartlar ve Finans Fişi Motoru | S2, S3, S4.1 |
+| 6 | Finans Çekirdeği II — Cari Kapama, Ekstre, Alış Akışı | S5 |
+| 7 | 3'ü 1 Arada Kanal Akışı ve Ödeme (PayTR) | S2, S5, S6 |
+| 8 | Pazaryeri Mutabakatı, İade ve e-Arşiv | S7 |
+| 9 | Test, Performans ve Canlıya Geçiş | S1–S8 |
+
+---
+
+## Sprint 1 — Kural, Güvenlik ve RBAC Temeli
+
+**Hedef:** Kurallar tek kaynakta; her ERP ucu rol ile, her portal ucu kendi kimliğiyle korunur; bilinen güvenlik açıkları kapanır.
+**Bağımlılık:** Yok.
+
+| | No | Görev | Katman | Kabul kriteri |
+|---|---|---|---|---|
+| [x] | 1.1 | Kural senkronizasyonu: `CLAUDE.md` karar tablosu, path-scoped `.claude/rules/*`, `.claudeignore` + `permissions.deny`, `.cursor/rules` senkronu, yerel çalıştırma notu, sabit sayfa şablonu | Doküman | `CLAUDE.md` < 100 satır; kapsam dışı terimler yalnızca "Kapsam dışı" satırlarında |
+| [ ] | 1.2 | Rol × modül yetki matrisi (`docs/` altında): Administrator, StockClerk, Finance, B2CManager × Stok, Tanım, Cari, Banka/Kasa, Masraf, Rapor, Pazaryeri, B2C, B2B, Ayarlar | Doküman | Her command/query matriste bir satıra eşlenir; onaylanır |
+| [ ] | 1.3 | Application RBAC: tüm rolsüz `[Authorize]` → `[Authorize(Roles = ...)]` (matrise göre) | Backend | Rolsüz `[Authorize]` sayısı 0; modül başına "yanlış rol → 403" functional testi yeşil |
+| [ ] | 1.4 | Endpoint RBAC: endpoint grupları rol policy'leri ile korunur; `MockMarketplaces` yalnızca Development | Backend | Policy'siz `RequireAuthorization()` kalmaz; anonim uçlar listesi dokümante ve testli |
+| [ ] | 1.5 | Portal güvenliği: bayi ve B2C müşteri kimliği pipeline'a (`IUser` + portal attribute); endpoint içinde elle `Bearer` ayrıştırma kalkar | Backend | Anonim B2B sipariş 401; başka bayinin hesabına erişim 403; testli |
+| [ ] | 1.6 | B2C entegrasyon API anahtarı hash'lenir (salt + SHA-256), sabit zamanlı karşılaştırma; anahtar yalnızca oluşturulurken bir kez gösterilir | Fullstack | DB'de düz metin anahtar yok; mevcut anahtarlar migration ile hash'lenir veya yeniden üretilir |
+| [ ] | 1.7 | CORS sıkılaştırması: ortam bazlı izinli origin listesi; `AllowAnyOrigin` yok | Backend | Tanımsız origin'den istek reddedilir; Development'ta `:5188` çalışır |
+| [ ] | 1.8 | Ham SQL riski: `FromSqlRaw` / `ExecuteSqlRaw` / string birleştirmeli sorgular tespit edilip LINQ veya parametreli sorguya çevrilir (B2C entegrasyon sorgu önizlemesi dahil) | Backend | Kodda interpolasyonlu ham SQL yok; enjeksiyon denemesi testi yeşil |
+| [ ] | 1.9 | Gizli bilgi hijyeni: bağlantı dizesi parolası `appsettings.json`'dan çıkar → User Secrets / ortam değişkeni; pazaryeri, e-arşiv ve bayi kimlik bilgileri şifreli saklanır | Backend | Repoda parola veya anahtar yok; secret taraması temiz |
+
+## Sprint 2 — Mimari Temizlik ve Veri Hijyeni
+
+**Hedef:** Clean Architecture sınırları temiz; stok tek yoldan işlenir; sistem fiilen TL-only; EF modeli migration ile birebir.
+**Bağımlılık:** S1.
+
+| | No | Görev | Katman | Kabul kriteri |
+|---|---|---|---|---|
+| [ ] | 2.1 | `StockPostingService` (Application): `PostStockEntry`, `PlaceB2BOrder`, `MarketplaceFulfillment`, sayım ve iade tek servisten işlenir | Backend | `StockBalanceBook.ApplyAsync` yalnızca servisten çağrılır; stok miktarı + cari satır testleri yeşil |
+| [ ] | 2.2 | Cari yazımı tekilleştirme: `CustomerLedgerEntry` / `SupplierLedgerEntry` yalnızca bir cari kayıt servisi üzerinden | Backend | Handler'larda doğrudan `new CustomerLedgerEntry` kalmaz |
+| [ ] | 2.3 | Handler bağımlılığı: başka handler'ı doğrudan enjekte eden yerler (örn. `CheckoutStorefront` → `IngestMarketplaceOrder`) `ISender` veya paylaşılan servise geçer | Backend | `IRequestHandler<...>` constructor enjeksiyonu 0 |
+| [ ] | 2.4 | Döviz kalıntıları: `PriceList`, `StockCardPrice`, `StockPriceCurrencies` para birimi alanları kaldırılır (migration) | Backend | Domain/Application'da para birimi alanı yok; fiyat ekranları TL |
+| [ ] | 2.5 | EF/DB hijyeni: `PendingModelChangesWarning` giderilir; model ile snapshot eşitlenir; eksik index ve FK'ler (CompanyId, belge no tekilliği) eklenir | Backend | `dotnet ef migrations has-pending-model-changes` temiz; uyarı bastırılmadan başlar |
+| [ ] | 2.6 | Çok firmalı izolasyon: tüm sorgular `CompanyScope` ile filtrelenir (global query filter veya zorunlu yardımcı) | Backend | Başka firmanın kaydına erişim testi 404 |
+| [ ] | 2.7 | Kapsam dışı yapı taraması: kullanılmayan entity/tablo (POS kalıntısı, gün sonu kasa kapanışının finans çekirdeğine göre konumu) karara bağlanır ve temizlenir | Backend | Kapsam kararı dokümante; ölü kod yok; 0 uyarı |
+
+## Sprint 3 — Frontend Clean Code ve Sabit UI Standardı
+
+**Hedef:** Panel tamamen strict TS ve tek sayfa şablonunda; tema tutarlı.
+**Bağımlılık:** S1 (S2 ile paralel yürüyebilir).
+
+| | No | Görev | Katman | Kabul kriteri |
+|---|---|---|---|---|
+| [ ] | 3.1 | Tüm `.jsx` / `.js` (App, main, NavMenu, SideMenu, ThemeContext, ThemeToggle, AuthContext, ProtectedRoute, MarketplaceMockConsole, code128, netProfit) strict TS'e çevrilir | Frontend | `src` altında `.jsx`/`.js` sayısı 0 |
+| [ ] | 3.2 | `any` temizliği (GoodsReceipt, financeApi, inventoryApi, marketplaceApi vb.) | Frontend | `any` sayısı 0; `noImplicitAny` ve `strict` açık |
+| [ ] | 3.3 | `web-api-client` bağımlılığı kalkar (AuthContext → `authApi.ts`); sayfalardaki doğrudan `fetch` → `*Api.ts` | Frontend | `web-api-client` import sayısı 0; sayfalarda `fetch` yok |
+| [ ] | 3.4 | `Depolar` ekranı sabit şablona: satır içi `Kod / Ad / Ekle` formu kalkar, `+ Yeni Depo` çekmecesi, satırda `...` menüsü | Frontend | Stok Kartları Listesi ile görsel ve davranış eşitliği |
+| [ ] | 3.5 | Kalan tüm `/panel` listeleri (kategori, fiyat listesi, kanal fiyatları, cari kartlar, pazaryeri, B2C yönetim, raporlar, kullanıcılar, ayarlar) `ErpListView` + `ErpFilterColumnDrawer` + `ErpRowActions` + `ErpPaginationBar` standardına | Frontend | `/panel` altında `ErpListView` kullanmayan liste sayfası 0; dağınık Düzenle/çöp butonu 0 |
+| [ ] | 3.6 | Form standardı: tüm input/select `size="sm"`, dosya alanı `CFormInput type="file" size="sm"`, form ile geçmiş tablo ayrı görünümde | Frontend | Görsel denetim listesi tüm sayfalarda geçer |
+| [ ] | 3.7 | Light/Dark tema tutarlılığı: renkler CoreUI token'larından; sabit hex kalmaz; tüm panel ve vitrin ekranları iki temada denetlenir | Frontend | Kontrast denetimi (WCAG AA) geçer; temada okunmayan bileşen yok |
+| [ ] | 3.8 | Ortak durum: favoriler, kolon tercihleri, filtreler tek `localStorage` yardımcısıyla (sürümlü anahtar) | Frontend | Eski anahtarlar migrate edilir; sayfa yenilemede tercihler korunur |
+
+## Sprint 4 — Stok ve Tanım Çekirdeği
+
+**Hedef:** Kart, kategori, seri ve stok fişleri lansman kurallarıyla (`erp-po.md` §1–4) çalışır.
+**Bağımlılık:** S2, S3.
+
+| | No | Görev | Katman | Kabul kriteri |
+|---|---|---|---|---|
+| [ ] | 4.1 | Hiyerarşik kategori (ana → alt) ve ön değer mirası: stok (kart tipi, birim, satılabilir, satınalınabilir, alış/satış KDV), müşteri/tedarikçi (cari tipi); varsayılan `000-Kategorisiz Kartlar` | Fullstack | Kategori seçilince ön değerler forma gelir; testli |
+| [ ] | 4.2 | Kart kodu üretimi: stok `<kategori>-0001`; kodsuz kartlar `0000000001`, ilk kod değiştirilebilir, sonrakiler +1 | Fullstack | Eşzamanlı oluşturmada çakışma yok (concurrency testi) |
+| [ ] | 4.3 | Hareket görmüş kartta kilit: kart tipi değişmez, kart silinmez; bağlı belgeler silinince kilit açılır | Fullstack | Kilitli kartta değişiklik 409/validation hatası; UI alanı pasif |
+| [ ] | 4.4 | Hareket serileri ekranı: Grup + Tip + Alt tür, varsayılan seri, son numara; belge no seri içinde tekil, önek gömülmez | Fullstack | Tüm stok fişleri numarayı seriden alır; tekillik DB index'i ile korunur |
+| [ ] | 4.5 | Firma çalışma bilgileri: miktar/fiyat hassasiyeti 0–5, KDV dahil/hariç ön değeri, negatif stok, maliyet yöntemi (tarih aralıklı) | Fullstack | Negatif stok kapalıyken eksiye düşüren çıkış reddedilir; hassasiyet tüm ekranlarda uygulanır |
+| [ ] | 4.6 | Sayım sonuç fişi: fark → giriş/çıkış; giriş envanter maliyetiyle, çıkış maliyet yönteminden; sayım kilidi | Backend | Sayım tarihi ve öncesine sayılan depoya hareket yazılamaz; testli |
+| [ ] | 4.7 | Devir girişi Excel aktarımı ve depo/bölüm transferi (kaynak azalır, hedef artar); ilk firmada Merkez Depo + Merkez Bölüm | Fullstack | Hatalı Excel satırı raporlanır, geçerliler işlenmez (tümü ya da hiçbiri) |
+| [ ] | 4.8 | Fiyat listeleri: alış/satış ayrı, güncelle, kopyala; belgede seçilir; kanal fiyatı `ProductChannelPrice` ile birlikte çalışır | Fullstack | Kopyalanan liste bağımsız güncellenir; testli |
+| [ ] | 4.9 | Hizmet kartları: nakliye/işçilik gibi stok maliyetine giren kalem; miktar takibi yok | Fullstack | Hizmet satırı maliyete eklenir, stok miktarını etkilemez |
+| [ ] | 4.10 | Stok kartı sekmeleri: alış/satış fiyatı, temin yeri, satış yeri; `Kaydet` / `Kaydet ve Devam Et` davranışı | Frontend | Sabit şablona uygun; sekme geçişi testli |
+
+## Sprint 5 — Finans Çekirdeği I: Kartlar ve Finans Fişi Motoru
+
+**Hedef:** Banka/Kasa ve masraf çekirdeği çalışır; her tahsilat/ödeme dengeli borç-alacak üretir.
+**Bağımlılık:** S2, S3, S4.1.
+
+| | No | Görev | Katman | Kabul kriteri |
+|---|---|---|---|---|
+| [ ] | 5.1 | Kasa kartı (nakit, şirket kredi kartı), kategori `100.01`, hareket kilidi | Fullstack | Sabit şablon; hareketli kasa tipi değişmez |
+| [ ] | 5.2 | Banka kartı (vadesiz, vadeli, kredi), kategori `102.01`, IBAN zorunlu ve firma içinde tekil, e-belge bayrağı | Fullstack | Aynı IBAN ikinci kez kaydedilemez (DB unique + validation) |
+| [ ] | 5.3 | Tek `FinanceDocument` + `FinanceDocumentLine` + `FinancePostingRules` (stok fişi kalıbı); taslak → `Post` | Backend | Fiş tipi başına tablo yok; `Post` dengesiz fişi reddeder |
+| [ ] | 5.4 | Fiş tipleri: tahsilat/tediye makbuzu, gelen/gönderilen havale, virman, alacak/borç dekontu, cari devir (yönler `erp-po.md` §6) | Backend | Her tip için başlık/detay borç-alacak yönü testli |
+| [ ] | 5.5 | Mevcut `RecordCustomerCollection`, `RecordSupplierPayment`, açılış bakiyesi command'ları finans motoruna taşınır | Backend | Eski doğrudan yazım kalmaz; veri migration'ı mevcut kayıtları korur |
+| [ ] | 5.6 | Gelir/gider kartları (`760/770/780`): gelir çalışır, gider çalışır, gider analizi, alış/satış KDV, gelir tablosu alanı | Fullstack | Gider kartı yalnız gider fişlerinde seçilebilir |
+| [ ] | 5.7 | Masraf fişi (detayda KDV): başlık alacak, detay borç | Fullstack | KDV matrah ve tutarı doğru; testli |
+| [ ] | 5.8 | Finans fişleri UI: tek liste + tip filtresi, `+ Yeni [Fiş]`, `...` menüsünde Onayla/Post | Frontend | Sabit şablon; post edilmiş fiş değiştirilemez |
+| [ ] | 5.9 | Kasa/banka bakiye ve hareket listesi | Fullstack | Bakiye = post edilmiş hareketlerin toplamı (test) |
+
+## Sprint 6 — Finans Çekirdeği II: Cari Kapama, Ekstre, Alış Akışı
+
+**Hedef:** Cari hesaplar eşleştirilebilir, raporlanabilir; mal kabul tedarikçi borcu üretir.
+**Bağımlılık:** S5.
+
+| | No | Görev | Katman | Kabul kriteri |
+|---|---|---|---|---|
+| [ ] | 6.1 | Cari bakiye kapama domain modeli (eşleşme kaydı: borç hareketi, alacak hareketi, tutar, tarih, tür) | Backend | Bir hareket birden çok kısmi eşleşmeye girebilir; toplam hareket tutarını aşamaz |
+| [ ] | 6.2 | Manuel kapama: belirli borç ↔ belirli alacak | Fullstack | Müşteri ve tedarikçi için ayrı ayrı çalışır |
+| [ ] | 6.3 | Otomatik FIFO kapama + kısmi kapama | Backend | Lansman örneği (10.000 + 8.000 borç; 10.000 + 5.000 alacak → 3.000 açık) testte birebir |
+| [ ] | 6.4 | Kapama iptali (manuel ve otomatik) | Fullstack | İptal sonrası hareketler yeniden açık görünür |
+| [ ] | 6.5 | Cari ekstre (açık/kapalı hareket ayrımı), borç/alacak özet raporu | Fullstack | Ekstre bakiyesi defter toplamına eşit; Excel dışa aktarım |
+| [ ] | 6.6 | Yaşlandırma raporu (belge tarihi ve vade tarihi bazlı) | Fullstack | Kapama verisinden üretilir; testli |
+| [ ] | 6.7 | Mal kabul → tedarikçi borcu (alış belgesi bilgisi mal kabulde: tedarikçi, belge no, KDV) | Fullstack | Post edilen mal kabul stok + tedarikçi cari üretir; ayrı fatura ekranı yok |
+| [ ] | 6.8 | Müşteri/tedarikçi kartı tamamlama: cari tipi (VKN/TCKN), birincil adres, kategori `120.01` / `320.01` | Fullstack | Birincil adres belgeye otomatik gelir |
+
+## Sprint 7 — 3'ü 1 Arada Kanal Akışı ve Ödeme (PayTR)
+
+**Hedef:** B2C, B2B ve pazaryeri siparişleri aynı çekirdek servislerle stok, cari ve tahsilat üretir; B2C kart ödemesi PayTR ile canlıya hazır.
+**Bağımlılık:** S2, S5, S6.
+
+| | No | Görev | Katman | Kabul kriteri |
+|---|---|---|---|---|
+| [ ] | 7.1 | Ortak satış akışı servisi: kanal siparişi → stok çıkışı (`StockPostingService`) + müşteri cari + tahsilat (`FinanceDocument`) | Backend | Kanala özel defter yok; üç kanal aynı servis zincirini kullanır (testli) |
+| [ ] | 7.2 | B2C dual-write sadeleştirme: vitrin siparişi tek kayıt yolundan (sipariş + ERP hareketi tek transaction); izole B2C tabloları yalnızca vitrin sunumu için | Backend | Aynı sipariş için çift stok/cari yazımı yok; transaction testi |
+| [ ] | 7.3 | PayTR iframe: sunucu tarafında token isteği (`merchant_oid`, sepet, tutar kuruş), vitrinde iframe; test modu ortam ayarıyla | Fullstack | Test kartıyla ödeme akışı uçtan uca çalışır; anahtarlar secret store'da |
+| [ ] | 7.4 | PayTR callback: HMAC-SHA256 hash doğrulaması, idempotent işleme (aynı `merchant_oid` tek kez), yanıt `OK`; başarılı ödeme → banka tahsilatı | Backend | Geçersiz hash reddedilir; tekrar gelen callback çift kayıt üretmez (testli) |
+| [ ] | 7.5 | Ödeme durumu: bekleyen/başarılı/başarısız; başarısız ödemede stok rezervasyonu serbest | Fullstack | Zaman aşımı senaryosu testli |
+| [ ] | 7.6 | Havale/EFT ile B2C sipariş: onay → banka tahsilatı | Fullstack | Onaysız sipariş sevke düşmez |
+| [ ] | 7.7 | B2B bayi siparişi: kanal fiyatı, veresiye → müşteri cari, risk/limit kontrolü (varsa) | Fullstack | Bayi yalnız kendi cari ekstresini görür |
+| [ ] | 7.8 | Pazaryeri sipariş çekme → ortak satış akışı; stok kuyruğu (`MarketplaceStockSync`) bozulmaz | Backend | Trendyol/Hepsiburada/Çiçeksepeti mock akışı testli |
+| [ ] | 7.9 | Tüm siparişler ve paketleme ekranı (pazaryeri, B2C, B2B tek havuz) | Frontend | Sabit şablon; kanal filtresi chip olarak |
+
+## Sprint 8 — Pazaryeri Mutabakatı, İade ve e-Arşiv
+
+**Hedef:** Kanal gelirleri bankayla mutabık; iadeler onaylı akışla çekirdeğe döner; satışlar e-arşive bağlı.
+**Bağımlılık:** S7.
+
+| | No | Görev | Katman | Kabul kriteri |
+|---|---|---|---|---|
+| [ ] | 8.1 | Pazaryeri hak ediş kaydı: sipariş bazlı brüt, komisyon, kargo, net | Backend | Hak ediş satırı siparişe bağlı; testli |
+| [ ] | 8.2 | Mutabakat: komisyon/kargo → masraf fişi, net → banka girişi; fark raporu | Fullstack | Hak ediş toplamı = banka girişi + masraflar; fark listelenir |
+| [ ] | 8.3 | İade onayı (pazaryeri + B2C): talep → onay → `ReturnIn` + cari ters kayıt (+ ödeme iadesi kaydı) | Fullstack | Onaylanmamış iade stoğa girmez; ret akışı testli |
+| [ ] | 8.4 | e-Arşiv havuzu: satış belgelerinden havuz, gönderim, durum takibi; banka bilgisi e-belge bayrağına göre | Fullstack | Gönderilen belge tekrar gönderilemez; hata durumu yeniden denenebilir |
+| [ ] | 8.5 | Patron karar ekranı: kanal bazlı satış, net kâr, stok değeri, açık cari, banka/kasa bakiyesi | Fullstack | Rakamlar ilgili raporlarla birebir |
+| [ ] | 8.6 | Kanal fiyatları ve net kâr simülatörü komisyon/kargo verisiyle güncellenir | Fullstack | Simülasyon ile gerçekleşen hak ediş karşılaştırılabilir |
+
+## Sprint 9 — Test, Performans ve Canlıya Geçiş
+
+**Hedef:** Kalite kapıları otomatik; performans ve operasyon canlıya hazır.
+**Bağımlılık:** S1–S8.
+
+| | No | Görev | Katman | Kabul kriteri |
+|---|---|---|---|---|
+| [ ] | 9.1 | Domain unit testleri: posting kuralları, kod üretimi, kapama, hak ediş hesapları | Backend | Domain kural kapsamı ≥ %90 |
+| [ ] | 9.2 | Application functional testleri: her command/query için mutlu yol + validation | Backend | Kritik modüllerde kapsam ≥ %80 |
+| [ ] | 9.3 | RBAC test matrisi: rol × uç otomatik testi (matristen üretilir) | Backend | Matris ile kod arasında sapma 0 |
+| [ ] | 9.4 | Playwright E2E: mal kabul, sayım, tahsilat, cari kapama, B2C ödeme (PayTR test), B2B sipariş, pazaryeri mutabakat, iade | Fullstack | Kritik akışlar CI'da yeşil |
+| [ ] | 9.5 | Performans: liste uçlarında sayfalama ve index, N+1 taraması, yavaş sorgu logu (`PerformanceBehaviour`) | Backend | Liste uçları 10k kayıtta < 500 ms (p95) |
+| [ ] | 9.6 | CI/CD: build + test + lint + secret taraması; migration script üretimi; 0 uyarı kapısı | DevOps | PR'da kapılar zorunlu |
+| [ ] | 9.7 | Üretim hazırlığı: ortam yapılandırması, HTTPS/HSTS, güvenlik başlıkları, rate limiting (giriş, callback), log/izleme, yedekleme ve geri dönüş planı | Backend | Güvenlik başlıkları denetimi geçer; yedekten geri yükleme provası yapılır |
+| [ ] | 9.8 | Canlı veri geçişi: firma kurulumu, devir girişleri (stok, cari, kasa/banka), kullanıcı ve rol atamaları | Fullstack | Kurulum sırası (`erp-po.md` §1) ile prova ortamında uçtan uca geçiş |
+| [ ] | 9.9 | Kullanıcı dokümantasyonu ve kabul (UAT) | Doküman | UAT kontrol listesi imzalı |

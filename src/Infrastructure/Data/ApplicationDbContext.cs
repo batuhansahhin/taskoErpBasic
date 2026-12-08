@@ -1,27 +1,49 @@
-﻿using System.Reflection;
-using ErpLite.Application.Common.Interfaces;
-using ErpLite.Domain.Entities;
-using ErpLite.Infrastructure.Identity;
+using System.Reflection;
+using Tasko.Application.Common.Interfaces;
+using Tasko.Domain.Entities;
+using Tasko.Infrastructure.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
-namespace ErpLite.Infrastructure.Data;
+namespace Tasko.Infrastructure.Data;
 
 public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplicationDbContext
 {
     public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : base(options) { }
 
-    public DbSet<TodoList> TodoLists => Set<TodoList>();
-
-    public DbSet<TodoItem> TodoItems => Set<TodoItem>();
-
     public DbSet<Company> Companies => Set<Company>();
 
     public DbSet<Warehouse> Warehouses => Set<Warehouse>();
 
+    public DbSet<StockCategory> StockCategories => Set<StockCategory>();
+
     public DbSet<StockCard> StockCards => Set<StockCard>();
 
+    public DbSet<ProductImage> ProductImages => Set<ProductImage>();
+
+    public DbSet<StockCardBarcode> StockCardBarcodes => Set<StockCardBarcode>();
+
+    public DbSet<StockCardPrice> StockCardPrices => Set<StockCardPrice>();
+
+    public DbSet<ProductChannelPrice> ProductChannelPrices => Set<ProductChannelPrice>();
+
+    public DbSet<Customer> Customers => Set<Customer>();
+
+    public DbSet<CustomerLedgerEntry> CustomerLedgerEntries => Set<CustomerLedgerEntry>();
+
+    public DbSet<Supplier> Suppliers => Set<Supplier>();
+
+    public DbSet<SupplierLedgerEntry> SupplierLedgerEntries => Set<SupplierLedgerEntry>();
+
+    public DbSet<EArchiveCredential> EArchiveCredentials => Set<EArchiveCredential>();
+
+    public DbSet<StockSupplyPlace> StockSupplyPlaces => Set<StockSupplyPlace>();
+
+    public DbSet<StockSalesPlace> StockSalesPlaces => Set<StockSalesPlace>();
+
     public DbSet<NumberSequence> NumberSequences => Set<NumberSequence>();
+
+    public DbSet<NumberSeries> NumberSeries => Set<NumberSeries>();
 
     public DbSet<StockDocument> StockDocuments => Set<StockDocument>();
 
@@ -29,7 +51,58 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
 
     public DbSet<StockLedgerEntry> StockLedgerEntries => Set<StockLedgerEntry>();
 
-    public DbSet<CurrentAccountLedgerEntry> CurrentAccountLedgerEntries => Set<CurrentAccountLedgerEntry>();
+    public DbSet<StockBalance> StockBalances => Set<StockBalance>();
+
+    public DbSet<ProductBundleItem> ProductBundleItems => Set<ProductBundleItem>();
+
+    public DbSet<MarketplaceStockSync> MarketplaceStockSyncs => Set<MarketplaceStockSync>();
+
+    public DbSet<MarketplaceProductMapping> MarketplaceProductMappings => Set<MarketplaceProductMapping>();
+
+    public DbSet<MarketplaceOrder> MarketplaceOrders => Set<MarketplaceOrder>();
+
+    public DbSet<StorefrontCustomer> StorefrontCustomers => Set<StorefrontCustomer>();
+
+    public DbSet<StorefrontCustomerAddress> StorefrontCustomerAddresses => Set<StorefrontCustomerAddress>();
+
+    public DbSet<StorefrontFavorite> StorefrontFavorites => Set<StorefrontFavorite>();
+
+    public DbSet<B2CCoupon> B2CCoupons => Set<B2CCoupon>();
+
+    public DbSet<B2CProductListing> B2CProductListings => Set<B2CProductListing>();
+
+    public DbSet<B2CCategorySetting> B2CCategorySettings => Set<B2CCategorySetting>();
+
+    public DbSet<B2CIntegrationConfig> B2CIntegrationConfigs => Set<B2CIntegrationConfig>();
+
+    public DbSet<B2CIntegrationLog> B2CIntegrationLogs => Set<B2CIntegrationLog>();
+
+    public DbSet<Campaign> Campaigns => Set<Campaign>();
+
+    public DbSet<CampaignTarget> CampaignTargets => Set<CampaignTarget>();
+
+    public DbSet<MarketplaceOrderLine> MarketplaceOrderLines => Set<MarketplaceOrderLine>();
+
+    public DbSet<MarketplaceCredential> MarketplaceCredentials => Set<MarketplaceCredential>();
+
+    public DbSet<IntegrationLog> IntegrationLogs => Set<IntegrationLog>();
+
+    public DbSet<CashClose> CashCloses => Set<CashClose>();
+
+    public DbSet<BankAccount> BankAccounts => Set<BankAccount>();
+
+    public DbSet<BankTransaction> BankTransactions => Set<BankTransaction>();
+
+    public DbSet<PriceList> PriceLists => Set<PriceList>();
+
+    public DbSet<PriceListItem> PriceListItems => Set<PriceListItem>();
+
+    public async Task ExecuteInTransactionAsync(Func<CancellationToken, Task> action, CancellationToken cancellationToken)
+    {
+        await using var transaction = await Database.BeginTransactionAsync(cancellationToken);
+        await action(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+    }
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

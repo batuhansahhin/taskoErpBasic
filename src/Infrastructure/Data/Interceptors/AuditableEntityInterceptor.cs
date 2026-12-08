@@ -1,10 +1,10 @@
-﻿using ErpLite.Application.Common.Interfaces;
-using ErpLite.Domain.Common;
+using Tasko.Application.Common.Interfaces;
+using Tasko.Domain.Common;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 
-namespace ErpLite.Infrastructure.Data.Interceptors;
+namespace Tasko.Infrastructure.Data.Interceptors;
 
 public class AuditableEntityInterceptor : SaveChangesInterceptor
 {

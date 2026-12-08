@@ -10,15 +10,20 @@ export function useTheme() {
 
 export function ThemeProvider({ children }) {
   const [theme, setTheme] = useState(
-    () => localStorage.getItem(STORAGE_KEY) || 'auto'
+    () => localStorage.getItem(STORAGE_KEY) || 'light'
   );
 
   useEffect(() => {
+    const resolved = theme === 'auto'
+      ? (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+      : theme;
+
     if (theme === 'auto') {
       document.documentElement.removeAttribute('data-theme');
     } else {
       document.documentElement.setAttribute('data-theme', theme);
     }
+    document.documentElement.setAttribute('data-coreui-theme', resolved);
     localStorage.setItem(STORAGE_KEY, theme);
   }, [theme]);
 

@@ -1,6 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 
-namespace ErpLite.Application.FunctionalTests;
+namespace Tasko.Application.FunctionalTests;
 
 [SetUpFixture]
 public class FunctionalTestSetup

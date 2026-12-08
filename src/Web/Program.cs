@@ -1,4 +1,4 @@
-using ErpLite.Infrastructure.Data;
+using Tasko.Infrastructure.Data;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);

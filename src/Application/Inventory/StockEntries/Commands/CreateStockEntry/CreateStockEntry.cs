@@ -1,13 +1,15 @@
-using ErpLite.Application.Common;
-using ErpLite.Application.Common.Interfaces;
-using ErpLite.Application.Common.Security;
-using ErpLite.Application.Inventory.StockEntries;
-using ErpLite.Domain.Entities;
-using ErpLite.Domain.Enums;
+using Tasko.Application.Common;
+using Tasko.Application.Common.Interfaces;
+using Tasko.Application.Common.Security;
+using Tasko.Application.Inventory.StockEntries;
+using Tasko.Domain.Entities;
+using Tasko.Domain.Enums;
+using FluentValidation.Results;
+using ValidationException = Tasko.Application.Common.Exceptions.ValidationException;
 
-namespace ErpLite.Application.Inventory.StockEntries.Commands.CreateStockEntry;
+namespace Tasko.Application.Inventory.StockEntries.Commands.CreateStockEntry;
 
-[Authorize]
+[Authorize(Roles = "Administrator,StockClerk")]
 public record CreateStockEntryCommand : IRequest<int>
 {
     public StockDocumentType DocumentType { get; init; }
@@ -16,7 +18,15 @@ public record CreateStockEntryCommand : IRequest<int>
 
     public int WarehouseId { get; init; }
 
+    public int? TargetWarehouseId { get; init; }
+
+    public int? MovementSign { get; init; }
+
     public string? Description { get; init; }
+
+    public int? SupplierId { get; init; }
+
+    public int? CustomerId { get; init; }
 
     public List<StockEntryLineInput> Lines { get; init; } = [];
 }
@@ -35,6 +45,33 @@ public class CreateStockEntryCommandHandler : IRequestHandler<CreateStockEntryCo
         var companyId = await CompanyScope.RequireIdAsync(_context, cancellationToken);
         var documentNo = await DocumentNumbers.NextAsync(_context, companyId, request.DocumentType, cancellationToken);
 
+        if (request.SupplierId is > 0)
+        {
+            var supplierExists = await _context.Suppliers.AnyAsync(
+                item => item.Id == request.SupplierId && item.CompanyId == companyId,
+                cancellationToken);
+            if (!supplierExists)
+            {
+                throw new ValidationException([new ValidationFailure(nameof(request.SupplierId), "Tedarikçi bulunamadı.")]);
+            }
+        }
+
+        if (request.DocumentType == StockDocumentType.Transfer)
+        {
+            if (request.TargetWarehouseId is not int targetId || targetId <= 0 || targetId == request.WarehouseId)
+            {
+                throw new ValidationException([new ValidationFailure(nameof(request.TargetWarehouseId), "Hedef depo kaynak depodan farklı olmalı.")]);
+            }
+
+            var targetExists = await _context.Warehouses.AnyAsync(
+                item => item.Id == targetId && item.CompanyId == companyId,
+                cancellationToken);
+            if (!targetExists)
+            {
+                throw new ValidationException([new ValidationFailure(nameof(request.TargetWarehouseId), "Hedef depo bulunamadı.")]);
+            }
+        }
+
         var document = StockDocument.CreateDraft(
             companyId,
             request.DocumentType,
@@ -42,6 +79,10 @@ public class CreateStockEntryCommandHandler : IRequestHandler<CreateStockEntryCo
             request.DocumentDate,
             request.WarehouseId,
             request.Description);
+        document.SupplierId = request.SupplierId is > 0 ? request.SupplierId : null;
+        document.CustomerId = request.CustomerId is > 0 ? request.CustomerId : null;
+        document.TargetWarehouseId = request.DocumentType == StockDocumentType.Transfer ? request.TargetWarehouseId : null;
+        document.MovementSign = request.MovementSign;
 
         foreach (var line in request.Lines)
         {

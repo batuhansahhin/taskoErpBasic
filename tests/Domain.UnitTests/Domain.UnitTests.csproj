@@ -1,8 +1,8 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
     <PropertyGroup>
-        <RootNamespace>ErpLite.Domain.UnitTests</RootNamespace>
-        <AssemblyName>ErpLite.Domain.UnitTests</AssemblyName>
+        <RootNamespace>Tasko.Domain.UnitTests</RootNamespace>
+        <AssemblyName>Tasko.Domain.UnitTests</AssemblyName>
     </PropertyGroup>
 
     <ItemGroup>

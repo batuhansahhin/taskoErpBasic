@@ -491,3 +491,10 @@ $RECYCLE.BIN/
 *.db
 *.db-shm
 *.db-wal
+
+# BMAD Method generated artifacts
+_bmad-output/
+
+# Eski SPA build çıktısı (Vite outDir: ClientApp/build)
+src/Web/wwwroot/index.html
+src/Web/wwwroot/assets/

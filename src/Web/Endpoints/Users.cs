@@ -1,9 +1,9 @@
-﻿using ErpLite.Infrastructure.Identity;
+using Tasko.Infrastructure.Identity;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 
-namespace ErpLite.Web.Endpoints;
+namespace Tasko.Web.Endpoints;
 
 public class Users : IEndpointGroup
 {

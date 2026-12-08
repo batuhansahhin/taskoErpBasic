@@ -1,13 +1,14 @@
-﻿using ErpLite.Domain.Constants;
-using ErpLite.Domain.Entities;
-using ErpLite.Domain.ValueObjects;
-using ErpLite.Infrastructure.Identity;
+using Tasko.Domain.Constants;
+using Tasko.Domain.Entities;
+using Tasko.Domain.Enums;
+using Tasko.Infrastructure.Identity;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
-namespace ErpLite.Infrastructure.Data;
+namespace Tasko.Infrastructure.Data;
 
 public static class InitialiserExtensions
 {
@@ -42,8 +43,15 @@ public class ApplicationDbContextInitialiser
         try
         {
             // See https://jasontaylor.dev/ef-core-database-initialisation-strategies
-            await _context.Database.EnsureDeletedAsync();
-            await _context.Database.EnsureCreatedAsync();
+            if (_context.Database.ProviderName?.Contains("Sqlite", StringComparison.OrdinalIgnoreCase) == true)
+            {
+                await _context.Database.EnsureDeletedAsync();
+                await _context.Database.EnsureCreatedAsync();
+            }
+            else
+            {
+                await _context.Database.MigrateAsync();
+            }
         }
         catch (Exception ex)
         {
@@ -67,12 +75,25 @@ public class ApplicationDbContextInitialiser
 
     public async Task TrySeedAsync()
     {
-        // Default roles
-        var administratorRole = new IdentityRole(Roles.Administrator);
-
-        if (_roleManager.Roles.All(r => r.Name != administratorRole.Name))
+        foreach (var roleName in Roles.All)
         {
-            await _roleManager.CreateAsync(administratorRole);
+            if (_roleManager.Roles.All(role => role.Name != roleName))
+            {
+                await _roleManager.CreateAsync(new IdentityRole(roleName));
+            }
+        }
+
+        // Emekli edilen eski "Cashier" rolünü mevcut veritabanlarında güvenle temizle.
+        var retiredCashierRole = await _roleManager.FindByNameAsync("Cashier");
+        if (retiredCashierRole is not null)
+        {
+            var cashierUsers = await _userManager.GetUsersInRoleAsync("Cashier");
+            foreach (var cashierUser in cashierUsers)
+            {
+                await _userManager.RemoveFromRoleAsync(cashierUser, "Cashier");
+            }
+
+            await _roleManager.DeleteAsync(retiredCashierRole);
         }
 
         // Default users
@@ -81,30 +102,15 @@ public class ApplicationDbContextInitialiser
         if (_userManager.Users.All(u => u.UserName != administrator.UserName))
         {
             await _userManager.CreateAsync(administrator, "Administrator1!");
-            if (!string.IsNullOrWhiteSpace(administratorRole.Name))
-            {
-                await _userManager.AddToRolesAsync(administrator, new [] { administratorRole.Name });
-            }
+            await _userManager.AddToRolesAsync(administrator, [Roles.Administrator]);
         }
-
-        // Default data
-        // Seed, if necessary
-        if (!_context.TodoLists.Any())
+        else
         {
-            _context.TodoLists.Add(new TodoList
+            var existing = await _userManager.FindByNameAsync(administrator.UserName);
+            if (existing is not null && !await _userManager.IsInRoleAsync(existing, Roles.Administrator))
             {
-                Title = "Tasks",
-                Colour = Colour.Green,
-                Items =
-                {
-                    new TodoItem { Title = "Make a todo list 📃" },
-                    new TodoItem { Title = "Check off the first item ✅" },
-                    new TodoItem { Title = "Realise you've already done two things on the list! 🤯"},
-                    new TodoItem { Title = "Reward yourself with a nice, long nap 🏆" },
-                }
-            });
-
-            await _context.SaveChangesAsync();
+                await _userManager.AddToRoleAsync(existing, Roles.Administrator);
+            }
         }
 
         if (!_context.Companies.Any())
@@ -113,32 +119,307 @@ public class ApplicationDbContextInitialiser
             _context.Companies.Add(company);
             await _context.SaveChangesAsync();
 
-            _context.Warehouses.Add(new Warehouse
+            var warehouse = new Warehouse
             {
                 CompanyId = company.Id,
                 Code = "MRK",
                 Name = "Merkez Depo"
-            });
+            };
+            _context.Warehouses.Add(warehouse);
 
+            var uncategorized = new StockCategory
+            {
+                CompanyId = company.Id,
+                Code = "000",
+                Name = "Kategorisiz Kartlar",
+                CardType = StockCardType.Commercial,
+                UnitCode = "AD",
+                CanPurchase = true,
+                CanSell = true,
+                PurchaseVatRate = 20m,
+                SalesVatRate = 20m,
+                DefaultVatRate = 20m
+            };
+            var rawMaterials = new StockCategory
+            {
+                CompanyId = company.Id,
+                Code = "150",
+                Name = "Hammaddeler",
+                CardType = StockCardType.RawMaterial,
+                UnitCode = "KG",
+                CanPurchase = true,
+                CanSell = false,
+                PurchaseVatRate = 20m,
+                SalesVatRate = 20m,
+                DefaultVatRate = 20m
+            };
+            _context.StockCategories.AddRange(uncategorized, rawMaterials);
+            await _context.SaveChangesAsync();
+
+            var chemicals = new StockCategory
+            {
+                CompanyId = company.Id,
+                ParentId = rawMaterials.Id,
+                Code = "150.01",
+                Name = "Kimyasal Hammaddeler",
+                CardType = StockCardType.RawMaterial,
+                UnitCode = "KG",
+                CanPurchase = true,
+                CanSell = false,
+                PurchaseVatRate = 20m,
+                SalesVatRate = 20m,
+                DefaultVatRate = 20m
+            };
+            _context.StockCategories.Add(chemicals);
+            await _context.SaveChangesAsync();
+
+            var demoMaterial = new StockCard
+            {
+                CompanyId = company.Id,
+                CategoryId = uncategorized.Id,
+                Code = "000-0001",
+                Name = "Demo Malzeme",
+                Barcode = "8690000000001",
+                CardType = StockCardType.Commercial,
+                UnitCode = "AD",
+                CanPurchase = true,
+                CanSell = true,
+                PurchaseVatRate = 20m,
+                SalesVatRate = 20m,
+                IsActive = true
+            };
             _context.StockCards.AddRange(
+                demoMaterial,
                 new StockCard
                 {
                     CompanyId = company.Id,
-                    Code = "STK-001",
-                    Name = "Demo Malzeme",
-                    UnitCode = "AD",
-                    IsActive = true
-                },
-                new StockCard
-                {
-                    CompanyId = company.Id,
-                    Code = "STK-002",
+                    CategoryId = chemicals.Id,
+                    Code = "150.01-0001",
                     Name = "Demo Hammadde",
+                    CardType = StockCardType.RawMaterial,
                     UnitCode = "KG",
+                    CanPurchase = true,
+                    CanSell = false,
+                    PurchaseVatRate = 20m,
+                    SalesVatRate = 20m,
                     IsActive = true
                 });
 
+            _context.NumberSequences.AddRange(
+                new NumberSequence { CompanyId = company.Id, DocumentType = "StockCard:000", LastNumber = 1 },
+                new NumberSequence { CompanyId = company.Id, DocumentType = "StockCard:150.01", LastNumber = 1 },
+                new NumberSequence { CompanyId = company.Id, DocumentType = "StockCard:KUP", LastNumber = 1 },
+                new NumberSequence { CompanyId = company.Id, DocumentType = "StockCard:PEL", LastNumber = 3 },
+                new NumberSequence { CompanyId = company.Id, DocumentType = "StockCard:SET", LastNumber = 4 },
+                new NumberSequence { CompanyId = company.Id, DocumentType = "Customer", LastNumber = 1 },
+                new NumberSequence { CompanyId = company.Id, DocumentType = "Supplier", LastNumber = 1 });
+
+            _context.Customers.Add(new Customer
+            {
+                CompanyId = company.Id,
+                Code = "0000000001",
+                Name = "Demo Müşteri"
+            });
+            _context.Suppliers.Add(new Supplier
+            {
+                CompanyId = company.Id,
+                Code = "0000000001",
+                Name = "Demo Tedarikçi"
+            });
+
+            _context.StockCardPrices.Add(new StockCardPrice
+            {
+                CompanyId = company.Id,
+                StockCard = demoMaterial,
+                Kind = PriceKind.Sales,
+                CurrencyCode = "TRY",
+                Amount = 80m,
+                ValidFrom = new DateOnly(2026, 11, 1)
+            });
+            _context.ProductChannelPrices.Add(new ProductChannelPrice
+            {
+                CompanyId = company.Id,
+                StockCard = demoMaterial,
+                Channel = SalesChannel.Store,
+                SalePrice = 80m,
+                VatRate = 20m,
+                IsActive = true
+            });
+
+            await SeedGiftShop(company, warehouse);
+
             await _context.SaveChangesAsync();
+            await Tasko.Application.Sales.Storefront.B2CIsolatedStore.EnsureSeededAsync(_context, company.Id, CancellationToken.None);
+        }
+        else
+        {
+            var companyId = await _context.Companies.Select(item => item.Id).FirstOrDefaultAsync();
+            if (companyId > 0)
+            {
+                await Tasko.Application.Sales.Storefront.B2CIsolatedStore.EnsureSeededAsync(_context, companyId, CancellationToken.None);
+            }
+        }
+    }
+
+    private async Task SeedGiftShop(Company company, Warehouse warehouse)
+    {
+        var cups = Category(company, "KUP", "Kupalar", 2.5m, 15m);
+        var plush = Category(company, "PEL", "Peluş Oyuncaklar", 8m, 18m);
+        var gifts = Category(company, "SET", "Hediye Setleri", 5m, 12m);
+        _context.StockCategories.AddRange(cups, plush, gifts);
+
+        var cup = Card(company, cups, "KUP-0001", "Seramik Kupa", "8690000001101");
+        var bear = Card(company, plush, "PEL-0001", "Ayıcık", null);
+        var creamBear = Card(company, plush, "PEL-0002", "Ayıcık Krem", "8690000001201", bear, "Krem", "25 cm");
+        var brownBear = Card(company, plush, "PEL-0003", "Ayıcık Kahve", "8690000001202", bear, "Kahve", "40 cm");
+        var redPen = Card(company, gifts, "SET-0001", "Kırmızı Kalem", "8690000001301");
+        var whitePen = Card(company, gifts, "SET-0002", "Beyaz Kalem", "8690000001302");
+        var kraftPen = Card(company, gifts, "SET-0003", "Kraft Kalem", "8690000001303");
+        var valentine = Card(company, gifts, "SET-0004", "Sevgililer Günü Seti", "8690000001401");
+        valentine.IsBundle = true;
+        _context.StockCards.AddRange(cup, bear, creamBear, brownBear, redPen, whitePen, kraftPen, valentine);
+        _context.ProductBundleItems.AddRange(
+            Recipe(company, valentine, redPen),
+            Recipe(company, valentine, whitePen),
+            Recipe(company, valentine, kraftPen));
+        await _context.SaveChangesAsync();
+
+        Balance(company, warehouse, cup, 24, 35m);
+        Balance(company, warehouse, creamBear, 12, 80m);
+        Balance(company, warehouse, brownBear, 8, 120m);
+        Balance(company, warehouse, redPen, 40, 6m);
+        Balance(company, warehouse, whitePen, 40, 6m);
+        Balance(company, warehouse, kraftPen, 40, 8m);
+
+        Prices(company, cups, cup, 149.90m, 159.90m);
+        Prices(company, plush, creamBear, 249.90m, 269.90m);
+        Prices(company, plush, brownBear, 349.90m, 369.90m);
+        Prices(company, gifts, redPen, 29.90m, 34.90m);
+        Prices(company, gifts, whitePen, 29.90m, 34.90m);
+        Prices(company, gifts, kraftPen, 29.90m, 34.90m);
+        Prices(company, gifts, valentine, 99.90m, 109.90m);
+
+        PublishOnB2C(company, cup, "seramik-kupa", 10, featured: true, b2cPrice: 129.90m);
+        PublishOnB2C(company, creamBear, "ayicik-krem", 20, b2cPrice: 229.90m);
+        PublishOnB2C(company, brownBear, "ayicik-kahve", 30);
+        PublishOnB2C(company, redPen, "kirmizi-kalem", 40);
+        PublishOnB2C(company, whitePen, "beyaz-kalem", 50);
+        PublishOnB2C(company, kraftPen, "kraft-kalem", 60);
+        PublishOnB2C(company, valentine, "sevgililer-gunu-seti", 15, featured: true, b2cPrice: 89.90m);
+    }
+
+    private void PublishOnB2C(Company company, StockCard card, string slug, int displayOrder, bool featured = false, decimal? b2cPrice = null)
+    {
+        card.Slug = slug;
+        card.IsPublishedOnB2C = true;
+        card.IsFeaturedOnB2C = featured;
+        card.B2CDisplayOrder = displayOrder;
+        card.WebDescription ??= $"{card.Name} vitrin açıklaması";
+        if (b2cPrice is not decimal price)
+        {
+            return;
+        }
+
+        _context.ProductChannelPrices.Add(new ProductChannelPrice
+        {
+            CompanyId = company.Id,
+            StockCard = card,
+            Channel = SalesChannel.B2C,
+            SalePrice = price,
+            VatRate = card.SalesVatRate,
+            IsActive = true
+        });
+    }
+
+    private static StockCategory Category(Company company, string code, string name, decimal packaging, decimal commission)
+    {
+        return new StockCategory
+        {
+            CompanyId = company.Id,
+            Code = code,
+            Name = name,
+            CardType = StockCardType.Commercial,
+            UnitCode = "AD",
+            CanPurchase = true,
+            CanSell = true,
+            PurchaseVatRate = 20m,
+            SalesVatRate = 20m,
+            DefaultVatRate = 20m,
+            DefaultPackagingCost = packaging,
+            DefaultCommissionRate = commission
+        };
+    }
+
+    private static StockCard Card(
+        Company company,
+        StockCategory category,
+        string code,
+        string name,
+        string? barcode,
+        StockCard? parent = null,
+        string? color = null,
+        string? size = null)
+    {
+        return new StockCard
+        {
+            CompanyId = company.Id,
+            Category = category,
+            Code = code,
+            Name = name,
+            Barcode = barcode,
+            Parent = parent,
+            Color = color,
+            Size = size,
+            CardType = StockCardType.Commercial,
+            UnitCode = "AD",
+            CanPurchase = true,
+            CanSell = true,
+            PurchaseVatRate = 20m,
+            SalesVatRate = 20m,
+            IsActive = true
+        };
+    }
+
+    private static ProductBundleItem Recipe(Company company, StockCard bundle, StockCard component)
+    {
+        return new ProductBundleItem
+        {
+            CompanyId = company.Id,
+            Bundle = bundle,
+            Component = component,
+            Quantity = 1m
+        };
+    }
+
+    private void Balance(Company company, Warehouse warehouse, StockCard card, decimal quantity, decimal unitCost)
+    {
+        _context.StockBalances.Add(new StockBalance
+        {
+            CompanyId = company.Id,
+            WarehouseId = warehouse.Id,
+            StockCardId = card.Id,
+            Quantity = quantity,
+            AverageUnitCost = unitCost
+        });
+    }
+
+    private void Prices(Company company, StockCategory category, StockCard card, decimal storePrice, decimal marketPrice)
+    {
+        foreach (var channel in new[] { SalesChannel.Store, SalesChannel.Trendyol, SalesChannel.Hepsiburada, SalesChannel.Ciceksepeti })
+        {
+            var market = channel != SalesChannel.Store;
+            _context.ProductChannelPrices.Add(new ProductChannelPrice
+            {
+                CompanyId = company.Id,
+                StockCard = card,
+                Channel = channel,
+                SalePrice = market ? marketPrice : storePrice,
+                VatRate = category.DefaultVatRate,
+                CommissionRate = market ? category.DefaultCommissionRate : 0m,
+                PackagingCost = category.DefaultPackagingCost,
+                WithholdingTaxRate = market ? 1m : 0m,
+                IsActive = true
+            });
         }
     }
 }

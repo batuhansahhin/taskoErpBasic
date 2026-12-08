@@ -1,0 +1,1323 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import {
+  CAlert,
+  CBadge,
+  CButton,
+  CCard,
+  CCardBody,
+  CCardFooter,
+  CCol,
+  CFormInput,
+  CFormLabel,
+  CFormSelect,
+  CInputGroup,
+  CRow,
+  CTable,
+  CTableBody,
+  CTableDataCell,
+  CTableHead,
+  CTableHeaderCell,
+  CTableRow,
+} from '@coreui/react';
+import {
+  ArrowLeft,
+  CheckCircle2,
+  Download,
+  Eye,
+  FileSpreadsheet,
+  List,
+  PackageMinus,
+  PackagePlus,
+  Pencil,
+  Plus,
+  Printer,
+  Trash2,
+} from 'lucide-react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { saveParty } from '../finance/api/financeApi';
+import { AdornedSelect } from '../../shared/components/AdornedSelect';
+import { EntityLookupModal, partyLookupColumns, productLookupColumns } from '../../shared/components/EntityLookupModal';
+import {
+  type ErpActiveFilterChip,
+  type ErpListColumn,
+  ErpListView,
+  ErpPageHeader,
+  ErpQuickModal,
+  type ErpRowActionItem,
+  ErpStatusBadge,
+} from '../../shared/components/coreui';
+import { errorText } from '../../shared/api/httpClient';
+import { money, todayInput } from '../../shared/utils/formatters';
+import {
+  attachStockCardBarcode,
+  createStockCard,
+  createStockEntry,
+  downloadOpeningTemplate,
+  getStockCard,
+  getStockCardForm,
+  getStockEntry,
+  getStockEntryLookups,
+  importOpeningStock,
+  listStockCards,
+  listStockEntries,
+  listSuppliers,
+  postStockEntry,
+} from './api/inventoryApi';
+
+type ReceiptLine = {
+  key: string;
+  stockCardId: string;
+  code: string;
+  name: string;
+  barcode: string;
+  quantity: string;
+  unitCost: string;
+  previousCost: number;
+};
+
+type StockEntryRow = {
+  id: number;
+  documentNo: string;
+  documentDate: string;
+  warehouseId?: number;
+  warehouseName: string;
+  status: string;
+  totalQuantity: number;
+  postedStockQuantity: number;
+  currentAccountEntryCount: number;
+  description?: string | null;
+};
+
+type SupplierModalRow = {
+  id: number;
+  code: string;
+  name: string;
+  phone: string | null;
+  balance: number | null;
+  currency: string;
+};
+
+function same(left: string, right: string) {
+  return left.trim().toLocaleLowerCase('tr-TR') === right.trim().toLocaleLowerCase('tr-TR');
+}
+
+function cardBarcodes(card: any) {
+  const listed = Array.isArray(card.barcodes) ? card.barcodes : [];
+  return [...listed, card.barcode].filter(Boolean);
+}
+
+function onHand(card: any, warehouseId: string) {
+  const row = (card?.balances ?? []).find((item: any) => String(item.warehouseId) === String(warehouseId));
+  return Number(row?.quantity ?? 0);
+}
+
+function useBodyHost() {
+  const [host, setHost] = useState<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const node = document.createElement('div');
+    document.body.appendChild(node);
+    setHost(node);
+    return () => node.remove();
+  }, []);
+  return host;
+}
+
+const voucherMeta: Record<string, { title: string; isOut: boolean }> = {
+  ManualEntry: { title: 'Mal Girişi', isOut: false },
+  OpeningEntry: { title: 'Devir Girişi', isOut: false },
+  OtherIn: { title: 'Diğer Giriş', isOut: false },
+  ManualOut: { title: 'Manuel Çıkış', isOut: true },
+  InternalConsumption: { title: 'İşletme İçi Sarf Çıkışı', isOut: true },
+  OtherOut: { title: 'Diğer Çıkış', isOut: true },
+};
+
+export function GoodsReceiptPage({ initialType = 'ManualEntry' }: { initialType?: string } = {}) {
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const resolvedType = searchParams.get('tip') || initialType;
+  const barcodeRef = useRef<HTMLInputElement>(null);
+  const excelFileRef = useRef<HTMLInputElement>(null);
+  const host = useBodyHost();
+
+  const [viewMode, setViewMode] = useState<'list' | 'form'>('list');
+  const [lookups, setLookups] = useState<any>({ warehouses: [], stockCards: [], suppliers: [] });
+  const [rows, setRows] = useState<StockEntryRow[]>([]);
+  const [documentType, setDocumentType] = useState(voucherMeta[resolvedType] ? resolvedType : 'ManualEntry');
+
+  // List filters
+  const [search, setSearch] = useState('');
+  const [warehouseFilter, setWarehouseFilter] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
+
+  // Form state
+  const [date, setDate] = useState(todayInput);
+  const [warehouseId, setWarehouseId] = useState('');
+  const [description, setDescription] = useState('');
+  const [supplierId, setSupplierId] = useState('');
+  const [lines, setLines] = useState<ReceiptLine[]>([]);
+  const [finder, setFinder] = useState('');
+  const [selectedCardId, setSelectedCardId] = useState<number | null>(null);
+  const [unknown, setUnknown] = useState('');
+
+  // Modals & lookups
+  const [picker, setPicker] = useState<'select' | 'bind' | ''>('');
+  const [supplierLookup, setSupplierLookup] = useState(false);
+  const [supplierRows, setSupplierRows] = useState<SupplierModalRow[]>([]);
+  const [salePrices, setSalePrices] = useState<Record<number, number>>({});
+  const [supplierOpen, setSupplierOpen] = useState(false);
+  const [supplierName, setSupplierName] = useState('');
+  const [newOpen, setNewOpen] = useState(false);
+  const [categories, setCategories] = useState<any[]>([]);
+  const [newCard, setNewCard] = useState({ categoryId: '', name: '' });
+  const [detail, setDetail] = useState<any>(null);
+  const [labels, setLabels] = useState<ReceiptLine[] | null>(null);
+  const [excelOpen, setExcelOpen] = useState(false);
+  const [excelRows, setExcelRows] = useState<any[]>([]);
+  const [excelFile, setExcelFile] = useState<File | null>(null);
+
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  const load = async (targetType = documentType) => {
+    const [lookupResult, listResult] = await Promise.all([
+      getStockEntryLookups(),
+      listStockEntries(targetType),
+    ]);
+    setLookups(lookupResult);
+    setRows((listResult ?? []) as StockEntryRow[]);
+    setWarehouseId(current => current || String(lookupResult.warehouses[0]?.id ?? ''));
+    return lookupResult;
+  };
+
+  useEffect(() => {
+    const next = searchParams.get('tip') || initialType;
+    if (voucherMeta[next]) {
+      setDocumentType(next);
+      setViewMode('list');
+      setError('');
+      setMessage('');
+    }
+  }, [initialType, searchParams]);
+
+  useEffect(() => {
+    load(documentType).catch(reason => setError(errorText(reason)));
+  }, [documentType]);
+
+  useEffect(() => {
+    document.body.classList.toggle('shelf-print', Boolean(labels));
+    return () => document.body.classList.remove('shelf-print');
+  }, [labels]);
+
+  const focusBarcode = () => {
+    requestAnimationFrame(() => barcodeRef.current?.focus());
+  };
+
+  const openNewForm = () => {
+    setError('');
+    setMessage('');
+    setDate(todayInput());
+    setDescription('');
+    setSupplierId('');
+    setLines([]);
+    setFinder('');
+    setUnknown('');
+    setSelectedCardId(null);
+    setViewMode('form');
+    focusBarcode();
+  };
+
+  const cardOf = (stockCardId: string) => lookups.stockCards.find((card: any) => String(card.id) === String(stockCardId));
+
+  const pushCard = (card: any) => {
+    setLines(current => {
+      const existing = current.find(line => String(line.stockCardId) === String(card.id));
+      if (existing) {
+        const quantity = (Number(existing.quantity) || 0) + 1;
+        return current.map(line => (line.key === existing.key ? { ...line, quantity: String(quantity) } : line));
+      }
+
+      const previous = Number(card.lastUnitCost || 0);
+      return [...current, {
+        key: crypto.randomUUID(),
+        stockCardId: String(card.id),
+        code: card.code,
+        name: card.name,
+        barcode: card.barcode || cardBarcodes(card)[0] || '',
+        quantity: '1',
+        unitCost: previous ? String(previous) : '',
+        previousCost: previous,
+      }];
+    });
+    setSelectedCardId(Number(card.id));
+    setFinder('');
+    setUnknown('');
+    setError('');
+    focusBarcode();
+  };
+
+  const scan = () => {
+    const term = finder.trim();
+    if (!term) return;
+    const exact = lookups.stockCards.find((card: any) => cardBarcodes(card).some((code: string) => same(code, term)));
+    if (exact) {
+      pushCard(exact);
+      return;
+    }
+    setUnknown(term);
+    setFinder('');
+    focusBarcode();
+  };
+
+  const rememberCard = (card: any) => {
+    setLookups((current: any) => ({
+      ...current,
+      stockCards: current.stockCards.some((item: any) => item.id === card.id)
+        ? current.stockCards.map((item: any) => (item.id === card.id ? { ...item, ...card } : item))
+        : [...current.stockCards, card],
+    }));
+  };
+
+  const bindBarcode = async (card: any) => {
+    setSaving(true);
+    setError('');
+    try {
+      await attachStockCardBarcode(card.id, unknown);
+      const next = { ...card, barcodes: [...cardBarcodes(card), unknown] };
+      rememberCard(next);
+      pushCard(next);
+      setPicker('');
+    } catch (reason) {
+      setError(errorText(reason));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const openNewCard = async () => {
+    setNewOpen(true);
+    setNewCard({ categoryId: '', name: '' });
+    try {
+      const form = await getStockCardForm();
+      const items = form.categories ?? [];
+      setCategories(items);
+      setNewCard({ categoryId: String(items[0]?.id ?? ''), name: '' });
+    } catch (reason) {
+      setError(errorText(reason));
+    }
+  };
+
+  const createCard = async () => {
+    const category = categories.find(item => String(item.id) === newCard.categoryId);
+    const barcodeValue = (unknown || finder).trim();
+    if (!category || !newCard.name.trim()) return;
+    setSaving(true);
+    setError('');
+    try {
+      const vat = Number(category.defaultVatRate ?? 20);
+      const createdId = await createStockCard({
+        categoryId: category.id,
+        name: newCard.name.trim(),
+        barcode: barcodeValue,
+        cardType: category.cardType,
+        unitCode: category.unitCode,
+        canPurchase: category.canPurchase,
+        canSell: category.canSell,
+        purchaseVatRate: vat,
+        salesVatRate: vat,
+      });
+      const card = await getStockCard(createdId);
+      const row = {
+        id: card.id,
+        code: card.code,
+        name: card.name,
+        barcode: card.barcode || barcodeValue,
+        barcodes: [card.barcode || barcodeValue],
+        title: `${card.code} — ${card.name}`,
+        lastUnitCost: 0,
+        balances: [],
+      };
+      rememberCard(row);
+      pushCard(row);
+      setNewOpen(false);
+    } catch (reason) {
+      setError(errorText(reason));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const addSupplier = async () => {
+    if (!supplierName.trim()) return;
+    setSaving(true);
+    setError('');
+    try {
+      const id = await saveParty('Suppliers', { name: supplierName.trim(), partyKind: 'Company' });
+      const lookupResult = await load();
+      setSupplierId(String(id));
+      if (!lookupResult.suppliers?.some((item: any) => item.id === id)) {
+        setLookups((current: any) => ({
+          ...current,
+          suppliers: [...(current.suppliers ?? []), { id, title: supplierName.trim() }],
+        }));
+      }
+      setSupplierName('');
+      setSupplierOpen(false);
+    } catch (reason) {
+      setError(errorText(reason));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const save = async (printLabels: boolean) => {
+    const ready = lines.filter(line => line.stockCardId && Number(line.quantity) > 0);
+    if (ready.length === 0) {
+      setError('En az bir ürün okutun.');
+      return;
+    }
+    setSaving(true);
+    setError('');
+    setMessage('');
+    try {
+      await createStockEntry({
+        documentType,
+        documentDate: date,
+        warehouseId: Number(warehouseId),
+        description,
+        supplierId: supplierId ? Number(supplierId) : null,
+        lines: ready.map(line => ({
+          stockCardId: Number(line.stockCardId),
+          quantity: Number(line.quantity),
+          unitCost: Number(line.unitCost || 0),
+        })),
+      });
+      if (printLabels) setLabels(ready);
+      setDescription('');
+      setLines([]);
+      setFinder('');
+      setMessage(
+        documentType === 'OpeningEntry'
+          ? 'Devir taslağı kaydedildi. Stok henüz değişmedi.'
+          : 'Taslak kaydedildi. Stok ve cari henüz değişmedi.',
+      );
+      await load();
+      setViewMode('list');
+    } catch (reason) {
+      setError(errorText(reason));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const post = async (id: number) => {
+    setError('');
+    setMessage('');
+    try {
+      await postStockEntry(id);
+      setMessage(activeMeta.isOut
+        ? 'Belge işlendi. Stok çıkışı tamamlandı.'
+        : 'Belge işlendi. Stok arttı; tedarikçi seçildiyse cari borç yazıldı.');
+      setDetail(null);
+      await load();
+    } catch (reason) {
+      setError(errorText(reason));
+    }
+  };
+
+  const openDetail = async (id: number) => {
+    setError('');
+    try {
+      setDetail(await getStockEntry(id));
+    } catch (reason) {
+      setError(errorText(reason));
+    }
+  };
+
+  const handleExcelPreview = async () => {
+    const file = excelFile ?? excelFileRef.current?.files?.[0] ?? null;
+    if (!file) {
+      setError('Lütfen bir .xlsx dosyası seçin.');
+      return;
+    }
+    setSaving(true);
+    setError('');
+    try {
+      const result = await importOpeningStock(file, Number(warehouseId), date, true);
+      setExcelRows(result.rows ?? []);
+    } catch (reason) {
+      setError(errorText(reason));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleExcelCommit = async () => {
+    const file = excelFile ?? excelFileRef.current?.files?.[0] ?? null;
+    if (!file) return;
+    setSaving(true);
+    setError('');
+    try {
+      const result = await importOpeningStock(file, Number(warehouseId), date, false);
+      setExcelRows(result.rows ?? []);
+      setMessage(result.documentNo ? `${result.documentNo} devir taslağı oluşturuldu.` : 'Geçerli satır yok.');
+      await load();
+      if (result.documentNo) {
+        setExcelOpen(false);
+        setExcelRows([]);
+        setExcelFile(null);
+      }
+    } catch (reason) {
+      setError(errorText(reason));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!picker) return undefined;
+    let cancelled = false;
+    listStockCards()
+      .then(cardRows => {
+        if (cancelled) return;
+        const next: Record<number, number> = {};
+        (cardRows ?? []).forEach((row: any) => { next[row.id] = Number(row.storePrice ?? 0); });
+        setSalePrices(next);
+      })
+      .catch(() => undefined);
+    return () => { cancelled = true; };
+  }, [picker]);
+
+  const openSuppliers = () => {
+    listSuppliers()
+      .then(list => setSupplierRows((list ?? []).map((row: any) => ({
+        id: Number(row.id),
+        code: String(row.code ?? ''),
+        name: String(row.name ?? ''),
+        phone: row.phone ?? null,
+        balance: null,
+        currency: 'TRY',
+      }))))
+      .catch(reason => setError(errorText(reason)));
+    setSupplierLookup(true);
+  };
+
+  const activeMeta = voucherMeta[documentType] ?? voucherMeta.ManualEntry;
+
+  const filteredRows = useMemo(() => {
+    const needle = search.trim().toLocaleLowerCase('tr-TR');
+    return rows.filter(row => {
+      if (warehouseFilter && String(row.warehouseName) !== warehouseFilter) return false;
+      if (statusFilter !== 'all' && row.status !== statusFilter) return false;
+      if (dateFrom && String(row.documentDate).slice(0, 10) < dateFrom) return false;
+      if (dateTo && String(row.documentDate).slice(0, 10) > dateTo) return false;
+      if (!needle) return true;
+      return [row.documentNo, row.warehouseName, row.description]
+        .filter(Boolean)
+        .some(value => String(value).toLocaleLowerCase('tr-TR').includes(needle));
+    });
+  }, [rows, search, warehouseFilter, statusFilter, dateFrom, dateTo]);
+
+  const activeFilters = useMemo<ErpActiveFilterChip[]>(() => {
+    const chips: ErpActiveFilterChip[] = [];
+    if (warehouseFilter) {
+      chips.push({ key: 'warehouse', label: `Depo: ${warehouseFilter}`, onRemove: () => setWarehouseFilter('') });
+    }
+    if (statusFilter !== 'all') {
+      chips.push({
+        key: 'status',
+        label: `Durum: ${statusFilter === 'Posted' ? 'İşlendi' : 'Taslak'}`,
+        onRemove: () => setStatusFilter('all'),
+      });
+    }
+    if (dateFrom) {
+      chips.push({ key: 'dateFrom', label: `Başlangıç: ${dateFrom}`, onRemove: () => setDateFrom('') });
+    }
+    if (dateTo) {
+      chips.push({ key: 'dateTo', label: `Bitiş: ${dateTo}`, onRemove: () => setDateTo('') });
+    }
+    return chips;
+  }, [warehouseFilter, statusFilter, dateFrom, dateTo]);
+
+  const resetFilters = () => {
+    setWarehouseFilter('');
+    setStatusFilter('all');
+    setDateFrom('');
+    setDateTo('');
+  };
+
+  const columns = useMemo<ErpListColumn<StockEntryRow>[]>(() => [
+    {
+      key: 'documentNo',
+      label: 'Belge No',
+      locked: true,
+      render: row => <span className="font-monospace fw-semibold">{row.documentNo}</span>,
+    },
+    {
+      key: 'documentDate',
+      label: 'Tarih',
+      render: row => <span className="font-monospace">{String(row.documentDate).slice(0, 10)}</span>,
+    },
+    {
+      key: 'warehouseName',
+      label: 'Depo',
+      render: row => row.warehouseName,
+    },
+    {
+      key: 'status',
+      label: 'Durum',
+      render: row => (
+        <ErpStatusBadge
+          tone={row.status === 'Posted' ? 'success' : 'warning'}
+          label={row.status === 'Posted' ? 'İşlendi' : 'Taslak'}
+        />
+      ),
+    },
+    {
+      key: 'totalQuantity',
+      label: 'Miktar',
+      align: 'end',
+      render: row => <span className="font-monospace">{row.totalQuantity}</span>,
+    },
+    {
+      key: 'postedStockQuantity',
+      label: 'İşlenen Stok',
+      align: 'end',
+      render: row => <span className="font-monospace">{row.postedStockQuantity}</span>,
+    },
+    {
+      key: 'currentAccountEntryCount',
+      label: 'Cari Hareket',
+      align: 'end',
+      defaultHidden: activeMeta.isOut,
+      render: row => <span className="font-monospace">{row.currentAccountEntryCount}</span>,
+    },
+  ], [activeMeta.isOut]);
+
+  const rowActions = (row: StockEntryRow): ErpRowActionItem[] => {
+    const items: ErpRowActionItem[] = [
+      {
+        key: 'inspect',
+        label: 'İncele',
+        icon: <Eye size={14} />,
+        onClick: () => openDetail(row.id),
+      },
+    ];
+    if (row.status === 'Draft') {
+      items.push(
+        { type: 'divider', key: 'div-post' },
+        {
+          key: 'post',
+          label: 'Onayla / İşle',
+          icon: <CheckCircle2 size={14} />,
+          onClick: () => post(row.id),
+        },
+      );
+    }
+    return items;
+  };
+
+  const receiptRows = lookups.stockCards.map((card: any) => ({
+    ...card,
+    onHand: onHand(card, warehouseId),
+    storePrice: salePrices[card.id] ?? null,
+  }));
+
+  const warehouseNames = useMemo(() => {
+    const set = new Set<string>();
+    rows.forEach(row => { if (row.warehouseName) set.add(row.warehouseName); });
+    return Array.from(set).sort((a, b) => a.localeCompare(b, 'tr-TR'));
+  }, [rows]);
+
+  const itemCount = lines.length;
+  const quantityTotal = lines.reduce((sum, line) => sum + (Number(line.quantity) || 0), 0);
+  const grandTotal = lines.reduce((sum, line) => sum + ((Number(line.quantity) || 0) * (Number(line.unitCost) || 0)), 0);
+
+  const overlays = (
+    <>
+      {picker && (
+        <EntityLookupModal
+          title={picker === 'bind' ? `Barkodu bağla: ${unknown}` : 'Stok Kartı Seçiniz'}
+          dialogId="receipt-picker"
+          titleId="receipt-picker-title"
+          searchId="receipt-picker-search"
+          rows={receiptRows}
+          columns={productLookupColumns}
+          rowKey={(card: any) => card.id}
+          searchText={(card: any) => [card.name, card.code, card.title, card.barcode, ...(card.barcodes ?? [])].filter(Boolean).join(' ')}
+          onClose={() => setPicker('')}
+          onConfirm={(card: any) => (picker === 'bind' ? bindBarcode(card) : (pushCard(card), setPicker('')))}
+        />
+      )}
+
+      {supplierLookup && (
+        <EntityLookupModal
+          title="Tedarikçi Seçiniz"
+          dialogId="receipt-supplier-picker"
+          rows={supplierRows}
+          columns={partyLookupColumns}
+          rowKey={row => row.id}
+          searchText={row => [row.code, row.name].filter(Boolean).join(' ')}
+          onClose={() => setSupplierLookup(false)}
+          onConfirm={row => { setSupplierId(String(row.id)); setSupplierLookup(false); }}
+        />
+      )}
+
+      <ErpQuickModal
+        visible={supplierOpen}
+        title="Hızlı Tedarikçi"
+        size="sm"
+        onClose={() => setSupplierOpen(false)}
+        footer={(
+          <>
+            <CButton size="sm" color="light" className="tasko-btn-outline" onClick={() => setSupplierOpen(false)}>Vazgeç</CButton>
+            <CButton size="sm" color="primary" disabled={saving || !supplierName.trim()} onClick={addSupplier}>Kaydet</CButton>
+          </>
+        )}
+      >
+        <div className="tasko-calm-form">
+          <CFormLabel htmlFor="supplier-quick-name">Ünvan</CFormLabel>
+          <CFormInput
+            id="supplier-quick-name"
+            size="sm"
+            value={supplierName}
+            maxLength={200}
+            onChange={event => setSupplierName(event.target.value)}
+          />
+        </div>
+      </ErpQuickModal>
+
+      <ErpQuickModal
+        visible={newOpen}
+        title="Hızlı Yeni Stok Kartı"
+        subtitle={unknown || finder ? `Barkod: ${unknown || finder}` : undefined}
+        size="sm"
+        onClose={() => setNewOpen(false)}
+        footer={(
+          <>
+            <CButton size="sm" color="light" className="tasko-btn-outline" onClick={() => setNewOpen(false)}>Vazgeç</CButton>
+            <CButton size="sm" color="primary" disabled={saving || !newCard.categoryId || !newCard.name.trim()} onClick={createCard}>
+              Kartı Aç ve Satıra Ekle
+            </CButton>
+          </>
+        )}
+      >
+        <div className="d-flex flex-column gap-3 tasko-calm-form">
+          <div>
+            <CFormLabel htmlFor="receipt-new-category">Grup / Kategori</CFormLabel>
+            <CFormSelect
+              id="receipt-new-category"
+              size="sm"
+              value={newCard.categoryId}
+              onChange={event => setNewCard(current => ({ ...current, categoryId: event.target.value }))}
+            >
+              {categories.map(category => (
+                <option key={category.id} value={category.id}>{category.code} — {category.name}</option>
+              ))}
+            </CFormSelect>
+          </div>
+          <div>
+            <CFormLabel htmlFor="receipt-new-name">Ürün Adı</CFormLabel>
+            <CFormInput
+              id="receipt-new-name"
+              size="sm"
+              value={newCard.name}
+              maxLength={200}
+              onChange={event => setNewCard(current => ({ ...current, name: event.target.value }))}
+            />
+          </div>
+        </div>
+      </ErpQuickModal>
+
+      <ErpQuickModal
+        visible={Boolean(detail)}
+        title={detail?.documentNo ?? 'Belge Detayı'}
+        subtitle={detail ? `${String(detail.documentDate).slice(0, 10)} · ${detail.warehouseName}${detail.description ? ` · ${detail.description}` : ''}` : undefined}
+        size="lg"
+        onClose={() => setDetail(null)}
+        footer={(
+          <>
+            <CButton size="sm" color="light" className="tasko-btn-outline" onClick={() => setDetail(null)}>Kapat</CButton>
+            {detail?.status === 'Draft' && (
+              <CButton size="sm" color="primary" onClick={() => post(detail.id)}>
+                <CheckCircle2 size={14} className="me-1" />
+                Onayla / İşle
+              </CButton>
+            )}
+          </>
+        )}
+      >
+        {detail && (
+          <div className="d-flex flex-column gap-3">
+            <div className="d-flex align-items-center justify-content-between">
+              <ErpStatusBadge
+                tone={detail.status === 'Posted' ? 'success' : 'warning'}
+                label={detail.status === 'Posted' ? 'İşlendi' : 'Taslak'}
+              />
+              <span className="small text-body-secondary">
+                {(detail.lines ?? []).length} satır
+              </span>
+            </div>
+            <CTable small hover responsive className="tasko-cui-table mb-0">
+              <CTableHead>
+                <CTableRow>
+                  <CTableHeaderCell>Ürün</CTableHeaderCell>
+                  <CTableHeaderCell>Barkod</CTableHeaderCell>
+                  <CTableHeaderCell className="text-end">Miktar</CTableHeaderCell>
+                  <CTableHeaderCell className="text-end">Birim Maliyet</CTableHeaderCell>
+                  <CTableHeaderCell className="text-end">Tutar</CTableHeaderCell>
+                </CTableRow>
+              </CTableHead>
+              <CTableBody>
+                {(detail.lines ?? []).map((line: any, idx: number) => (
+                  <CTableRow key={`${line.code}-${line.barcode}-${idx}`}>
+                    <CTableDataCell>{line.code} — {line.name}</CTableDataCell>
+                    <CTableDataCell className="font-monospace">{line.barcode || '—'}</CTableDataCell>
+                    <CTableDataCell className="text-end font-monospace">{line.quantity}</CTableDataCell>
+                    <CTableDataCell className="text-end font-monospace">{money(line.unitCost)}</CTableDataCell>
+                    <CTableDataCell className="text-end font-monospace fw-semibold">{money(line.quantity * line.unitCost)}</CTableDataCell>
+                  </CTableRow>
+                ))}
+              </CTableBody>
+            </CTable>
+          </div>
+        )}
+      </ErpQuickModal>
+
+      <ErpQuickModal
+        visible={excelOpen}
+        title="Devir Excel Aktarımı"
+        subtitle="Kolonlar: Barkod, Adet, BirimMaliyet. Geçerli satırlar tek taslak devir fişinde birleşir."
+        size="lg"
+        onClose={() => setExcelOpen(false)}
+        footer={(
+          <>
+            <CButton size="sm" color="light" className="tasko-btn-outline" onClick={() => setExcelOpen(false)}>Kapat</CButton>
+            {excelRows.length > 0 && (
+              <CButton id="opening-commit" size="sm" color="primary" disabled={saving} onClick={handleExcelCommit}>
+                Geçerli Satırları Taslağa Al
+              </CButton>
+            )}
+          </>
+        )}
+      >
+        <div className="d-flex flex-column gap-3 tasko-calm-form">
+          <CRow className="g-3">
+            <CCol md={4}>
+              <CFormLabel htmlFor="opening-modal-date">Belge Tarihi</CFormLabel>
+              <CFormInput id="opening-modal-date" type="date" size="sm" value={date} onChange={event => setDate(event.target.value)} />
+            </CCol>
+            <CCol md={5}>
+              <CFormLabel htmlFor="opening-modal-warehouse">Hedef Depo</CFormLabel>
+              <CFormSelect id="opening-modal-warehouse" size="sm" value={warehouseId} onChange={event => setWarehouseId(event.target.value)}>
+                {lookups.warehouses.map((warehouse: any) => (
+                  <option key={warehouse.id} value={warehouse.id}>{warehouse.title}</option>
+                ))}
+              </CFormSelect>
+            </CCol>
+            <CCol md={3} className="d-flex align-items-end">
+              <CButton
+                id="opening-template"
+                type="button"
+                size="sm"
+                color="light"
+                className="tasko-btn-outline w-100"
+                onClick={() => downloadOpeningTemplate().catch(reason => setError(errorText(reason)))}
+              >
+                <Download size={14} className="me-1" />
+                Şablon İndir
+              </CButton>
+            </CCol>
+          </CRow>
+
+          <CRow className="g-2 align-items-end">
+            <CCol md={9}>
+              <CFormLabel htmlFor="opening-file">Excel Dosyası (.xlsx)</CFormLabel>
+              <CFormInput
+                id="opening-file"
+                ref={excelFileRef}
+                type="file"
+                size="sm"
+                accept=".xlsx"
+                onChange={event => {
+                  setExcelFile(event.target.files?.[0] ?? null);
+                  setExcelRows([]);
+                }}
+              />
+            </CCol>
+            <CCol md={3}>
+              <CButton
+                id="opening-preview"
+                type="button"
+                size="sm"
+                color="primary"
+                className="w-100"
+                disabled={saving || !excelFile}
+                onClick={handleExcelPreview}
+              >
+                Önizle
+              </CButton>
+            </CCol>
+          </CRow>
+
+          {excelRows.length > 0 && (
+            <CTable id="opening-preview-table" small hover responsive className="tasko-cui-table mb-0">
+              <CTableHead>
+                <CTableRow>
+                  <CTableHeaderCell>Satır</CTableHeaderCell>
+                  <CTableHeaderCell>Barkod</CTableHeaderCell>
+                  <CTableHeaderCell>Durum</CTableHeaderCell>
+                  <CTableHeaderCell>Açıklama</CTableHeaderCell>
+                </CTableRow>
+              </CTableHead>
+              <CTableBody>
+                {excelRows.map((row: any) => (
+                  <CTableRow key={row.rowNumber}>
+                    <CTableDataCell className="font-monospace">{row.rowNumber}</CTableDataCell>
+                    <CTableDataCell className="font-monospace">{row.barcode}</CTableDataCell>
+                    <CTableDataCell>
+                      <CBadge color={row.isValid ? 'success' : 'danger'}>
+                        {row.isValid ? 'Geçerli' : 'Hatalı'}
+                      </CBadge>
+                    </CTableDataCell>
+                    <CTableDataCell className="small">{row.error || '—'}</CTableDataCell>
+                  </CTableRow>
+                ))}
+              </CTableBody>
+            </CTable>
+          )}
+        </div>
+      </ErpQuickModal>
+
+      {host && labels && createPortal(
+        <div id="shelf-labels">
+          <div className="no-print picker-screen">
+            <div className="picker-panel">
+              <header>
+                <h2>Raf etiketleri</h2>
+                <button type="button" className="secondary" onClick={() => setLabels(null)}>Kapat</button>
+              </header>
+              <p>Girişi yapılan ürünler. Yazdır, termal yazıcıya 80 mm etiket olarak gider.</p>
+              <button id="shelf-label-print" type="button" onClick={() => window.print()}>Etiketleri yazdır</button>
+            </div>
+          </div>
+          <div className="shelf-sheet">
+            {labels.flatMap(line => {
+              const copies = Math.min(10, Math.max(1, Math.round(Number(line.quantity) || 1)));
+              return Array.from({ length: copies }, (_, index) => (
+                <article className="shelf-label" key={`${line.key}-${index}`}>
+                  <strong>{line.name}</strong>
+                  <span>{line.barcode || line.code}</span>
+                  <small>{line.code} · {line.quantity} adet</small>
+                </article>
+              ));
+            })}
+          </div>
+        </div>,
+        host,
+      )}
+    </>
+  );
+
+  if (viewMode === 'list') {
+    return (
+      <>
+        <ErpListView<StockEntryRow>
+          storageKey={`tasko.cols.stockEntry.${documentType}`}
+          tableId="stock-entry-list"
+          searchId="stock-entry-search"
+          icon={activeMeta.isOut ? <PackageMinus size={18} /> : <PackagePlus size={18} />}
+          title={activeMeta.title}
+          subtitle={`${filteredRows.length} belge · ${activeMeta.isOut ? 'Stok çıkış fişleri' : 'Stok giriş fişleri'}`}
+          error={error}
+          message={message}
+          searchValue={search}
+          searchPlaceholder="Belge no, depo veya açıklama ara..."
+          onSearchChange={setSearch}
+          activeFilters={activeFilters}
+          onResetFilters={resetFilters}
+          headerActions={(
+            <>
+              {documentType === 'OpeningEntry' && (
+                <CButton
+                  type="button"
+                  size="sm"
+                  color="light"
+                  className="tasko-btn-outline"
+                  onClick={() => { setExcelRows([]); setExcelFile(null); setExcelOpen(true); }}
+                >
+                  <FileSpreadsheet size={14} aria-hidden="true" />
+                  <span>Excel Aktarım</span>
+                </CButton>
+              )}
+              <CButton type="button" size="sm" color="primary" onClick={openNewForm}>
+                <Plus size={14} aria-hidden="true" />
+                <span>Yeni {activeMeta.title}</span>
+              </CButton>
+            </>
+          )}
+          drawerFilters={(
+            <>
+              <div>
+                <CFormLabel htmlFor="stock-entry-type">Belge Türü</CFormLabel>
+                <CFormSelect
+                  id="stock-entry-type"
+                  size="sm"
+                  value={documentType}
+                  onChange={event => setDocumentType(event.target.value)}
+                >
+                  <optgroup label="Stok Girişleri">
+                    <option value="ManualEntry">Mal Girişi</option>
+                    <option value="OpeningEntry">Devir Girişi</option>
+                    <option value="OtherIn">Diğer Giriş</option>
+                  </optgroup>
+                  <optgroup label="Stok Çıkışları">
+                    <option value="ManualOut">Manuel Çıkış</option>
+                    <option value="InternalConsumption">İşletme İçi Sarf</option>
+                    <option value="OtherOut">Diğer Çıkış</option>
+                  </optgroup>
+                </CFormSelect>
+              </div>
+              <div>
+                <CFormLabel htmlFor="stock-entry-filter-warehouse">Depo</CFormLabel>
+                <CFormSelect
+                  id="stock-entry-filter-warehouse"
+                  size="sm"
+                  value={warehouseFilter}
+                  onChange={event => setWarehouseFilter(event.target.value)}
+                >
+                  <option value="">Tüm Depolar</option>
+                  {warehouseNames.map(name => (
+                    <option key={name} value={name}>{name}</option>
+                  ))}
+                </CFormSelect>
+              </div>
+              <div>
+                <CFormLabel htmlFor="stock-entry-filter-status">Durum</CFormLabel>
+                <CFormSelect
+                  id="stock-entry-filter-status"
+                  size="sm"
+                  value={statusFilter}
+                  onChange={event => setStatusFilter(event.target.value)}
+                >
+                  <option value="all">Tümü</option>
+                  <option value="Draft">Taslak</option>
+                  <option value="Posted">İşlendi</option>
+                </CFormSelect>
+              </div>
+              <CRow className="g-2">
+                <CCol xs={6}>
+                  <CFormLabel htmlFor="stock-entry-filter-from">Başlangıç</CFormLabel>
+                  <CFormInput
+                    id="stock-entry-filter-from"
+                    type="date"
+                    size="sm"
+                    value={dateFrom}
+                    onChange={event => setDateFrom(event.target.value)}
+                  />
+                </CCol>
+                <CCol xs={6}>
+                  <CFormLabel htmlFor="stock-entry-filter-to">Bitiş</CFormLabel>
+                  <CFormInput
+                    id="stock-entry-filter-to"
+                    type="date"
+                    size="sm"
+                    value={dateTo}
+                    onChange={event => setDateTo(event.target.value)}
+                  />
+                </CCol>
+              </CRow>
+            </>
+          )}
+          columns={columns}
+          rows={filteredRows}
+          rowKey={row => row.id}
+          onRowClick={row => openDetail(row.id)}
+          rowActions={rowActions}
+          emptyText="Bu kritere uygun stok belgesi bulunamadı."
+        />
+        {overlays}
+      </>
+    );
+  }
+
+  return (
+    <div className="d-flex flex-column gap-3">
+      <ErpPageHeader
+        icon={activeMeta.isOut ? <PackageMinus size={18} /> : <PackagePlus size={18} />}
+        title={`Yeni ${activeMeta.title}`}
+        subtitle="Barkod okutun veya ürün listesinden seçerek satır ekleyin."
+        actions={(
+          <CButton
+            type="button"
+            size="sm"
+            color="light"
+            className="tasko-btn-outline"
+            onClick={() => setViewMode('list')}
+          >
+            <ArrowLeft size={14} aria-hidden="true" />
+            <span>Listeye Dön</span>
+          </CButton>
+        )}
+      />
+
+      {error && <CAlert color="danger" className="mb-0 py-2 small">{error}</CAlert>}
+      {message && <CAlert color="success" className="mb-0 py-2 small">{message}</CAlert>}
+
+      <CCard className="tasko-cui-card tasko-calm-form">
+        <form id="stock-entry-form" onSubmit={event => { event.preventDefault(); save(false); }}>
+          <CCardBody className="d-flex flex-column gap-3">
+            <CRow className="g-3">
+              <CCol md={3}>
+                <CFormLabel htmlFor="stock-entry-form-type">Belge Türü</CFormLabel>
+                <CFormSelect
+                  id="stock-entry-form-type"
+                  size="sm"
+                  value={documentType}
+                  onChange={event => setDocumentType(event.target.value)}
+                >
+                  <optgroup label="Stok Girişleri">
+                    <option value="ManualEntry">Mal Girişi</option>
+                    <option value="OpeningEntry">Devir Girişi</option>
+                    <option value="OtherIn">Diğer Giriş</option>
+                  </optgroup>
+                  <optgroup label="Stok Çıkışları">
+                    <option value="ManualOut">Manuel Çıkış</option>
+                    <option value="InternalConsumption">İşletme İçi Sarf</option>
+                    <option value="OtherOut">Diğer Çıkış</option>
+                  </optgroup>
+                </CFormSelect>
+              </CCol>
+              <CCol md={2}>
+                <CFormLabel htmlFor="stock-entry-date">Tarih</CFormLabel>
+                <CFormInput
+                  id="stock-entry-date"
+                  type="date"
+                  size="sm"
+                  value={date}
+                  onChange={event => setDate(event.target.value)}
+                  required
+                />
+              </CCol>
+              <CCol md={3}>
+                <CFormLabel htmlFor="stock-entry-warehouse">Depo</CFormLabel>
+                <CFormSelect
+                  id="stock-entry-warehouse"
+                  size="sm"
+                  value={warehouseId}
+                  onChange={event => setWarehouseId(event.target.value)}
+                  required
+                >
+                  {lookups.warehouses.map((warehouse: any) => (
+                    <option key={warehouse.id} value={warehouse.id}>{warehouse.title}</option>
+                  ))}
+                </CFormSelect>
+              </CCol>
+              <CCol md={4}>
+                <CFormLabel htmlFor="stock-entry-supplier">Tedarikçi</CFormLabel>
+                <AdornedSelect
+                  id="stock-entry-supplier"
+                  value={supplierId}
+                  onChange={setSupplierId}
+                  onAdd={() => setSupplierOpen(true)}
+                  onBrowse={openSuppliers}
+                  browseLabel="Tedarikçi Seç"
+                >
+                  <option value="">Yok</option>
+                  {(lookups.suppliers ?? []).map((supplier: any) => (
+                    <option key={supplier.id} value={supplier.id}>{supplier.title}</option>
+                  ))}
+                </AdornedSelect>
+              </CCol>
+              <CCol md={6}>
+                <CFormLabel htmlFor="stock-entry-note">İrsaliye No / Açıklama</CFormLabel>
+                <CFormInput
+                  id="stock-entry-note"
+                  size="sm"
+                  value={description}
+                  maxLength={500}
+                  placeholder="İsteğe bağlı irsaliye no veya not..."
+                  onChange={event => setDescription(event.target.value)}
+                />
+              </CCol>
+              <CCol md={6}>
+                <CFormLabel htmlFor="stock-entry-find">Barkod / Ürün Ekle</CFormLabel>
+                <CInputGroup size="sm">
+                  <CFormInput
+                    id="stock-entry-find"
+                    ref={barcodeRef}
+                    value={finder}
+                    placeholder="Barkodu okutup Enter'a basın"
+                    onChange={event => setFinder(event.target.value)}
+                    onKeyDown={event => {
+                      if (event.key === 'Enter') {
+                        event.preventDefault();
+                        scan();
+                      }
+                    }}
+                  />
+                  <CButton
+                    id="stock-entry-pick"
+                    type="button"
+                    color="light"
+                    className="tasko-btn-outline"
+                    title="Ürün Listesinden Seç"
+                    aria-label="Ürün Listesinden Seç"
+                    onClick={() => setPicker('select')}
+                  >
+                    <List size={15} />
+                  </CButton>
+                  <CButton
+                    id="stock-entry-new"
+                    type="button"
+                    color="light"
+                    className="tasko-btn-outline"
+                    title="Hızlı Yeni Ürün Ekle"
+                    aria-label="Hızlı Yeni Ürün Ekle"
+                    onClick={openNewCard}
+                  >
+                    <Plus size={15} />
+                  </CButton>
+                  {selectedCardId ? (
+                    <CButton
+                      id="stock-entry-open"
+                      type="button"
+                      color="light"
+                      className="tasko-btn-outline"
+                      title="Seçili Kayda Git"
+                      aria-label="Seçili Kayda Git"
+                      onClick={() => navigate(`/stok/kartlar?kart=${selectedCardId}`)}
+                    >
+                      <Pencil size={15} />
+                    </CButton>
+                  ) : null}
+                </CInputGroup>
+              </CCol>
+            </CRow>
+
+            {unknown && (
+              <CAlert color="warning" id="barcode-miss" className="mb-0 py-2 d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <span className="small fw-semibold">Barkod bulunamadı: <span className="font-monospace">{unknown}</span></span>
+                <div className="d-flex gap-2">
+                  <CButton type="button" size="sm" color="primary" onClick={() => setPicker('bind')}>Mevcut Ürüne Bağla</CButton>
+                  <CButton type="button" size="sm" color="light" className="tasko-btn-outline" onClick={openNewCard}>Yeni Kart Aç</CButton>
+                </div>
+              </CAlert>
+            )}
+
+            <CTable id="stock-entry-lines" hover responsive className="tasko-cui-table mb-0">
+              <CTableHead>
+                <CTableRow>
+                  <CTableHeaderCell>Ürün</CTableHeaderCell>
+                  <CTableHeaderCell style={{ width: '130px' }}>Miktar</CTableHeaderCell>
+                  <CTableHeaderCell style={{ width: '160px' }}>Birim Maliyet</CTableHeaderCell>
+                  <CTableHeaderCell className="text-end" style={{ width: '140px' }}>Satır Toplamı</CTableHeaderCell>
+                  <CTableHeaderCell className="text-end" style={{ width: '56px' }}></CTableHeaderCell>
+                </CTableRow>
+              </CTableHead>
+              <CTableBody>
+                {lines.length === 0 && (
+                  <CTableRow>
+                    <CTableDataCell colSpan={5} className="text-center text-body-secondary py-4">
+                      Barkod okutun veya ürün listesinden seçim yapın.
+                    </CTableDataCell>
+                  </CTableRow>
+                )}
+                {lines.map(line => {
+                  const card = cardOf(line.stockCardId);
+                  const entered = Number(line.unitCost);
+                  const differs = line.unitCost !== '' && line.previousCost > 0 && Math.abs(entered - line.previousCost) > 0.0001;
+                  return (
+                    <CTableRow key={line.key}>
+                      <CTableDataCell>
+                        <div className="d-flex flex-column">
+                          <span className="fw-semibold">{line.name}</span>
+                          <small className="text-body-secondary font-monospace">
+                            {line.barcode || line.code} · Mevcut stok: {onHand(card, warehouseId)}
+                          </small>
+                        </div>
+                      </CTableDataCell>
+                      <CTableDataCell>
+                        <CFormInput
+                          aria-label="Miktar"
+                          type="number"
+                          size="sm"
+                          min="0.0001"
+                          step="0.0001"
+                          value={line.quantity}
+                          onChange={event => setLines(current => current.map(item => (item.key === line.key ? { ...item, quantity: event.target.value } : item)))}
+                          required
+                        />
+                      </CTableDataCell>
+                      <CTableDataCell>
+                        <CFormInput
+                          aria-label="Birim maliyet"
+                          type="number"
+                          size="sm"
+                          min="0"
+                          step="0.01"
+                          value={line.unitCost}
+                          onChange={event => setLines(current => current.map(item => (item.key === line.key ? { ...item, unitCost: event.target.value } : item)))}
+                        />
+                        {differs && <small className="text-warning-emphasis d-block mt-1">Önceki: {money(line.previousCost)} TL</small>}
+                      </CTableDataCell>
+                      <CTableDataCell className="text-end font-monospace fw-semibold">
+                        {money((Number(line.quantity) || 0) * (Number(line.unitCost) || 0))}
+                      </CTableDataCell>
+                      <CTableDataCell className="text-end">
+                        <CButton
+                          type="button"
+                          size="sm"
+                          color="light"
+                          className="tasko-btn-ghost text-danger"
+                          aria-label="Satırı sil"
+                          onClick={() => setLines(current => current.filter(item => item.key !== line.key))}
+                        >
+                          <Trash2 size={14} />
+                        </CButton>
+                      </CTableDataCell>
+                    </CTableRow>
+                  );
+                })}
+              </CTableBody>
+            </CTable>
+
+            <div className="d-flex flex-wrap align-items-center justify-content-end gap-4 pt-2 border-top small">
+              <span className="text-body-secondary">{itemCount} kalem</span>
+              <span className="text-body-secondary">{quantityTotal} adet</span>
+              <strong id="stock-entry-total" className="fs-6 font-monospace">{money(grandTotal)} TL</strong>
+            </div>
+          </CCardBody>
+
+          <CCardFooter className="bg-transparent border-top d-flex flex-wrap justify-content-end gap-2 px-3 py-2">
+            <CButton type="button" size="sm" color="light" className="tasko-btn-outline" onClick={() => setViewMode('list')}>
+              Vazgeç
+            </CButton>
+            {!activeMeta.isOut && (
+              <CButton
+                id="stock-entry-save-print"
+                type="button"
+                size="sm"
+                color="light"
+                className="tasko-btn-outline"
+                disabled={saving}
+                onClick={() => save(true)}
+              >
+                <Printer size={14} className="me-1" />
+                Kaydet ve Raf Etiketlerini Yazdır
+              </CButton>
+            )}
+            <CButton id="stock-entry-save" type="submit" size="sm" color="primary" disabled={saving}>
+              {saving ? 'Kaydediliyor...' : 'Taslak Kaydet'}
+            </CButton>
+          </CCardFooter>
+        </form>
+      </CCard>
+
+      {overlays}
+    </div>
+  );
+}

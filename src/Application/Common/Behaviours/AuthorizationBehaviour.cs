@@ -1,9 +1,9 @@
-﻿using System.Reflection;
-using ErpLite.Application.Common.Exceptions;
-using ErpLite.Application.Common.Interfaces;
-using ErpLite.Application.Common.Security;
+using System.Reflection;
+using Tasko.Application.Common.Exceptions;
+using Tasko.Application.Common.Interfaces;
+using Tasko.Application.Common.Security;
 
-namespace ErpLite.Application.Common.Behaviours;
+namespace Tasko.Application.Common.Behaviours;
 
 public class AuthorizationBehaviour<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse> 
     where TRequest : notnull

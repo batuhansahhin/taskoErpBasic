@@ -1,10 +1,10 @@
-using ErpLite.Application.Common;
-using ErpLite.Application.Common.Interfaces;
-using ErpLite.Application.Common.Security;
-using ErpLite.Domain.Enums;
-using ErpLite.Domain.Inventory;
+using Tasko.Application.Common;
+using Tasko.Application.Common.Interfaces;
+using Tasko.Application.Common.Security;
+using Tasko.Domain.Enums;
+using Tasko.Domain.Inventory;
 
-namespace ErpLite.Application.Inventory.StockEntries.Queries.GetStockEntries;
+namespace Tasko.Application.Inventory.StockEntries.Queries.GetStockEntries;
 
 [Authorize]
 public record GetStockEntriesQuery(StockDocumentType DocumentType) : IRequest<IReadOnlyList<StockEntryListItemDto>>;
@@ -47,9 +47,7 @@ public class GetStockEntriesQueryHandler : IRequestHandler<GetStockEntriesQuery,
                 TotalQuantity = d.Lines.Sum(l => (decimal?)l.Quantity) ?? 0,
                 PostedStockQuantity = _context.StockLedgerEntries
                     .Where(e => e.StockDocumentId == d.Id)
-                    .Sum(e => (decimal?)e.Quantity) ?? 0,
-                CurrentAccountEntryCount = _context.CurrentAccountLedgerEntries
-                    .Count(e => e.StockDocumentId == d.Id)
+                    .Sum(e => (decimal?)e.Quantity) ?? 0
             })
             .ToListAsync(cancellationToken);
     }

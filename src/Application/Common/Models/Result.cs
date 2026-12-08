@@ -1,4 +1,4 @@
-﻿namespace ErpLite.Application.Common.Models;
+namespace Tasko.Application.Common.Models;
 
 public class Result
 {

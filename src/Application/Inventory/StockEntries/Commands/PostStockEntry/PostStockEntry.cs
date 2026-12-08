@@ -1,15 +1,18 @@
-using ErpLite.Application.Common;
-using ErpLite.Application.Common.Interfaces;
-using ErpLite.Application.Common.Security;
-using ErpLite.Domain.Enums;
-using ErpLite.Domain.Exceptions;
-using ErpLite.Domain.Inventory;
+using Tasko.Application.Common;
+using Tasko.Application.Common.Interfaces;
+using Tasko.Application.Common.Security;
+using Tasko.Domain.Entities;
+using Tasko.Domain.Enums;
+using Tasko.Domain.Exceptions;
+using Tasko.Application.Inventory;
+using Tasko.Domain.Inventory;
+using Microsoft.EntityFrameworkCore;
 using FluentValidation.Results;
-using ValidationException = ErpLite.Application.Common.Exceptions.ValidationException;
+using ValidationException = Tasko.Application.Common.Exceptions.ValidationException;
 
-namespace ErpLite.Application.Inventory.StockEntries.Commands.PostStockEntry;
+namespace Tasko.Application.Inventory.StockEntries.Commands.PostStockEntry;
 
-[Authorize]
+[Authorize(Roles = "Administrator,StockClerk")]
 public record PostStockEntryCommand(int Id) : IRequest;
 
 public class PostStockEntryCommandHandler : IRequestHandler<PostStockEntryCommand>
@@ -41,7 +44,26 @@ public class PostStockEntryCommandHandler : IRequestHandler<PostStockEntryComman
         DocumentPosting posting;
         try
         {
-            posting = document.Post(DocumentPostingRules.For(document.DocumentType), _timeProvider.GetUtcNow());
+            if (document.DocumentType == StockDocumentType.Transfer)
+            {
+                posting = document.PostTransfer(_timeProvider.GetUtcNow());
+            }
+            else if (document.DocumentType == StockDocumentType.CountDiff)
+            {
+                posting = document.PostCountDiff(_timeProvider.GetUtcNow());
+            }
+            else
+            {
+                var effect = DocumentPostingRules.For(document.DocumentType);
+                if (document.MovementSign is int sign)
+                {
+                    effect = sign == 0
+                        ? effect with { AffectsStock = false, StockSign = -1 }
+                        : effect with { StockSign = sign };
+                }
+
+                posting = document.Post(effect, _timeProvider.GetUtcNow());
+            }
         }
         catch (DocumentPostingException ex)
         {
@@ -49,8 +71,56 @@ public class PostStockEntryCommandHandler : IRequestHandler<PostStockEntryComman
         }
 
         _context.StockLedgerEntries.AddRange(posting.StockEntries);
-        _context.CurrentAccountLedgerEntries.AddRange(posting.CurrentAccountEntries);
+        if (document.CustomerId is int customerId)
+        {
+            var amount = -decimal.Round(document.Lines.Sum(line => line.Quantity * line.UnitPrice), 4, MidpointRounding.AwayFromZero);
+            if (amount != 0)
+            {
+                _context.CustomerLedgerEntries.Add(new CustomerLedgerEntry
+                {
+                    CompanyId = companyId,
+                    CustomerId = customerId,
+                    EntryType = CustomerLedgerEntryType.ReturnCredit,
+                    TransactionDate = document.DocumentDate,
+                    Amount = amount,
+                    StockDocumentId = document.Id,
+                    Note = document.DocumentNo
+                });
+            }
+        }
 
-        await _context.SaveChangesAsync(cancellationToken);
+        if (document.SupplierId is int supplierId
+            && document.DocumentType is StockDocumentType.ManualEntry or StockDocumentType.OpeningEntry)
+        {
+            var payable = decimal.Round(document.Lines.Sum(line => line.Quantity * line.UnitCost), 4, MidpointRounding.AwayFromZero);
+            if (payable > 0)
+            {
+                _context.SupplierLedgerEntries.Add(new SupplierLedgerEntry
+                {
+                    CompanyId = companyId,
+                    SupplierId = supplierId,
+                    EntryType = SupplierLedgerEntryType.PurchasePayable,
+                    TransactionDate = document.DocumentDate,
+                    Amount = payable,
+                    StockDocumentId = document.Id,
+                    DocumentNo = document.DocumentNo,
+                    Note = document.Description
+                });
+            }
+        }
+
+        try
+        {
+            await StockBalanceBook.ApplyAsync(_context, document, posting, cancellationToken);
+            await _context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DocumentPostingException ex)
+        {
+            throw new ValidationException([new ValidationFailure(nameof(document.Status), ex.Message)]);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new ValidationException([new ValidationFailure(nameof(document.Status), "Stok başka bir işlemle değişti. Yeniden deneyin.")]);
+        }
     }
 }

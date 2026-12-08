@@ -1,0 +1,47 @@
+---
+description: Lite ERP kapsam kilidi. Yalnızca 14 çekirdek ekran ve temel cari tanımları.
+alwaysApply: true
+---
+
+# Kapsam kilidi: 14 çekirdek ekran
+
+Bu proje hediyelik eşya, toptan bayi (B2B), e-ticaret vitrini (B2C) ve pazaryeri (Trendyol, Hepsiburada, Çiçeksepeti) için odaklı bir Lite ERP'dir.
+
+## Üretilmeyecek yapılar
+
+- Yazar kasa / POS satışı ekranı ve POS'a özel belge türleri.
+- İthalat, ihracat, ihraç kayıtlı, fason, konsinye, teşvikli veya teşviksiz belge türleri ve ekranları.
+- Çek/senet, protesto, ciro, icra ve teminat mektubu.
+- Serbest meslek makbuzu, kur farkı dekontu, şoför listesi ve dahili sevk irsaliyesi.
+- Her belge türü için ayrı tablo veya ayrı React liste sayfası.
+- Birim seti ve malzeme birim çevrimi (`Unit`, `UnitSet`, `ProductUnitConversion`). Akış adet ve set üzerindedir; metre, ton, koli ve palet çevrimi yoktur.
+- Özellik seti EAV tabloları (`FeatureSet`, `Feature`, `FeatureSetFeature`, `FeatureValue`, `ProductFeature`). Renk ve boyut, kendi barkodlu stok kartı olarak `ParentProductId` ile durur.
+- Müşteri fiyat grubu (`CustomerGroup`, `CustomerCustomerGroup`). Fiyat kanala, `ProductChannelPrice` satırına göre değişir.
+- Satış temsilcisi (`Salesman`, `CustomerSalesman`).
+- Ticari işlem grubu, fiyat tipi ve özel kod (`TradeGroup`, `PriceType`, `ProductSpecialCode`).
+- Geri ödeme planı (`RepayPlan`). Vade planı yok. Cari borç/alacak `CustomerLedgerEntry` ve `SupplierLedgerEntry` üzerinden takip edilir; tahsilat/ödeme nakit, kart veya banka havalesiyle bakiyeden düşülür. Pazaryeri hak edişi ayrıdır.
+- Döviz kartı ve kur (`Currency`, `ExchangeRate`). Satış, banka ve kanal kesintisi TL'dir.
+
+## İzin verilen ekranlar
+
+1. Ürün, varyant ve set kartı
+2. Kanal fiyatları ve net kâr simülatörü
+3. Tekil stok defteri (belge tipi ve kanal filtresi)
+4. Stok giriş / mal kabul
+5. Fire, iade, transfer ve hızlı sayım
+6. Patron karar ekranı
+7. Pazaryeri ürün eşleştirme
+8. Tüm siparişler ve paketleme (Pazaryeri, B2C, B2B)
+9. Pazaryeri / B2C iade onayı
+10. Banka hesapları, kasa ve gelen/gönderilen havale
+11. Gelir, gider ve masraf fişleri
+12. Pazaryeri hak ediş ve mutabakat
+13. E-arşiv / e-fatura gönderim havuzu
+14. B2C Vitrin & B2B Bayi yönetim ekranları
+
+Menüde bu ekranlar ve temel tanımlar (stok kartı, müşteri, tedarikçi) dışında ölü link, "Yakında" sayfası veya şablon sayfası bırakma. Henüz yazılmamış ekran için boş rota açma.
+
+## Korunan altyapı
+
+- Stok hareketi tek `StockDocument` / `StockDocumentLine` ve `StockBalance` (`RowVersion`) üzerinden akar.
+- Satış ve çıkış satırındaki birim maliyet anlık kopyası ve pazaryeri stok kuyruğu refactor sırasında bozulmaz.

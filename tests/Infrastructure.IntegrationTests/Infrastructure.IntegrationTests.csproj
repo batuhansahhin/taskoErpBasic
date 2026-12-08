@@ -1,8 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
     <PropertyGroup>
-        <RootNamespace>ErpLite.Infrastructure.IntegrationTests</RootNamespace>
-        <AssemblyName>ErpLite.Infrastructure.IntegrationTests</AssemblyName>
+        <RootNamespace>Tasko.Infrastructure.IntegrationTests</RootNamespace>
+        <AssemblyName>Tasko.Infrastructure.IntegrationTests</AssemblyName>
     </PropertyGroup>
 
     <ItemGroup>
