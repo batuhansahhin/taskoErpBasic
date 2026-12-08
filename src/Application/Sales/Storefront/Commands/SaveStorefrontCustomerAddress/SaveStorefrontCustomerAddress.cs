@@ -1,13 +1,13 @@
+using Tasko.Application.Common.Security;
 using Tasko.Application.Common;
 using Tasko.Application.Common.Interfaces;
 using Tasko.Domain.Entities;
 
 namespace Tasko.Application.Sales.Storefront.Commands.SaveStorefrontCustomerAddress;
 
+[PortalAuthorize(PortalAudience.StorefrontCustomer)]
 public record SaveStorefrontCustomerAddressCommand : IRequest<StorefrontCustomerAddressDto>
 {
-    public int CustomerId { get; init; }
-
     public int? AddressId { get; init; }
 
     public string Title { get; init; } = string.Empty;
@@ -48,7 +48,6 @@ public class SaveStorefrontCustomerAddressCommandValidator : AbstractValidator<S
 {
     public SaveStorefrontCustomerAddressCommandValidator()
     {
-        RuleFor(command => command.CustomerId).GreaterThan(0);
         RuleFor(command => command.Title).NotEmpty().MaximumLength(40);
         RuleFor(command => command.RecipientName).NotEmpty().MaximumLength(200);
         RuleFor(command => command.Phone).MaximumLength(32);
@@ -60,10 +59,12 @@ public class SaveStorefrontCustomerAddressCommandValidator : AbstractValidator<S
 
 public class SaveStorefrontCustomerAddressCommandHandler : IRequestHandler<SaveStorefrontCustomerAddressCommand, StorefrontCustomerAddressDto>
 {
+    private readonly IPortalUser _portal;
     private readonly IApplicationDbContext _context;
 
-    public SaveStorefrontCustomerAddressCommandHandler(IApplicationDbContext context)
+    public SaveStorefrontCustomerAddressCommandHandler(IApplicationDbContext context, IPortalUser portal)
     {
+        _portal = portal;
         _context = context;
     }
 
@@ -72,8 +73,8 @@ public class SaveStorefrontCustomerAddressCommandHandler : IRequestHandler<SaveS
         var companyId = await CompanyScope.RequireIdAsync(_context, cancellationToken);
         var customer = await _context.StorefrontCustomers
             .Include(item => item.Addresses)
-            .SingleOrDefaultAsync(item => item.Id == request.CustomerId && item.CompanyId == companyId, cancellationToken);
-        Guard.Against.NotFound(request.CustomerId, customer);
+            .SingleOrDefaultAsync(item => item.Id == _portal.StorefrontCustomerId && item.CompanyId == companyId, cancellationToken);
+        Guard.Against.NotFound(_portal.StorefrontCustomerId, customer);
 
         StorefrontCustomerAddress address;
         if (request.AddressId is int addressId)

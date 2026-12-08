@@ -1,4 +1,3 @@
-using Tasko.Application.Common.Interfaces;
 using Tasko.Application.Sales.B2B.Commands.LoginB2B;
 using Tasko.Application.Sales.B2B.Commands.PlaceB2BOrder;
 using Tasko.Application.Sales.B2B.Queries.GetB2BAccount;
@@ -25,57 +24,16 @@ public class B2BPortal : IEndpointGroup
         return TypedResults.Ok(await sender.Send(command));
     }
 
-    public static async Task<Results<Ok<IReadOnlyList<B2BCatalogItemDto>>, UnauthorizedHttpResult>> GetB2BCatalog(
-        ISender sender,
-        HttpRequest request,
-        IDealerSession session)
+    // Bayi kimliği Application katmanında [PortalAuthorize(Dealer)] ile doğrulanır (geçersiz/pasif → 401).
+    public static async Task<Ok<IReadOnlyList<B2BCatalogItemDto>>> GetB2BCatalog(ISender sender)
+        => TypedResults.Ok(await sender.Send(new GetB2BCatalogQuery()));
+
+    public static async Task<Ok<B2BAccountDto>> GetB2BAccount(ISender sender)
+        => TypedResults.Ok(await sender.Send(new GetB2BAccountQuery()));
+
+    public static async Task<Created<B2BOrderResultDto>> PlaceB2BOrder(ISender sender, PlaceB2BOrderCommand command)
     {
-        if (!TryDealer(request, session, out var customerId))
-        {
-            return TypedResults.Unauthorized();
-        }
-
-        return TypedResults.Ok(await sender.Send(new GetB2BCatalogQuery(customerId)));
-    }
-
-    public static async Task<Results<Ok<B2BAccountDto>, UnauthorizedHttpResult>> GetB2BAccount(
-        ISender sender,
-        HttpRequest request,
-        IDealerSession session)
-    {
-        if (!TryDealer(request, session, out var customerId))
-        {
-            return TypedResults.Unauthorized();
-        }
-
-        return TypedResults.Ok(await sender.Send(new GetB2BAccountQuery(customerId)));
-    }
-
-    public static async Task<Results<Created<B2BOrderResultDto>, UnauthorizedHttpResult>> PlaceB2BOrder(
-        ISender sender,
-        PlaceB2BOrderCommand command,
-        HttpRequest request,
-        IDealerSession session)
-    {
-        if (!TryDealer(request, session, out var customerId))
-        {
-            return TypedResults.Unauthorized();
-        }
-
-        var created = await sender.Send(command with { CustomerId = customerId });
+        var created = await sender.Send(command);
         return TypedResults.Created($"/api/b2b/orders/{created.Id}", created);
-    }
-
-    private static bool TryDealer(HttpRequest request, IDealerSession session, out int customerId)
-    {
-        customerId = 0;
-        var header = request.Headers.Authorization.ToString();
-        const string prefix = "Bearer ";
-        if (!header.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
-        {
-            return false;
-        }
-
-        return session.TryRead(header[prefix.Length..].Trim(), out customerId);
     }
 }

@@ -1,9 +1,11 @@
+using Tasko.Application.Common.Security;
 using Tasko.Application.Common.Interfaces;
 using Tasko.Application.Parties;
 
 namespace Tasko.Application.Sales.B2B.Queries.GetB2BAccount;
 
-public record GetB2BAccountQuery(int CustomerId) : IRequest<B2BAccountDto>;
+[PortalAuthorize(PortalAudience.Dealer)]
+public record GetB2BAccountQuery : IRequest<B2BAccountDto>;
 
 public class B2BAccountDto
 {
@@ -18,16 +20,18 @@ public class B2BAccountDto
 
 public class GetB2BAccountQueryHandler : IRequestHandler<GetB2BAccountQuery, B2BAccountDto>
 {
+    private readonly IPortalUser _portal;
     private readonly IApplicationDbContext _context;
 
-    public GetB2BAccountQueryHandler(IApplicationDbContext context)
+    public GetB2BAccountQueryHandler(IApplicationDbContext context, IPortalUser portal)
     {
+        _portal = portal;
         _context = context;
     }
 
     public async Task<B2BAccountDto> Handle(GetB2BAccountQuery request, CancellationToken cancellationToken)
     {
-        var customer = await B2BDealers.RequireAsync(_context, request.CustomerId, cancellationToken);
+        var customer = await B2BDealers.RequireAsync(_context, _portal.DealerCustomerId, cancellationToken);
         var balance = await CustomerBalances.OfAsync(_context, customer.CompanyId, customer.Id, cancellationToken);
         var entries = await _context.CustomerLedgerEntries.AsNoTracking()
             .Where(entry => entry.CompanyId == customer.CompanyId && entry.CustomerId == customer.Id)

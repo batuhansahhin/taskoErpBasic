@@ -31,11 +31,11 @@ Varsayım: ayrı fatura ekranı açılmaz; alış belgesi mal kabul içinde, sat
 | [x] | 1.2 | Rol × modül yetki matrisi (`docs/` altında): Administrator, StockClerk, Finance, B2CManager × Stok, Tanım, Cari, Banka/Kasa, Masraf, Rapor, Pazaryeri, B2C, B2B, Ayarlar | Doküman | Her command/query matriste bir satıra eşlenir; onaylanır |
 | [x] | 1.3 | Application RBAC: tüm rolsüz `[Authorize]` → `[Authorize(Roles = ...)]` (matrise göre) | Backend | Rolsüz `[Authorize]` sayısı 0; modül başına "yanlış rol → 403" functional testi yeşil |
 | [x] | 1.4 | Endpoint RBAC: endpoint grupları rol policy'leri ile korunur; `MockMarketplaces` yalnızca Development | Backend | Policy'siz `RequireAuthorization()` kalmaz; anonim uçlar listesi dokümante ve testli |
-| [ ] | 1.5 | Portal güvenliği: bayi ve B2C müşteri kimliği pipeline'a (`IUser` + portal attribute); endpoint içinde elle `Bearer` ayrıştırma kalkar | Backend | Anonim B2B sipariş 401; başka bayinin hesabına erişim 403; testli |
-| [ ] | 1.6 | B2C entegrasyon API anahtarı hash'lenir (salt + SHA-256), sabit zamanlı karşılaştırma; anahtar yalnızca oluşturulurken bir kez gösterilir | Fullstack | DB'de düz metin anahtar yok; mevcut anahtarlar migration ile hash'lenir veya yeniden üretilir |
-| [ ] | 1.7 | CORS sıkılaştırması: ortam bazlı izinli origin listesi; `AllowAnyOrigin` yok | Backend | Tanımsız origin'den istek reddedilir; Development'ta `:5188` çalışır |
-| [ ] | 1.8 | Ham SQL riski: `FromSqlRaw` / `ExecuteSqlRaw` / string birleştirmeli sorgular tespit edilip LINQ veya parametreli sorguya çevrilir (B2C entegrasyon sorgu önizlemesi dahil) | Backend | Kodda interpolasyonlu ham SQL yok; enjeksiyon denemesi testi yeşil |
-| [ ] | 1.9 | Gizli bilgi hijyeni: bağlantı dizesi parolası `appsettings.json`'dan çıkar → User Secrets / ortam değişkeni; pazaryeri, e-arşiv ve bayi kimlik bilgileri şifreli saklanır | Backend | Repoda parola veya anahtar yok; secret taraması temiz |
+| [x] | 1.5 | Portal güvenliği: bayi ve B2C müşteri kimliği pipeline'a (`IUser` + portal attribute); endpoint içinde elle `Bearer` ayrıştırma kalkar | Backend | Anonim B2B sipariş 401; başka bayinin hesabına erişim 403; testli |
+| [x] | 1.6 | B2C entegrasyon API anahtarı hash'lenir (salt + SHA-256), sabit zamanlı karşılaştırma; anahtar yalnızca oluşturulurken bir kez gösterilir | Fullstack | DB'de düz metin anahtar yok; mevcut anahtarlar migration ile hash'lenir veya yeniden üretilir |
+| [x] | 1.7 | CORS sıkılaştırması: ortam bazlı izinli origin listesi; `AllowAnyOrigin` yok | Backend | Tanımsız origin'den istek reddedilir; Development'ta `:5188` çalışır |
+| [x] | 1.8 | Ham SQL riski: `FromSqlRaw` / `ExecuteSqlRaw` / string birleştirmeli sorgular tespit edilip LINQ veya parametreli sorguya çevrilir (B2C entegrasyon sorgu önizlemesi dahil) | Backend | Kodda interpolasyonlu ham SQL yok; enjeksiyon denemesi testi yeşil |
+| [x] | 1.9 | Gizli bilgi hijyeni: bağlantı dizesi parolası `appsettings.json`'dan çıkar → User Secrets / ortam değişkeni; pazaryeri, e-arşiv ve bayi kimlik bilgileri şifreli saklanır | Backend | Repoda parola veya anahtar yok; secret taraması temiz |
 
 ## Sprint 2 — Mimari Temizlik ve Veri Hijyeni
 

@@ -1,3 +1,4 @@
+using Tasko.Application.Common.Security;
 using Tasko.Application.Common;
 using Tasko.Application.Common.Interfaces;
 using Tasko.Application.Sales.Storefront.Queries.GetStorefrontCatalog;
@@ -7,16 +8,18 @@ using ValidationException = Tasko.Application.Common.Exceptions.ValidationExcept
 
 namespace Tasko.Application.Sales.Storefront.Commands.StorefrontFavorites;
 
-public record GetStorefrontFavoritesQuery(int CustomerId) : IRequest<IReadOnlyList<StorefrontProductDto>>;
+[PortalAuthorize(PortalAudience.StorefrontCustomer)]
+public record GetStorefrontFavoritesQuery : IRequest<IReadOnlyList<StorefrontProductDto>>;
 
-public record AddStorefrontFavoriteCommand(int CustomerId, string Slug) : IRequest<IReadOnlyList<StorefrontProductDto>>;
+[PortalAuthorize(PortalAudience.StorefrontCustomer)]
+public record AddStorefrontFavoriteCommand(string Slug) : IRequest<IReadOnlyList<StorefrontProductDto>>;
 
-public record RemoveStorefrontFavoriteCommand(int CustomerId, string Slug) : IRequest<IReadOnlyList<StorefrontProductDto>>;
+[PortalAuthorize(PortalAudience.StorefrontCustomer)]
+public record RemoveStorefrontFavoriteCommand(string Slug) : IRequest<IReadOnlyList<StorefrontProductDto>>;
 
+[PortalAuthorize(PortalAudience.StorefrontCustomer)]
 public record MergeStorefrontFavoritesCommand : IRequest<IReadOnlyList<StorefrontProductDto>>
 {
-    public int CustomerId { get; init; }
-
     public List<string> Slugs { get; init; } = [];
 }
 
@@ -24,7 +27,6 @@ public class AddStorefrontFavoriteCommandValidator : AbstractValidator<AddStoref
 {
     public AddStorefrontFavoriteCommandValidator()
     {
-        RuleFor(command => command.CustomerId).GreaterThan(0);
         RuleFor(command => command.Slug).NotEmpty().MaximumLength(150);
     }
 }
@@ -33,7 +35,6 @@ public class RemoveStorefrontFavoriteCommandValidator : AbstractValidator<Remove
 {
     public RemoveStorefrontFavoriteCommandValidator()
     {
-        RuleFor(command => command.CustomerId).GreaterThan(0);
         RuleFor(command => command.Slug).NotEmpty().MaximumLength(150);
     }
 }
@@ -42,7 +43,6 @@ public class MergeStorefrontFavoritesCommandValidator : AbstractValidator<MergeS
 {
     public MergeStorefrontFavoritesCommandValidator()
     {
-        RuleFor(command => command.CustomerId).GreaterThan(0);
         RuleFor(command => command.Slugs).NotNull();
         RuleForEach(command => command.Slugs).NotEmpty().MaximumLength(150);
         RuleFor(command => command.Slugs).Must(items => items.Count <= 100).WithMessage("En fazla 100 favori birleştirilebilir.");
@@ -51,65 +51,71 @@ public class MergeStorefrontFavoritesCommandValidator : AbstractValidator<MergeS
 
 public class GetStorefrontFavoritesQueryHandler : IRequestHandler<GetStorefrontFavoritesQuery, IReadOnlyList<StorefrontProductDto>>
 {
+    private readonly IPortalUser _portal;
     private readonly IApplicationDbContext _context;
 
-    public GetStorefrontFavoritesQueryHandler(IApplicationDbContext context)
+    public GetStorefrontFavoritesQueryHandler(IApplicationDbContext context, IPortalUser portal)
     {
+        _portal = portal;
         _context = context;
     }
 
     public Task<IReadOnlyList<StorefrontProductDto>> Handle(GetStorefrontFavoritesQuery request, CancellationToken cancellationToken)
-        => StorefrontFavoriteBook.ListAsync(_context, request.CustomerId, cancellationToken);
+        => StorefrontFavoriteBook.ListAsync(_context, _portal.StorefrontCustomerId, cancellationToken);
 }
 
 public class AddStorefrontFavoriteCommandHandler : IRequestHandler<AddStorefrontFavoriteCommand, IReadOnlyList<StorefrontProductDto>>
 {
+    private readonly IPortalUser _portal;
     private readonly IApplicationDbContext _context;
 
-    public AddStorefrontFavoriteCommandHandler(IApplicationDbContext context)
+    public AddStorefrontFavoriteCommandHandler(IApplicationDbContext context, IPortalUser portal)
     {
+        _portal = portal;
         _context = context;
     }
 
     public async Task<IReadOnlyList<StorefrontProductDto>> Handle(AddStorefrontFavoriteCommand request, CancellationToken cancellationToken)
     {
-        await StorefrontFavoriteBook.EnsureCustomerAsync(_context, request.CustomerId, cancellationToken);
+        await StorefrontFavoriteBook.EnsureCustomerAsync(_context, _portal.StorefrontCustomerId, cancellationToken);
         var card = await StorefrontFavoriteBook.RequirePublishedCardAsync(_context, request.Slug, cancellationToken);
         var exists = await _context.StorefrontFavorites.AnyAsync(
-            item => item.CustomerId == request.CustomerId && item.StockCardId == card.Id,
+            item => item.CustomerId == _portal.StorefrontCustomerId && item.StockCardId == card.Id,
             cancellationToken);
         if (!exists)
         {
             _context.StorefrontFavorites.Add(new StorefrontFavorite
             {
-                CustomerId = request.CustomerId,
+                CustomerId = _portal.StorefrontCustomerId,
                 StockCardId = card.Id,
                 CreatedAt = DateTimeOffset.UtcNow
             });
             await _context.SaveChangesAsync(cancellationToken);
         }
 
-        return await StorefrontFavoriteBook.ListAsync(_context, request.CustomerId, cancellationToken);
+        return await StorefrontFavoriteBook.ListAsync(_context, _portal.StorefrontCustomerId, cancellationToken);
     }
 }
 
 public class RemoveStorefrontFavoriteCommandHandler : IRequestHandler<RemoveStorefrontFavoriteCommand, IReadOnlyList<StorefrontProductDto>>
 {
+    private readonly IPortalUser _portal;
     private readonly IApplicationDbContext _context;
 
-    public RemoveStorefrontFavoriteCommandHandler(IApplicationDbContext context)
+    public RemoveStorefrontFavoriteCommandHandler(IApplicationDbContext context, IPortalUser portal)
     {
+        _portal = portal;
         _context = context;
     }
 
     public async Task<IReadOnlyList<StorefrontProductDto>> Handle(RemoveStorefrontFavoriteCommand request, CancellationToken cancellationToken)
     {
-        await StorefrontFavoriteBook.EnsureCustomerAsync(_context, request.CustomerId, cancellationToken);
+        await StorefrontFavoriteBook.EnsureCustomerAsync(_context, _portal.StorefrontCustomerId, cancellationToken);
         var slug = request.Slug.Trim();
         var row = await _context.StorefrontFavorites
             .Include(item => item.StockCard)
             .SingleOrDefaultAsync(
-                item => item.CustomerId == request.CustomerId && item.StockCard.Slug == slug,
+                item => item.CustomerId == _portal.StorefrontCustomerId && item.StockCard.Slug == slug,
                 cancellationToken);
         if (row is not null)
         {
@@ -117,22 +123,24 @@ public class RemoveStorefrontFavoriteCommandHandler : IRequestHandler<RemoveStor
             await _context.SaveChangesAsync(cancellationToken);
         }
 
-        return await StorefrontFavoriteBook.ListAsync(_context, request.CustomerId, cancellationToken);
+        return await StorefrontFavoriteBook.ListAsync(_context, _portal.StorefrontCustomerId, cancellationToken);
     }
 }
 
 public class MergeStorefrontFavoritesCommandHandler : IRequestHandler<MergeStorefrontFavoritesCommand, IReadOnlyList<StorefrontProductDto>>
 {
+    private readonly IPortalUser _portal;
     private readonly IApplicationDbContext _context;
 
-    public MergeStorefrontFavoritesCommandHandler(IApplicationDbContext context)
+    public MergeStorefrontFavoritesCommandHandler(IApplicationDbContext context, IPortalUser portal)
     {
+        _portal = portal;
         _context = context;
     }
 
     public async Task<IReadOnlyList<StorefrontProductDto>> Handle(MergeStorefrontFavoritesCommand request, CancellationToken cancellationToken)
     {
-        await StorefrontFavoriteBook.EnsureCustomerAsync(_context, request.CustomerId, cancellationToken);
+        await StorefrontFavoriteBook.EnsureCustomerAsync(_context, _portal.StorefrontCustomerId, cancellationToken);
         var slugs = request.Slugs
             .Select(item => item.Trim())
             .Where(item => item.Length > 0)
@@ -141,7 +149,7 @@ public class MergeStorefrontFavoritesCommandHandler : IRequestHandler<MergeStore
             .ToList();
         if (slugs.Count == 0)
         {
-            return await StorefrontFavoriteBook.ListAsync(_context, request.CustomerId, cancellationToken);
+            return await StorefrontFavoriteBook.ListAsync(_context, _portal.StorefrontCustomerId, cancellationToken);
         }
 
         var cards = await _context.StockCards.AsNoTracking()
@@ -149,7 +157,7 @@ public class MergeStorefrontFavoritesCommandHandler : IRequestHandler<MergeStore
             .Select(card => new { card.Id, card.Slug })
             .ToListAsync(cancellationToken);
         var existing = await _context.StorefrontFavorites
-            .Where(item => item.CustomerId == request.CustomerId)
+            .Where(item => item.CustomerId == _portal.StorefrontCustomerId)
             .Select(item => item.StockCardId)
             .ToListAsync(cancellationToken);
         var known = existing.ToHashSet();
@@ -159,7 +167,7 @@ public class MergeStorefrontFavoritesCommandHandler : IRequestHandler<MergeStore
             {
                 _context.StorefrontFavorites.Add(new StorefrontFavorite
                 {
-                    CustomerId = request.CustomerId,
+                    CustomerId = _portal.StorefrontCustomerId,
                     StockCardId = card.Id,
                     CreatedAt = DateTimeOffset.UtcNow
                 });
@@ -167,7 +175,7 @@ public class MergeStorefrontFavoritesCommandHandler : IRequestHandler<MergeStore
         }
 
         await _context.SaveChangesAsync(cancellationToken);
-        return await StorefrontFavoriteBook.ListAsync(_context, request.CustomerId, cancellationToken);
+        return await StorefrontFavoriteBook.ListAsync(_context, _portal.StorefrontCustomerId, cancellationToken);
     }
 }
 

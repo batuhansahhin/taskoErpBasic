@@ -1,3 +1,4 @@
+using Tasko.Application.Common.Security;
 using System.Text.Json.Serialization;
 using Tasko.Application.Common.Interfaces;
 using Tasko.Application.Inventory;
@@ -22,10 +23,9 @@ public enum B2BPaymentType
     Transfer = 2
 }
 
+[PortalAuthorize(PortalAudience.Dealer)]
 public record PlaceB2BOrderCommand : IRequest<B2BOrderResultDto>
 {
-    public int CustomerId { get; init; }
-
     public B2BPaymentType PaymentType { get; init; }
 
     public List<B2BOrderLine> Lines { get; init; } = [];
@@ -53,7 +53,6 @@ public class PlaceB2BOrderCommandValidator : AbstractValidator<PlaceB2BOrderComm
 {
     public PlaceB2BOrderCommandValidator()
     {
-        RuleFor(command => command.CustomerId).GreaterThan(0);
         RuleFor(command => command.PaymentType).IsInEnum().WithMessage("Ödeme tipi Açık Hesap veya Havale/EFT olmalı.");
         RuleFor(command => command.Lines).NotEmpty().WithMessage("Sepet boş olamaz.");
         RuleForEach(command => command.Lines).ChildRules(line =>
@@ -66,21 +65,23 @@ public class PlaceB2BOrderCommandValidator : AbstractValidator<PlaceB2BOrderComm
 
 public class PlaceB2BOrderCommandHandler : IRequestHandler<PlaceB2BOrderCommand, B2BOrderResultDto>
 {
+    private readonly IPortalUser _portal;
     private readonly IApplicationDbContext _context;
     private readonly TimeProvider _timeProvider;
 
-    public PlaceB2BOrderCommandHandler(IApplicationDbContext context, TimeProvider timeProvider)
+    public PlaceB2BOrderCommandHandler(IApplicationDbContext context, TimeProvider timeProvider, IPortalUser portal)
     {
+        _portal = portal;
         _context = context;
         _timeProvider = timeProvider;
     }
 
     public async Task<B2BOrderResultDto> Handle(PlaceB2BOrderCommand request, CancellationToken cancellationToken)
     {
-        var customer = await B2BDealers.RequireAsync(_context, request.CustomerId, cancellationToken);
+        var customer = await B2BDealers.RequireAsync(_context, _portal.DealerCustomerId, cancellationToken);
         if (!customer.IsActive)
         {
-            throw new ValidationException([new ValidationFailure(nameof(request.CustomerId), "Pasif müşteriye satış yazılamaz.")]);
+            throw new ValidationException([new ValidationFailure(nameof(PlaceB2BOrderCommand), "Pasif müşteriye satış yazılamaz.")]);
         }
 
         var companyId = customer.CompanyId;

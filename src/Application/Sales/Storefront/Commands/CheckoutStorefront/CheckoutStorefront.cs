@@ -36,8 +36,6 @@ public record CheckoutStorefrontCommand : IRequest<MarketplaceOrderResultDto>
 
     public string? CompanyTitle { get; init; }
 
-    public int? StorefrontCustomerId { get; init; }
-
     public int? AddressId { get; init; }
 
     public List<StorefrontCheckoutLine> Lines { get; init; } = [];
@@ -52,10 +50,10 @@ public record StorefrontCheckoutLine
 
 public class CheckoutStorefrontCommandValidator : AbstractValidator<CheckoutStorefrontCommand>
 {
-    public CheckoutStorefrontCommandValidator()
+    public CheckoutStorefrontCommandValidator(IPortalUser portal)
     {
         RuleFor(command => command.CustomerName).MaximumLength(200)
-            .Must((command, value) => !string.IsNullOrWhiteSpace(value) || command.StorefrontCustomerId is > 0 || command.AddressId is > 0)
+            .Must((command, value) => !string.IsNullOrWhiteSpace(value) || portal.StorefrontCustomerIdOrNull is > 0 || command.AddressId is > 0)
             .WithMessage("Müşteri adı zorunludur.");
         RuleFor(command => command.Phone).MaximumLength(32);
         RuleFor(command => command.City).MaximumLength(80)
@@ -103,13 +101,16 @@ public class CheckoutStorefrontCommandHandler : IRequestHandler<CheckoutStorefro
     private readonly IRequestHandler<IngestMarketplaceOrderCommand, MarketplaceOrderResultDto> _ingest;
     private readonly ICardPaymentGateway _cardPayments;
     private readonly TimeProvider _timeProvider;
+    private readonly IPortalUser _portal;
 
     public CheckoutStorefrontCommandHandler(
         IApplicationDbContext context,
         IRequestHandler<IngestMarketplaceOrderCommand, MarketplaceOrderResultDto> ingest,
         ICardPaymentGateway cardPayments,
-        TimeProvider timeProvider)
+        TimeProvider timeProvider,
+        IPortalUser portal)
     {
+        _portal = portal;
         _context = context;
         _ingest = ingest;
         _cardPayments = cardPayments;
@@ -127,7 +128,8 @@ public class CheckoutStorefrontCommandHandler : IRequestHandler<CheckoutStorefro
         var address = request.Address;
         int? storefrontCustomerId = null;
 
-        if (request.StorefrontCustomerId is int customerId)
+        // Misafir alışverişe izin verilir; geçerli müşteri token'ı varsa sipariş müşteriye bağlanır.
+        if (_portal.StorefrontCustomerIdOrNull is int customerId)
         {
             var customer = await _context.StorefrontCustomers
                 .Include(item => item.Addresses)

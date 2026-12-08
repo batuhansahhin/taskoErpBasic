@@ -32,7 +32,7 @@ Mimari test: `tests/Application.UnitTests/Common/Security/RequestAuthorizationTe
 | StockLedger, Reports | StockReports | PriceLists | PriceLists |
 | Customers, Suppliers | PartiesRead | CashCloses, EArchiveInvoices | Finance |
 | B2CAdmin, Campaigns, ChannelPrices, IntegrationLogs, MarketplaceCredentials, MarketplaceMappings | Channels | Orders, MarketplaceOrders, PackingLabels | OrdersRead |
-| B2BPortal, Storefront | Anonim (portal kimliği; Sprint 1.5) | B2CIntegration | Anonim + `X-B2C-Api-Key` (Sprint 1.6) |
+| B2BPortal, Storefront | Anonim grup; kimlik `[PortalAuthorize]` + `IPortalUser` (Sprint 1.5) | B2CIntegration | Anonim + `X-B2C-Api-Key` (Sprint 1.6) |
 | MockMarketplaces | Yalnızca Development | | |
 
 ## Request bazında matris
@@ -166,4 +166,13 @@ Mimari test: `tests/Application.UnitTests/Common/Security/RequestAuthorizationTe
 | Sales/Storefront | `UpdateB2CSettingsCommand` | `Channels` |
 | Sales/Storefront | `UpdateB2CSystemParametersCommand` | `Channels` |
 
-Portal request'leri (öznitelik yok, mimari testte izinli liste): B2B bayi (`LoginB2B`, `GetB2BAccount`, `GetB2BCatalog`, `PlaceB2BOrder`), B2C vitrin/hesap (`*Storefront*`), B2C entegrasyonu (`SyncB2CProductsExternal`, `GetB2CIntegrationSchemaInfo`).
+Portal request'leri (Sprint 1.5):
+
+| Koruma | Request'ler |
+|---|---|
+| `[PortalAuthorize(Dealer)]` — token + DB'de aktif bayi | `GetB2BAccount`, `GetB2BCatalog`, `PlaceB2BOrder` |
+| `[PortalAuthorize(StorefrontCustomer)]` — token + DB'de müşteri | Hesap profili, adresler, siparişlerim, iptal/iade, favoriler |
+| Anonim (mimari testte açık liste) | `LoginB2B`, vitrin giriş/kayıt, katalog okuma, kupon, misafir checkout, takip, sipariş iptali, kart ödeme dönüşü |
+| Anonim + `X-B2C-Api-Key` (SHA-256 özet, sabit zamanlı) | `SyncB2CProductsExternal`, `GetB2CIntegrationSchemaInfo` |
+
+Portal request'leri müşteri id'si taşımaz; kimlik yalnızca `IPortalUser`'dan okunur.

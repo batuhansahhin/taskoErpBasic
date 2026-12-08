@@ -1,9 +1,11 @@
+using Tasko.Application.Common.Security;
 using Tasko.Application.Common;
 using Tasko.Application.Common.Interfaces;
 
 namespace Tasko.Application.Sales.Storefront.Queries.GetStorefrontAccountProfile;
 
-public record GetStorefrontAccountProfileQuery(int CustomerId) : IRequest<StorefrontAccountProfileDto>;
+[PortalAuthorize(PortalAudience.StorefrontCustomer)]
+public record GetStorefrontAccountProfileQuery : IRequest<StorefrontAccountProfileDto>;
 
 public class StorefrontAccountProfileDto
 {
@@ -26,10 +28,12 @@ public class StorefrontAccountProfileDto
 
 public class GetStorefrontAccountProfileQueryHandler : IRequestHandler<GetStorefrontAccountProfileQuery, StorefrontAccountProfileDto>
 {
+    private readonly IPortalUser _portal;
     private readonly IApplicationDbContext _context;
 
-    public GetStorefrontAccountProfileQueryHandler(IApplicationDbContext context)
+    public GetStorefrontAccountProfileQueryHandler(IApplicationDbContext context, IPortalUser portal)
     {
+        _portal = portal;
         _context = context;
     }
 
@@ -37,8 +41,8 @@ public class GetStorefrontAccountProfileQueryHandler : IRequestHandler<GetStoref
     {
         var companyId = await CompanyScope.RequireIdAsync(_context, cancellationToken);
         var customer = await _context.StorefrontCustomers.AsNoTracking()
-            .SingleOrDefaultAsync(item => item.Id == request.CustomerId && item.CompanyId == companyId, cancellationToken);
-        Guard.Against.NotFound(request.CustomerId, customer);
+            .SingleOrDefaultAsync(item => item.Id == _portal.StorefrontCustomerId && item.CompanyId == companyId, cancellationToken);
+        Guard.Against.NotFound(_portal.StorefrontCustomerId, customer);
 
         return new StorefrontAccountProfileDto
         {

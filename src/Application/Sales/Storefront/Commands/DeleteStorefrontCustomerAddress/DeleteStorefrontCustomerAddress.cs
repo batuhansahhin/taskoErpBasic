@@ -1,16 +1,20 @@
+using Tasko.Application.Common.Security;
 using Tasko.Application.Common;
 using Tasko.Application.Common.Interfaces;
 
 namespace Tasko.Application.Sales.Storefront.Commands.DeleteStorefrontCustomerAddress;
 
-public record DeleteStorefrontCustomerAddressCommand(int CustomerId, int AddressId) : IRequest;
+[PortalAuthorize(PortalAudience.StorefrontCustomer)]
+public record DeleteStorefrontCustomerAddressCommand(int AddressId) : IRequest;
 
 public class DeleteStorefrontCustomerAddressCommandHandler : IRequestHandler<DeleteStorefrontCustomerAddressCommand>
 {
+    private readonly IPortalUser _portal;
     private readonly IApplicationDbContext _context;
 
-    public DeleteStorefrontCustomerAddressCommandHandler(IApplicationDbContext context)
+    public DeleteStorefrontCustomerAddressCommandHandler(IApplicationDbContext context, IPortalUser portal)
     {
+        _portal = portal;
         _context = context;
     }
 
@@ -19,8 +23,8 @@ public class DeleteStorefrontCustomerAddressCommandHandler : IRequestHandler<Del
         var companyId = await CompanyScope.RequireIdAsync(_context, cancellationToken);
         var customer = await _context.StorefrontCustomers
             .Include(item => item.Addresses)
-            .SingleOrDefaultAsync(item => item.Id == request.CustomerId && item.CompanyId == companyId, cancellationToken);
-        Guard.Against.NotFound(request.CustomerId, customer);
+            .SingleOrDefaultAsync(item => item.Id == _portal.StorefrontCustomerId && item.CompanyId == companyId, cancellationToken);
+        Guard.Against.NotFound(_portal.StorefrontCustomerId, customer);
 
         var address = customer.Addresses.SingleOrDefault(item => item.Id == request.AddressId);
         Guard.Against.NotFound(request.AddressId, address);

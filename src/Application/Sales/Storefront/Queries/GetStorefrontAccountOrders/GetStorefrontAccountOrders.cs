@@ -1,3 +1,4 @@
+using Tasko.Application.Common.Security;
 using Tasko.Application.Common;
 using Tasko.Application.Common.Interfaces;
 using Tasko.Application.Sales.Storefront.Queries.TrackStorefrontOrder;
@@ -5,7 +6,8 @@ using Tasko.Domain.Enums;
 
 namespace Tasko.Application.Sales.Storefront.Queries.GetStorefrontAccountOrders;
 
-public record GetStorefrontAccountOrdersQuery(int CustomerId) : IRequest<IReadOnlyList<StorefrontAccountOrderDto>>;
+[PortalAuthorize(PortalAudience.StorefrontCustomer)]
+public record GetStorefrontAccountOrdersQuery : IRequest<IReadOnlyList<StorefrontAccountOrderDto>>;
 
 public class StorefrontAccountOrderLineDto
 {
@@ -65,10 +67,12 @@ public class StorefrontAccountOrderDto
 
 public class GetStorefrontAccountOrdersQueryHandler : IRequestHandler<GetStorefrontAccountOrdersQuery, IReadOnlyList<StorefrontAccountOrderDto>>
 {
+    private readonly IPortalUser _portal;
     private readonly IApplicationDbContext _context;
 
-    public GetStorefrontAccountOrdersQueryHandler(IApplicationDbContext context)
+    public GetStorefrontAccountOrdersQueryHandler(IApplicationDbContext context, IPortalUser portal)
     {
+        _portal = portal;
         _context = context;
     }
 
@@ -81,7 +85,7 @@ public class GetStorefrontAccountOrdersQueryHandler : IRequestHandler<GetStorefr
             .ThenInclude(line => line.StockCard)
             .Where(order => order.CompanyId == companyId
                 && order.Channel == SalesChannel.B2C
-                && order.StorefrontCustomerId == request.CustomerId)
+                && order.StorefrontCustomerId == _portal.StorefrontCustomerId)
             .ToListAsync(cancellationToken);
 
         return rows

@@ -1,3 +1,4 @@
+using Tasko.Application.Common.Security;
 using Tasko.Application.Common;
 using Tasko.Application.Common.Interfaces;
 using Tasko.Application.Sales.Storefront.Queries.GetStorefrontAccountOrders;
@@ -7,10 +8,9 @@ using ValidationException = Tasko.Application.Common.Exceptions.ValidationExcept
 
 namespace Tasko.Application.Sales.Storefront.Commands.RequestStorefrontReturn;
 
+[PortalAuthorize(PortalAudience.StorefrontCustomer)]
 public record RequestStorefrontReturnCommand : IRequest<StorefrontAccountOrderDto>
 {
-    public int CustomerId { get; init; }
-
     public int OrderId { get; init; }
 
     public string? Note { get; init; }
@@ -20,7 +20,6 @@ public class RequestStorefrontReturnCommandValidator : AbstractValidator<Request
 {
     public RequestStorefrontReturnCommandValidator()
     {
-        RuleFor(command => command.CustomerId).GreaterThan(0);
         RuleFor(command => command.OrderId).GreaterThan(0);
         RuleFor(command => command.Note).MaximumLength(300);
     }
@@ -28,10 +27,12 @@ public class RequestStorefrontReturnCommandValidator : AbstractValidator<Request
 
 public class RequestStorefrontReturnCommandHandler : IRequestHandler<RequestStorefrontReturnCommand, StorefrontAccountOrderDto>
 {
+    private readonly IPortalUser _portal;
     private readonly IApplicationDbContext _context;
 
-    public RequestStorefrontReturnCommandHandler(IApplicationDbContext context)
+    public RequestStorefrontReturnCommandHandler(IApplicationDbContext context, IPortalUser portal)
     {
+        _portal = portal;
         _context = context;
     }
 
@@ -46,7 +47,7 @@ public class RequestStorefrontReturnCommandHandler : IRequestHandler<RequestStor
                 item => item.Id == request.OrderId
                     && item.CompanyId == companyId
                     && item.Channel == SalesChannel.B2C
-                    && item.StorefrontCustomerId == request.CustomerId,
+                    && item.StorefrontCustomerId == _portal.StorefrontCustomerId,
                 cancellationToken);
         Guard.Against.NotFound(request.OrderId, order);
 

@@ -1,3 +1,4 @@
+using Tasko.Application.Common.Security;
 using Tasko.Application.Common;
 using Tasko.Application.Common.Interfaces;
 using Tasko.Application.Sales.Marketplace.Commands.IngestMarketplaceOrder;
@@ -8,17 +9,21 @@ using ValidationException = Tasko.Application.Common.Exceptions.ValidationExcept
 
 namespace Tasko.Application.Sales.Storefront.Commands.CancelStorefrontAccountOrder;
 
-public record CancelStorefrontAccountOrderCommand(int CustomerId, int OrderId) : IRequest<StorefrontAccountOrderDto>;
+[PortalAuthorize(PortalAudience.StorefrontCustomer)]
+public record CancelStorefrontAccountOrderCommand(int OrderId) : IRequest<StorefrontAccountOrderDto>;
 
 public class CancelStorefrontAccountOrderCommandHandler : IRequestHandler<CancelStorefrontAccountOrderCommand, StorefrontAccountOrderDto>
 {
+    private readonly IPortalUser _portal;
     private readonly IApplicationDbContext _context;
     private readonly IRequestHandler<IngestMarketplaceOrderCommand, MarketplaceOrderResultDto> _ingest;
 
     public CancelStorefrontAccountOrderCommandHandler(
         IApplicationDbContext context,
-        IRequestHandler<IngestMarketplaceOrderCommand, MarketplaceOrderResultDto> ingest)
+        IRequestHandler<IngestMarketplaceOrderCommand, MarketplaceOrderResultDto> ingest,
+        IPortalUser portal)
     {
+        _portal = portal;
         _context = context;
         _ingest = ingest;
     }
@@ -34,7 +39,7 @@ public class CancelStorefrontAccountOrderCommandHandler : IRequestHandler<Cancel
                 item => item.Id == request.OrderId
                     && item.CompanyId == companyId
                     && item.Channel == SalesChannel.B2C
-                    && item.StorefrontCustomerId == request.CustomerId,
+                    && item.StorefrontCustomerId == _portal.StorefrontCustomerId,
                 cancellationToken);
         Guard.Against.NotFound(request.OrderId, order);
 

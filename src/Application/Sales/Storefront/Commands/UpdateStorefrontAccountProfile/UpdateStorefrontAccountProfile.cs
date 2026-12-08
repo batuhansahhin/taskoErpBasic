@@ -1,3 +1,4 @@
+using Tasko.Application.Common.Security;
 using Tasko.Application.Common;
 using Tasko.Application.Common.Interfaces;
 using Tasko.Application.Sales.Storefront.Queries.GetStorefrontAccountProfile;
@@ -6,10 +7,9 @@ using ValidationException = Tasko.Application.Common.Exceptions.ValidationExcept
 
 namespace Tasko.Application.Sales.Storefront.Commands.UpdateStorefrontAccountProfile;
 
+[PortalAuthorize(PortalAudience.StorefrontCustomer)]
 public record UpdateStorefrontAccountProfileCommand : IRequest<StorefrontAccountProfileDto>
 {
-    public int CustomerId { get; init; }
-
     public string FullName { get; init; } = string.Empty;
 
     public string? Phone { get; init; }
@@ -31,7 +31,6 @@ public class UpdateStorefrontAccountProfileCommandValidator : AbstractValidator<
 {
     public UpdateStorefrontAccountProfileCommandValidator()
     {
-        RuleFor(command => command.CustomerId).GreaterThan(0);
         RuleFor(command => command.FullName).NotEmpty().MaximumLength(200);
         RuleFor(command => command.Phone).MaximumLength(32);
         RuleFor(command => command.TaxId).MaximumLength(20);
@@ -45,11 +44,13 @@ public class UpdateStorefrontAccountProfileCommandValidator : AbstractValidator<
 
 public class UpdateStorefrontAccountProfileCommandHandler : IRequestHandler<UpdateStorefrontAccountProfileCommand, StorefrontAccountProfileDto>
 {
+    private readonly IPortalUser _portal;
     private readonly IApplicationDbContext _context;
     private readonly IDealerPasswordHasher _passwords;
 
-    public UpdateStorefrontAccountProfileCommandHandler(IApplicationDbContext context, IDealerPasswordHasher passwords)
+    public UpdateStorefrontAccountProfileCommandHandler(IApplicationDbContext context, IDealerPasswordHasher passwords, IPortalUser portal)
     {
+        _portal = portal;
         _context = context;
         _passwords = passwords;
     }
@@ -58,8 +59,8 @@ public class UpdateStorefrontAccountProfileCommandHandler : IRequestHandler<Upda
     {
         var companyId = await CompanyScope.RequireIdAsync(_context, cancellationToken);
         var customer = await _context.StorefrontCustomers
-            .SingleOrDefaultAsync(item => item.Id == request.CustomerId && item.CompanyId == companyId, cancellationToken);
-        Guard.Against.NotFound(request.CustomerId, customer);
+            .SingleOrDefaultAsync(item => item.Id == _portal.StorefrontCustomerId && item.CompanyId == companyId, cancellationToken);
+        Guard.Against.NotFound(_portal.StorefrontCustomerId, customer);
 
         if (!string.IsNullOrWhiteSpace(request.NewPassword))
         {

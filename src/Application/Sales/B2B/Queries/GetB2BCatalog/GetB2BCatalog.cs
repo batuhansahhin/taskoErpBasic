@@ -1,3 +1,4 @@
+using Tasko.Application.Common.Security;
 using Tasko.Application.Common.Interfaces;
 using Tasko.Application.Sales.Storefront;
 using Tasko.Domain.Entities;
@@ -5,7 +6,8 @@ using Tasko.Domain.Enums;
 
 namespace Tasko.Application.Sales.B2B.Queries.GetB2BCatalog;
 
-public record GetB2BCatalogQuery(int CustomerId) : IRequest<IReadOnlyList<B2BCatalogItemDto>>;
+[PortalAuthorize(PortalAudience.Dealer)]
+public record GetB2BCatalogQuery : IRequest<IReadOnlyList<B2BCatalogItemDto>>;
 
 public class B2BCatalogItemDto
 {
@@ -24,16 +26,18 @@ public class B2BCatalogItemDto
 
 public class GetB2BCatalogQueryHandler : IRequestHandler<GetB2BCatalogQuery, IReadOnlyList<B2BCatalogItemDto>>
 {
+    private readonly IPortalUser _portal;
     private readonly IApplicationDbContext _context;
 
-    public GetB2BCatalogQueryHandler(IApplicationDbContext context)
+    public GetB2BCatalogQueryHandler(IApplicationDbContext context, IPortalUser portal)
     {
+        _portal = portal;
         _context = context;
     }
 
     public async Task<IReadOnlyList<B2BCatalogItemDto>> Handle(GetB2BCatalogQuery request, CancellationToken cancellationToken)
     {
-        await B2BDealers.RequireAsync(_context, request.CustomerId, cancellationToken);
+        await B2BDealers.RequireAsync(_context, _portal.DealerCustomerId, cancellationToken);
         var cards = await _context.StockCards.AsNoTracking()
             .Where(card => card.IsActive && card.IsPublishedOnB2B)
             .OrderBy(card => card.Code)

@@ -1,4 +1,3 @@
-using Tasko.Application.Common.Interfaces;
 using Tasko.Application.Sales.Marketplace.Commands.IngestMarketplaceOrder;
 using Tasko.Application.Sales.Storefront.Commands.ApplyStorefrontCoupon;
 using Tasko.Application.Sales.Storefront.Commands.CancelStorefrontAccountOrder;
@@ -86,14 +85,9 @@ public class Storefront : IEndpointGroup
         return TypedResults.Ok(await sender.Send(command));
     }
 
-    public static async Task<Results<Created<MarketplaceOrderResultDto>, UnauthorizedHttpResult>> CheckoutStorefront(
-        ISender sender,
-        CheckoutStorefrontCommand command,
-        HttpRequest request,
-        IStorefrontCustomerSession session)
+    public static async Task<Created<MarketplaceOrderResultDto>> CheckoutStorefront(ISender sender, CheckoutStorefrontCommand command)
     {
-        var customerId = TryCustomer(request, session);
-        var created = await sender.Send(command with { StorefrontCustomerId = customerId });
+        var created = await sender.Send(command);
         return TypedResults.Created($"/api/storefront/orders/{created.Id}", created);
     }
 
@@ -122,216 +116,65 @@ public class Storefront : IEndpointGroup
         return TypedResults.Ok(await sender.Send(command));
     }
 
-    public static async Task<Results<Ok<StorefrontAccountProfileDto>, UnauthorizedHttpResult>> GetStorefrontAccountProfile(
+    // Hesap uçlarında müşteri kimliği Application katmanında [PortalAuthorize(StorefrontCustomer)] ile doğrulanır.
+    public static async Task<Ok<StorefrontAccountProfileDto>> GetStorefrontAccountProfile(ISender sender)
+        => TypedResults.Ok(await sender.Send(new GetStorefrontAccountProfileQuery()));
+
+    public static async Task<Ok<StorefrontAccountProfileDto>> UpdateStorefrontAccountProfile(
         ISender sender,
-        HttpRequest request,
-        IStorefrontCustomerSession session)
-    {
-        if (!TryCustomer(request, session, out var customerId))
-        {
-            return TypedResults.Unauthorized();
-        }
+        UpdateStorefrontAccountProfileCommand command)
+        => TypedResults.Ok(await sender.Send(command));
 
-        return TypedResults.Ok(await sender.Send(new GetStorefrontAccountProfileQuery(customerId)));
-    }
+    public static async Task<Ok<IReadOnlyList<StorefrontCustomerAddressDto>>> GetStorefrontCustomerAddresses(ISender sender)
+        => TypedResults.Ok(await sender.Send(new GetStorefrontCustomerAddressesQuery()));
 
-    public static async Task<Results<Ok<StorefrontAccountProfileDto>, UnauthorizedHttpResult>> UpdateStorefrontAccountProfile(
+    public static async Task<Created<StorefrontCustomerAddressDto>> CreateStorefrontCustomerAddress(
         ISender sender,
-        UpdateStorefrontAccountProfileCommand command,
-        HttpRequest request,
-        IStorefrontCustomerSession session)
+        SaveStorefrontCustomerAddressCommand command)
     {
-        if (!TryCustomer(request, session, out var customerId))
-        {
-            return TypedResults.Unauthorized();
-        }
-
-        return TypedResults.Ok(await sender.Send(command with { CustomerId = customerId }));
-    }
-
-    public static async Task<Results<Ok<IReadOnlyList<StorefrontCustomerAddressDto>>, UnauthorizedHttpResult>> GetStorefrontCustomerAddresses(
-        ISender sender,
-        HttpRequest request,
-        IStorefrontCustomerSession session)
-    {
-        if (!TryCustomer(request, session, out var customerId))
-        {
-            return TypedResults.Unauthorized();
-        }
-
-        return TypedResults.Ok(await sender.Send(new GetStorefrontCustomerAddressesQuery(customerId)));
-    }
-
-    public static async Task<Results<Created<StorefrontCustomerAddressDto>, UnauthorizedHttpResult>> CreateStorefrontCustomerAddress(
-        ISender sender,
-        SaveStorefrontCustomerAddressCommand command,
-        HttpRequest request,
-        IStorefrontCustomerSession session)
-    {
-        if (!TryCustomer(request, session, out var customerId))
-        {
-            return TypedResults.Unauthorized();
-        }
-
-        var created = await sender.Send(command with { CustomerId = customerId, AddressId = null });
+        var created = await sender.Send(command with { AddressId = null });
         return TypedResults.Created($"/api/storefront/account/addresses/{created.Id}", created);
     }
 
-    public static async Task<Results<Ok<StorefrontCustomerAddressDto>, UnauthorizedHttpResult>> UpdateStorefrontCustomerAddress(
+    public static async Task<Ok<StorefrontCustomerAddressDto>> UpdateStorefrontCustomerAddress(
         ISender sender,
         int id,
-        SaveStorefrontCustomerAddressCommand command,
-        HttpRequest request,
-        IStorefrontCustomerSession session)
+        SaveStorefrontCustomerAddressCommand command)
+        => TypedResults.Ok(await sender.Send(command with { AddressId = id }));
+
+    public static async Task<NoContent> DeleteStorefrontCustomerAddress(ISender sender, int id)
     {
-        if (!TryCustomer(request, session, out var customerId))
-        {
-            return TypedResults.Unauthorized();
-        }
-
-        return TypedResults.Ok(await sender.Send(command with { CustomerId = customerId, AddressId = id }));
-    }
-
-    public static async Task<Results<NoContent, UnauthorizedHttpResult>> DeleteStorefrontCustomerAddress(
-        ISender sender,
-        int id,
-        HttpRequest request,
-        IStorefrontCustomerSession session)
-    {
-        if (!TryCustomer(request, session, out var customerId))
-        {
-            return TypedResults.Unauthorized();
-        }
-
-        await sender.Send(new DeleteStorefrontCustomerAddressCommand(customerId, id));
+        await sender.Send(new DeleteStorefrontCustomerAddressCommand(id));
         return TypedResults.NoContent();
     }
 
-    public static async Task<Results<Ok<IReadOnlyList<StorefrontAccountOrderDto>>, UnauthorizedHttpResult>> GetStorefrontAccountOrders(
-        ISender sender,
-        HttpRequest request,
-        IStorefrontCustomerSession session)
-    {
-        if (!TryCustomer(request, session, out var customerId))
-        {
-            return TypedResults.Unauthorized();
-        }
+    public static async Task<Ok<IReadOnlyList<StorefrontAccountOrderDto>>> GetStorefrontAccountOrders(ISender sender)
+        => TypedResults.Ok(await sender.Send(new GetStorefrontAccountOrdersQuery()));
 
-        return TypedResults.Ok(await sender.Send(new GetStorefrontAccountOrdersQuery(customerId)));
-    }
+    public static async Task<Ok<StorefrontAccountOrderDto>> CancelStorefrontAccountOrder(ISender sender, int id)
+        => TypedResults.Ok(await sender.Send(new CancelStorefrontAccountOrderCommand(id)));
 
-    public static async Task<Results<Ok<StorefrontAccountOrderDto>, UnauthorizedHttpResult>> CancelStorefrontAccountOrder(
+    public static async Task<Ok<StorefrontAccountOrderDto>> RequestStorefrontReturn(
         ISender sender,
         int id,
-        HttpRequest request,
-        IStorefrontCustomerSession session)
-    {
-        if (!TryCustomer(request, session, out var customerId))
-        {
-            return TypedResults.Unauthorized();
-        }
+        RequestStorefrontReturnBody body)
+        => TypedResults.Ok(await sender.Send(new RequestStorefrontReturnCommand { OrderId = id, Note = body.Note }));
 
-        return TypedResults.Ok(await sender.Send(new CancelStorefrontAccountOrderCommand(customerId, id)));
-    }
+    public static async Task<Ok<IReadOnlyList<StorefrontProductDto>>> GetStorefrontFavorites(ISender sender)
+        => TypedResults.Ok(await sender.Send(new GetStorefrontFavoritesQuery()));
 
-    public static async Task<Results<Ok<StorefrontAccountOrderDto>, UnauthorizedHttpResult>> RequestStorefrontReturn(
-        ISender sender,
-        int id,
-        RequestStorefrontReturnBody body,
-        HttpRequest request,
-        IStorefrontCustomerSession session)
-    {
-        if (!TryCustomer(request, session, out var customerId))
-        {
-            return TypedResults.Unauthorized();
-        }
+    public static async Task<Ok<IReadOnlyList<StorefrontProductDto>>> AddStorefrontFavorite(ISender sender, AddStorefrontFavoriteBody body)
+        => TypedResults.Ok(await sender.Send(new AddStorefrontFavoriteCommand(body.Slug ?? string.Empty)));
 
-        return TypedResults.Ok(await sender.Send(new RequestStorefrontReturnCommand
-        {
-            CustomerId = customerId,
-            OrderId = id,
-            Note = body.Note
-        }));
-    }
+    public static async Task<Ok<IReadOnlyList<StorefrontProductDto>>> RemoveStorefrontFavorite(ISender sender, string slug)
+        => TypedResults.Ok(await sender.Send(new RemoveStorefrontFavoriteCommand(slug)));
 
-    public static async Task<Results<Ok<IReadOnlyList<StorefrontProductDto>>, UnauthorizedHttpResult>> GetStorefrontFavorites(
-        ISender sender,
-        HttpRequest request,
-        IStorefrontCustomerSession session)
-    {
-        if (!TryCustomer(request, session, out var customerId))
-        {
-            return TypedResults.Unauthorized();
-        }
-
-        return TypedResults.Ok(await sender.Send(new GetStorefrontFavoritesQuery(customerId)));
-    }
-
-    public static async Task<Results<Ok<IReadOnlyList<StorefrontProductDto>>, UnauthorizedHttpResult>> AddStorefrontFavorite(
-        ISender sender,
-        AddStorefrontFavoriteBody body,
-        HttpRequest request,
-        IStorefrontCustomerSession session)
-    {
-        if (!TryCustomer(request, session, out var customerId))
-        {
-            return TypedResults.Unauthorized();
-        }
-
-        return TypedResults.Ok(await sender.Send(new AddStorefrontFavoriteCommand(customerId, body.Slug ?? string.Empty)));
-    }
-
-    public static async Task<Results<Ok<IReadOnlyList<StorefrontProductDto>>, UnauthorizedHttpResult>> RemoveStorefrontFavorite(
-        ISender sender,
-        string slug,
-        HttpRequest request,
-        IStorefrontCustomerSession session)
-    {
-        if (!TryCustomer(request, session, out var customerId))
-        {
-            return TypedResults.Unauthorized();
-        }
-
-        return TypedResults.Ok(await sender.Send(new RemoveStorefrontFavoriteCommand(customerId, slug)));
-    }
-
-    public static async Task<Results<Ok<IReadOnlyList<StorefrontProductDto>>, UnauthorizedHttpResult>> MergeStorefrontFavorites(
-        ISender sender,
-        MergeStorefrontFavoritesBody body,
-        HttpRequest request,
-        IStorefrontCustomerSession session)
-    {
-        if (!TryCustomer(request, session, out var customerId))
-        {
-            return TypedResults.Unauthorized();
-        }
-
-        return TypedResults.Ok(await sender.Send(new MergeStorefrontFavoritesCommand
-        {
-            CustomerId = customerId,
-            Slugs = body.Slugs ?? []
-        }));
-    }
+    public static async Task<Ok<IReadOnlyList<StorefrontProductDto>>> MergeStorefrontFavorites(ISender sender, MergeStorefrontFavoritesBody body)
+        => TypedResults.Ok(await sender.Send(new MergeStorefrontFavoritesCommand { Slugs = body.Slugs ?? [] }));
 
     public record AddStorefrontFavoriteBody(string? Slug);
 
     public record MergeStorefrontFavoritesBody(List<string>? Slugs);
 
     public record RequestStorefrontReturnBody(string? Note);
-
-    private static int? TryCustomer(HttpRequest request, IStorefrontCustomerSession session)
-        => TryCustomer(request, session, out var customerId) ? customerId : null;
-
-    private static bool TryCustomer(HttpRequest request, IStorefrontCustomerSession session, out int customerId)
-    {
-        customerId = 0;
-        var header = request.Headers.Authorization.ToString();
-        const string prefix = "Bearer ";
-        if (!header.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
-        {
-            return false;
-        }
-
-        return session.TryRead(header[prefix.Length..].Trim(), out customerId);
-    }
 }
