@@ -28,7 +28,7 @@ public class SupplierPaymentApiTests
     public async Task OpeningAndPaymentReduceSupplierBalanceAndGoodsReceiptCreatesPayable()
     {
         using var client = await LoginAsync();
-        var created = await client.PostAsJsonAsync("/api/Suppliers", new CreateSupplierCommand { Name = "Sprint4 Tedarikçi" });
+        var created = await client.PostAsJsonAsync("/api/Suppliers", new CreateSupplierCommand { Name = "Sprint4 Tedarikçi", TaxNumber = "1234567890" });
         created.StatusCode.ShouldBe(HttpStatusCode.Created);
         var supplierId = await created.Content.ReadFromJsonAsync<int>();
 

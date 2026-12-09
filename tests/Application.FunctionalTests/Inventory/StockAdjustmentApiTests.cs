@@ -52,7 +52,7 @@ public class StockAdjustmentApiTests
         var receiptId = await received.Content.ReadFromJsonAsync<int>();
         (await client.PostAsync($"/api/StockEntries/{receiptId}/post", content: null)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
 
-        var customerId = await client.PostAsJsonAsync("/api/Customers", new CreateCustomerCommand { Name = "İade Müşterisi" });
+        var customerId = await client.PostAsJsonAsync("/api/Customers", new CreateCustomerCommand { Name = "İade Müşterisi", TaxNumber = "1234567890" });
         customerId.StatusCode.ShouldBe(HttpStatusCode.Created);
         var customer = await customerId.Content.ReadFromJsonAsync<int>();
 

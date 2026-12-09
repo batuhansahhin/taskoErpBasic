@@ -7,6 +7,7 @@ using Tasko.Application.Inventory.StockCards.Queries.GetStockCardForm;
 using Tasko.Application.Inventory.StockEntries;
 using Tasko.Application.Inventory.StockEntries.Commands.CreateStockEntry;
 using Tasko.Application.Inventory.StockEntries.Queries.GetStockEntryLookups;
+using Tasko.Application.Parties;
 using Tasko.Application.Parties.Suppliers.Commands.CreateSupplier;
 using Tasko.Application.Parties.Suppliers.Commands.UpdateSupplier;
 using Tasko.Application.Parties.Suppliers.Queries.GetSupplierDetail;
@@ -82,19 +83,22 @@ public class CardLockApiTests
         using var client = await LoginAsync();
         var created = await client.PostAsJsonAsync("/api/Suppliers", new CreateSupplierCommand
         {
-            Name = "Kağıtçı",
             PartyKind = PartyKind.Person,
-            InvoiceCity = "İstanbul",
-            InvoiceDistrict = "Kadıköy",
-            InvoiceAddress = "Moda Cad. 1"
+            FirstName = "Kağıtçı",
+            LastName = "Usta",
+            TaxNumber = "10000000146",
+            Addresses = [new PartyAddressDto { City = "İstanbul", District = "Kadıköy", FreeText = "Moda Cad. 1" }]
         });
         created.StatusCode.ShouldBe(HttpStatusCode.Created);
         var id = await created.Content.ReadFromJsonAsync<int>();
         var detail = await client.GetFromJsonAsync<SupplierDetailDto>($"/api/Suppliers/{id}");
         detail!.PartyKind.ShouldBe(PartyKind.Person);
-        detail.InvoiceCity.ShouldBe("İstanbul");
-        detail.InvoiceDistrict.ShouldBe("Kadıköy");
-        detail.InvoiceAddress.ShouldBe("Moda Cad. 1");
+        detail.Name.ShouldBe("Kağıtçı Usta");
+        var address = detail.Addresses.ShouldHaveSingleItem();
+        address.IsPrimary.ShouldBeTrue();
+        address.City.ShouldBe("İstanbul");
+        address.District.ShouldBe("Kadıköy");
+        address.FreeText.ShouldBe("Moda Cad. 1");
         detail.CodeLocked.ShouldBeFalse();
 
         var lookups = await client.GetFromJsonAsync<StockEntryLookupsDto>("/api/StockEntries/lookups");
@@ -142,11 +146,11 @@ public class CardLockApiTests
     private static UpdateSupplierCommand SupplierUpdate(string code, bool isActive) => new()
     {
         Code = code,
-        Name = "Kağıtçı",
         PartyKind = PartyKind.Person,
-        InvoiceCity = "İstanbul",
-        InvoiceDistrict = "Kadıköy",
-        InvoiceAddress = "Moda Cad. 1",
+        FirstName = "Kağıtçı",
+        LastName = "Usta",
+        TaxNumber = "10000000146",
+        Addresses = [new PartyAddressDto { City = "İstanbul", District = "Kadıköy", FreeText = "Moda Cad. 1" }],
         IsActive = isActive
     };
 

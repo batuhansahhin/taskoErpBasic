@@ -4,9 +4,6 @@ public class CreateSupplierCommandValidator : AbstractValidator<CreateSupplierCo
 {
     public CreateSupplierCommandValidator()
     {
-        RuleFor(v => v.Name)
-            .NotEmpty()
-            .WithMessage("Tedarikçi adı zorunludur.")
-            .MaximumLength(200);
+        Include(new PartyCardInputValidator());
     }
 }

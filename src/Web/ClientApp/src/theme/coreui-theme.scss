@@ -2272,3 +2272,30 @@
 .btn-info {
   color: var(--tasko-on-light-fill) !important;
 }
+
+// Primary buttons follow the theme token everywhere (compiled CoreUI default is purple #5856D6, which is not allowed).
+// Dark theme uses accent-mid so white text stays >= 4.5:1.
+.btn-primary {
+  --cui-btn-color: var(--cui-white);
+  --cui-btn-bg: var(--cui-primary);
+  --cui-btn-border-color: var(--cui-primary);
+  --cui-btn-hover-color: var(--cui-white);
+  --cui-btn-hover-bg: var(--tasko-accent-mid);
+  --cui-btn-hover-border-color: var(--tasko-accent-mid);
+  --cui-btn-active-color: var(--cui-white);
+  --cui-btn-active-bg: var(--tasko-accent-mid);
+  --cui-btn-active-border-color: var(--tasko-accent-mid);
+  --cui-btn-disabled-color: var(--cui-white);
+  --cui-btn-disabled-bg: var(--cui-primary);
+  --cui-btn-disabled-border-color: var(--cui-primary);
+  --cui-btn-focus-shadow-rgb: var(--cui-primary-rgb);
+}
+
+[data-coreui-theme="dark"] .btn-primary {
+  --cui-btn-bg: var(--tasko-accent-mid);
+  --cui-btn-border-color: var(--tasko-accent-mid);
+  --cui-btn-disabled-bg: var(--tasko-accent-mid);
+  --cui-btn-disabled-border-color: var(--tasko-accent-mid);
+  --cui-btn-hover-bg: var(--cui-primary);
+  --cui-btn-hover-border-color: var(--cui-primary);
+}

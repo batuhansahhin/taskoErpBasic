@@ -1,4 +1,4 @@
-import { type FormEvent, type ReactNode, useEffect, useState } from 'react';
+import { type FormEvent, useEffect, useState } from 'react';
 import {
   CButton,
   CFormCheck,
@@ -12,10 +12,10 @@ import {
   CTableHeaderCell,
   CTableRow,
 } from '@coreui/react';
-import { Eye, HandCoins, KeyRound, Pencil, Plus, ScrollText, Trash2, Truck, Users, WalletCards } from 'lucide-react';
+import { Banknote, Contact, Eye, FileSpreadsheet, FileText, HandCoins, KeyRound, MapPin, Pencil, Plus, ScrollText, Trash2, Truck, Users, WalletCards } from 'lucide-react';
 import { useUiPreferences } from '../../components/UiPreferencesContext';
 import { errorText } from '../../shared/api/httpClient';
-import type { CustomerLedgerEntryType, PartyKind, PaymentMethod, SupplierLedgerEntryType } from '../../shared/api/enums';
+import type { CustomerLedgerEntryType, PaymentMethod, SupplierLedgerEntryType } from '../../shared/api/enums';
 import {
   ErpFormShell,
   ErpListView,
@@ -27,8 +27,23 @@ import {
   type ErpListColumn,
 } from '../../shared/components/coreui';
 import { oneOf, usePreference } from '../../shared/storage/preferences';
+import { listPriceLists } from '../inventory/api/inventoryApi';
 import {
+  AddressesSection,
+  BankSection,
+  ContactsSection,
+  Field,
+  IdentitySection,
+  NotesSection,
+  type PartyCardDraft,
+  type PriceListOption,
+  TermsSection,
+} from './components/PartyCardSections';
+import { PartyCardImportModal } from './components/PartyCardImportModal';
+import {
+  type CustomerDetail,
   type LedgerItem,
+  type PartyCardFields,
   type PartyListItem,
   type PartyResource,
   type SupplierDetail,
@@ -48,47 +63,41 @@ import {
   updateSupplier,
 } from './api/financeApi';
 
-type PartyDetail = Omit<SupplierDetail, 'entries'> & {
+type PartyDetail = Omit<SupplierDetail, 'entries'> & Partial<Pick<CustomerDetail, 'creditLimit' | 'isB2BDealer' | 'dealerLoginCode' | 'hasDealerPassword'>> & {
   entries: LedgerItem<CustomerLedgerEntryType | SupplierLedgerEntryType>[];
-  phone?: string | null;
-  creditLimit?: number;
-  note?: string | null;
-  isB2BDealer?: boolean;
-  dealerLoginCode?: string | null;
-  hasDealerPassword?: boolean;
 };
 
-type PartyDraft = {
-  code: string;
-  name: string;
-  partyKind: PartyKind;
-  invoiceCity: string;
-  invoiceDistrict: string;
-  invoiceAddress: string;
-  isActive: boolean;
-  phone: string;
-  creditLimit: string;
-  note: string;
-  isDealer: boolean;
-  dealerCode: string;
-  dealerPassword: string;
-};
-
-const blankDraft: PartyDraft = {
-  code: '',
-  name: '',
-  partyKind: 'Company',
-  invoiceCity: '',
-  invoiceDistrict: '',
-  invoiceAddress: '',
-  isActive: true,
-  phone: '',
-  creditLimit: '0',
-  note: '',
-  isDealer: false,
-  dealerCode: '',
-  dealerPassword: '',
-};
+function blankDraft(isCustomer: boolean, code: string): PartyCardDraft {
+  return {
+    code,
+    accountCategory: isCustomer ? '120.01' : '320.01',
+    partyKind: 'Company',
+    title: '',
+    firstName: '',
+    lastName: '',
+    taxOffice: '',
+    taxNumber: '',
+    usedOnInvoice: true,
+    onlineReconciliation: false,
+    isEInvoiceTaxpayer: false,
+    isEDespatchTaxpayer: false,
+    isActive: true,
+    paymentTermDays: '0',
+    defaultPaymentMethod: '',
+    discountRate: '0',
+    salesPriceListId: '',
+    purchasePriceListId: '',
+    note: '',
+    addresses: [],
+    contacts: [],
+    contactPersons: [],
+    bankAccounts: [],
+    creditLimit: '0',
+    isDealer: false,
+    dealerCode: '',
+    dealerPassword: '',
+  };
+}
 
 type StatusFilter = 'all' | 'active' | 'passive';
 const isStatusFilter = oneOf<StatusFilter>('all', 'active', 'passive');
@@ -113,21 +122,63 @@ function money(value?: number) {
   return Number(value || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
-function draftFrom(detail: PartyDetail): PartyDraft {
+function draftFrom(detail: PartyDetail): PartyCardDraft {
   return {
     code: detail.code,
-    name: detail.name,
+    accountCategory: detail.accountCategory,
     partyKind: detail.partyKind || 'Company',
-    invoiceCity: detail.invoiceCity || '',
-    invoiceDistrict: detail.invoiceDistrict || '',
-    invoiceAddress: detail.invoiceAddress || '',
+    title: detail.title || (detail.partyKind === 'Person' ? '' : detail.name),
+    firstName: detail.firstName || '',
+    lastName: detail.lastName || '',
+    taxOffice: detail.taxOffice || '',
+    taxNumber: detail.taxNumber || '',
+    usedOnInvoice: detail.usedOnInvoice,
+    onlineReconciliation: detail.onlineReconciliation,
+    isEInvoiceTaxpayer: detail.isEInvoiceTaxpayer,
+    isEDespatchTaxpayer: detail.isEDespatchTaxpayer,
     isActive: detail.isActive !== false,
-    phone: detail.phone || '',
-    creditLimit: String(detail.creditLimit ?? 0),
+    paymentTermDays: String(detail.paymentTermDays ?? 0),
+    defaultPaymentMethod: detail.defaultPaymentMethod ?? '',
+    discountRate: String(detail.discountRate ?? 0),
+    salesPriceListId: detail.salesPriceListId ? String(detail.salesPriceListId) : '',
+    purchasePriceListId: detail.purchasePriceListId ? String(detail.purchasePriceListId) : '',
     note: detail.note || '',
+    addresses: detail.addresses,
+    contacts: detail.contacts,
+    contactPersons: detail.contactPersons,
+    bankAccounts: detail.bankAccounts,
+    creditLimit: String(detail.creditLimit ?? 0),
     isDealer: Boolean(detail.isB2BDealer),
     dealerCode: detail.dealerLoginCode || '',
     dealerPassword: '',
+  };
+}
+
+function cardFields(draft: PartyCardDraft): PartyCardFields {
+  const isPerson = draft.partyKind === 'Person';
+  return {
+    name: isPerson ? `${draft.firstName} ${draft.lastName}`.trim() : draft.title,
+    partyKind: draft.partyKind,
+    accountCategory: draft.accountCategory,
+    title: isPerson ? null : draft.title,
+    firstName: isPerson ? draft.firstName : null,
+    lastName: isPerson ? draft.lastName : null,
+    taxOffice: draft.taxOffice,
+    taxNumber: draft.taxNumber,
+    usedOnInvoice: draft.usedOnInvoice,
+    onlineReconciliation: draft.onlineReconciliation,
+    isEInvoiceTaxpayer: draft.isEInvoiceTaxpayer,
+    isEDespatchTaxpayer: draft.isEDespatchTaxpayer,
+    paymentTermDays: Number(draft.paymentTermDays || 0),
+    defaultPaymentMethod: draft.defaultPaymentMethod || null,
+    discountRate: Number(draft.discountRate || 0),
+    salesPriceListId: draft.salesPriceListId ? Number(draft.salesPriceListId) : null,
+    purchasePriceListId: draft.purchasePriceListId ? Number(draft.purchasePriceListId) : null,
+    note: draft.note,
+    addresses: draft.addresses,
+    contacts: draft.contacts,
+    contactPersons: draft.contactPersons,
+    bankAccounts: draft.bankAccounts,
   };
 }
 
@@ -135,15 +186,6 @@ function matches(row: PartyListItem, term: string) {
   if (!term) return true;
   const needle = term.toLocaleLowerCase('tr-TR');
   return [row.code, row.name, row.phone ?? ''].some(value => value.toLocaleLowerCase('tr-TR').includes(needle));
-}
-
-function Field({ id, label, children }: { id: string; label: string; children: ReactNode }) {
-  return (
-    <div>
-      <CFormLabel htmlFor={id}>{label}</CFormLabel>
-      {children}
-    </div>
-  );
 }
 
 export function PartyCardsPage({ title, resource }: { title: string; resource: PartyResource }) {
@@ -155,8 +197,11 @@ export function PartyCardsPage({ title, resource }: { title: string; resource: P
   const [search, setSearch] = useState('');
   const [editor, setEditor] = useState<'new' | PartyDetail | null>(null);
   const [tab, setTab] = useState('general');
-  const [draft, setDraft] = useState<PartyDraft>(blankDraft);
+  const [draft, setDraft] = useState<PartyCardDraft>(() => blankDraft(isCustomer, ''));
+  const [salesLists, setSalesLists] = useState<PriceListOption[]>([]);
+  const [purchaseLists, setPurchaseLists] = useState<PriceListOption[]>([]);
   const [dialog, setDialog] = useState<MoneyDialog | null>(null);
+  const [importOpen, setImportOpen] = useState(false);
   const [amount, setAmount] = useState('');
   const [method, setMethod] = useState<PaymentMethod>('Cash');
   const [dialogNote, setDialogNote] = useState('');
@@ -181,7 +226,18 @@ export function PartyCardsPage({ title, resource }: { title: string; resource: P
     load().catch(reason => setError(errorText(reason)));
   }, [resource]);
 
-  const patch = (next: Partial<PartyDraft>) => setDraft(current => ({ ...current, ...next }));
+  useEffect(() => {
+    const toOptions = (lists: { id: number; code: string; name: string; isActive: boolean }[]) =>
+      lists.filter(list => list.isActive).map(list => ({ id: list.id, label: `${list.code} — ${list.name}` }));
+    Promise.all([listPriceLists('Sales'), listPriceLists('Purchase')])
+      .then(([sales, purchase]) => {
+        setSalesLists(toOptions(sales));
+        setPurchaseLists(toOptions(purchase));
+      })
+      .catch(() => undefined);
+  }, []);
+
+  const patch = (next: Partial<PartyCardDraft>) => setDraft(current => ({ ...current, ...next }));
 
   const openNew = async () => {
     setError('');
@@ -189,7 +245,7 @@ export function PartyCardsPage({ title, resource }: { title: string; resource: P
     setFormError('');
     try {
       const form = await getPartyForm(resource);
-      setDraft({ ...blankDraft, code: form.nextCode });
+      setDraft(blankDraft(isCustomer, form.nextCode));
       setTab('general');
       setEditor('new');
     } catch (reason) {
@@ -222,39 +278,28 @@ export function PartyCardsPage({ title, resource }: { title: string; resource: P
     setSaving(true);
     setFormError('');
     setMessage('');
-    const identity = {
-      partyKind: draft.partyKind,
-      invoiceCity: draft.invoiceCity,
-      invoiceDistrict: draft.invoiceDistrict,
-      invoiceAddress: draft.invoiceAddress,
-    };
+    const fields = cardFields(draft);
     try {
       if (editor === 'new') {
         const body = isCustomer
           ? {
-              name: draft.name,
-              phone: draft.phone,
+              ...fields,
               creditLimit: Number(draft.creditLimit || 0),
-              note: draft.note,
               isB2BDealer: draft.isDealer,
               dealerLoginCode: draft.dealerCode,
               dealerPassword: draft.dealerPassword,
-              ...identity,
             }
-          : { name: draft.name, ...identity };
+          : fields;
         await saveParty(resource, body);
         setMessage('Kart kaydedildi.');
         close();
       } else {
         if (isCustomer) {
           await updateCustomer(editor.id, {
+            ...fields,
             code: draft.code,
-            name: draft.name,
-            phone: draft.phone,
             creditLimit: Number(draft.creditLimit || 0),
-            note: draft.note,
             isActive: draft.isActive,
-            ...identity,
           });
           const dealerChanged = draft.isDealer !== Boolean(editor.isB2BDealer)
             || (draft.isDealer && (draft.dealerCode !== (editor.dealerLoginCode || '') || draft.dealerPassword !== ''));
@@ -266,7 +311,7 @@ export function PartyCardsPage({ title, resource }: { title: string; resource: P
             });
           }
         } else {
-          await updateSupplier(editor.id, { code: draft.code, name: draft.name, isActive: draft.isActive, ...identity });
+          await updateSupplier(editor.id, { ...fields, code: draft.code, isActive: draft.isActive });
         }
         const detail = await fetchDetail(editor.id);
         setEditor(detail);
@@ -373,59 +418,17 @@ export function PartyCardsPage({ title, resource }: { title: string; resource: P
   const showList = editor === null || formDisplayMode === 'drawer';
 
   const generalTab = (
-    <div className="d-flex flex-column gap-3">
-      <Field id="party-card-code" label="Kod">
-        <CFormInput
-          id="party-card-code"
-          size="sm"
-          value={draft.code}
-          readOnly={editor === 'new' || Boolean(existing?.codeLocked)}
-          onChange={event => patch({ code: event.target.value })}
-        />
-      </Field>
-      {existing?.codeLocked && <small className="text-body-secondary">Hareket görmüş kartın kodu kilitli. Kart yalnız pasife alınabilir.</small>}
-      <Field id="party-card-name" label="Ad">
-        <CFormInput id="party-card-name" size="sm" maxLength={200} required value={draft.name} onChange={event => patch({ name: event.target.value })} />
-      </Field>
-      <Field id="party-card-kind" label="Kişi veya şirket">
-        <CFormSelect id="party-card-kind" size="sm" value={draft.partyKind} onChange={event => patch({ partyKind: event.target.value === 'Person' ? 'Person' : 'Company' })}>
-          <option value="Person">Kişi</option>
-          <option value="Company">Şirket</option>
-        </CFormSelect>
-      </Field>
-      <div className="row g-3">
-        <div className="col-sm-6">
-          <Field id="party-card-city" label="İl">
-            <CFormInput id="party-card-city" size="sm" maxLength={80} value={draft.invoiceCity} onChange={event => patch({ invoiceCity: event.target.value })} />
-          </Field>
-        </div>
-        <div className="col-sm-6">
-          <Field id="party-card-district" label="İlçe">
-            <CFormInput id="party-card-district" size="sm" maxLength={80} value={draft.invoiceDistrict} onChange={event => patch({ invoiceDistrict: event.target.value })} />
-          </Field>
-        </div>
-      </div>
-      <Field id="party-card-address" label="Fatura adresi">
-        <CFormInput id="party-card-address" size="sm" maxLength={500} value={draft.invoiceAddress} onChange={event => patch({ invoiceAddress: event.target.value })} />
-      </Field>
-      {existing && (
-        <CFormCheck id="party-card-active" label="Aktif" checked={draft.isActive} onChange={event => patch({ isActive: event.target.checked })} />
-      )}
-    </div>
+    <IdentitySection
+      draft={draft}
+      patch={patch}
+      codeReadOnly={editor === 'new' || Boolean(existing?.codeLocked)}
+      codeHint={existing?.codeLocked ? 'Hareket görmüş kartın kodu kilitli. Kart yalnız pasife alınabilir.' : undefined}
+      showActive={Boolean(existing)}
+    />
   );
 
-  const detailTab = isCustomer ? (
-    <div className="d-flex flex-column gap-3">
-      <Field id="customer-phone" label="Telefon">
-        <CFormInput id="customer-phone" size="sm" maxLength={32} value={draft.phone} onChange={event => patch({ phone: event.target.value })} />
-      </Field>
-      <Field id="customer-credit-limit" label="Kredi limiti (TL)">
-        <CFormInput id="customer-credit-limit" size="sm" type="number" min="0" step="0.01" value={draft.creditLimit} onChange={event => patch({ creditLimit: event.target.value })} />
-      </Field>
-      <small className="text-body-secondary">Limit 0 ise veresiye sınırı uygulanmaz. Bayi açık hesabı limiti aşamaz.</small>
-      <Field id="customer-note" label="Not">
-        <CFormInput id="customer-note" size="sm" maxLength={500} value={draft.note} onChange={event => patch({ note: event.target.value })} />
-      </Field>
+  const dealerFields = isCustomer ? (
+    <>
       <CFormCheck id="customer-dealer" label="B2B bayi yetkisi" checked={draft.isDealer} onChange={event => patch({ isDealer: event.target.checked })} />
       {draft.isDealer && (
         <div className="row g-3">
@@ -451,7 +454,7 @@ export function PartyCardsPage({ title, resource }: { title: string; resource: P
           </div>
         </div>
       )}
-    </div>
+    </>
   ) : undefined;
 
   const statementTab = existing ? (
@@ -490,7 +493,16 @@ export function PartyCardsPage({ title, resource }: { title: string; resource: P
 
   const tabs: ErpFormTab[] = [
     { key: 'general', label: 'Genel Bilgiler', content: generalTab },
-    ...(detailTab ? [{ key: 'detail', label: 'Detay Bilgiler', content: detailTab }] : []),
+    { key: 'addresses', label: 'Adresler', icon: <MapPin size={15} aria-hidden="true" />, content: <AddressesSection draft={draft} patch={patch} /> },
+    { key: 'contacts', label: 'İletişim ve Yetkililer', icon: <Contact size={15} aria-hidden="true" />, content: <ContactsSection draft={draft} patch={patch} /> },
+    {
+      key: 'terms',
+      label: 'Çalışma Koşulları',
+      icon: <HandCoins size={15} aria-hidden="true" />,
+      content: <TermsSection draft={draft} patch={patch} isCustomer={isCustomer} salesLists={salesLists} purchaseLists={purchaseLists} dealer={dealerFields} />,
+    },
+    { key: 'bank', label: 'Banka', icon: <Banknote size={15} aria-hidden="true" />, content: <BankSection draft={draft} patch={patch} /> },
+    { key: 'notes', label: 'Notlar', icon: <FileText size={15} aria-hidden="true" />, content: <NotesSection draft={draft} patch={patch} /> },
     ...(statementTab ? [{ key: 'statement', label: 'Ekstre', icon: <ScrollText size={15} aria-hidden="true" />, content: statementTab }] : []),
   ];
 
@@ -539,10 +551,16 @@ export function PartyCardsPage({ title, resource }: { title: string; resource: P
           activeFilters={activeFilters}
           onResetFilters={resetStatusFilter}
           headerActions={(
-            <CButton id="party-card-new" type="button" size="sm" color="primary" onClick={openNew}>
-              <Plus size={14} aria-hidden="true" />
-              <span>Yeni {noun}</span>
-            </CButton>
+            <>
+              <CButton id="party-card-import" type="button" size="sm" color="light" className="tasko-btn-outline" onClick={() => setImportOpen(true)}>
+                <FileSpreadsheet size={14} aria-hidden="true" />
+                <span>Excel'den Aktar</span>
+              </CButton>
+              <CButton id="party-card-new" type="button" size="sm" color="primary" onClick={openNew}>
+                <Plus size={14} aria-hidden="true" />
+                <span>Yeni {noun}</span>
+              </CButton>
+            </>
           )}
           columns={columns}
           rows={visibleRows}
@@ -556,7 +574,7 @@ export function PartyCardsPage({ title, resource }: { title: string; resource: P
             { key: 'pay', label: payLabel, icon: <HandCoins size={14} aria-hidden="true" />, onClick: () => openDialog('collect', row) },
             { key: 'opening', label: 'Devir Borç Ekle', icon: <WalletCards size={14} aria-hidden="true" />, onClick: () => openDialog('opening', row) },
             ...(isCustomer
-              ? [{ key: 'dealer', label: 'Bayi Girişi', icon: <KeyRound size={14} aria-hidden="true" />, onClick: () => openDetail(row.id, 'detail') }]
+              ? [{ key: 'dealer', label: 'Bayi Girişi', icon: <KeyRound size={14} aria-hidden="true" />, onClick: () => openDetail(row.id, 'terms') }]
               : []),
             { type: 'divider', key: 'div-2' },
             { key: 'delete', label: 'Sil', icon: <Trash2 size={14} aria-hidden="true" />, danger: true, onClick: () => remove(row) },
@@ -583,6 +601,17 @@ export function PartyCardsPage({ title, resource }: { title: string; resource: P
         saving={saving}
         extraActions={extraActions}
       />
+
+      {importOpen && (
+        <PartyCardImportModal
+          resource={resource}
+          onClose={() => setImportOpen(false)}
+          onImported={count => {
+            setMessage(`${count} kart Excel'den aktarıldı.`);
+            load().catch(reason => setError(errorText(reason)));
+          }}
+        />
+      )}
 
       <ErpQuickModal
         visible={dialog !== null}

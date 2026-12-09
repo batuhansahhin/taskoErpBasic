@@ -63,7 +63,7 @@ public class OwnerDashboardApiTests
 
         await Receive(client, warehouseId, idleCard.Id, 2m, 4m);
 
-        var created = await client.PostAsJsonAsync("/api/Customers", new CreateCustomerCommand { Name = "Veresiye Patron", Phone = "5551112233" });
+        var created = await client.PostAsJsonAsync("/api/Customers", new CreateCustomerCommand { Name = "Veresiye Patron", TaxNumber = "1234567890", Contacts = [new Tasko.Application.Parties.PartyContactDto { ContactType = Tasko.Domain.Enums.PartyContactType.Mobile, Value = "5551112233" }] });
         created.StatusCode.ShouldBe(HttpStatusCode.Created);
         var customerId = await created.Content.ReadFromJsonAsync<int>();
         var opening = await client.PostAsJsonAsync($"/api/Customers/{customerId}/opening-balance", new RecordCustomerOpeningBalanceCommand

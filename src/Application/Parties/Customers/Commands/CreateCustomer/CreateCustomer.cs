@@ -3,28 +3,13 @@ using Tasko.Application.Common.Interfaces;
 using Tasko.Application.Common.Security;
 using Tasko.Application.Parties;
 using Tasko.Domain.Entities;
-using Tasko.Domain.Enums;
 
 namespace Tasko.Application.Parties.Customers.Commands.CreateCustomer;
 
 [Authorize(Roles = RoleSets.PartiesWrite)]
-public record CreateCustomerCommand : IRequest<int>
+public record CreateCustomerCommand : PartyCardInput, IRequest<int>
 {
-    public string Name { get; init; } = string.Empty;
-
-    public string? Phone { get; init; }
-
     public decimal CreditLimit { get; init; }
-
-    public string? Note { get; init; }
-
-    public PartyKind PartyKind { get; init; } = PartyKind.Company;
-
-    public string? InvoiceCity { get; init; }
-
-    public string? InvoiceDistrict { get; init; }
-
-    public string? InvoiceAddress { get; init; }
 
     public bool IsB2BDealer { get; init; }
 
@@ -51,15 +36,9 @@ public class CreateCustomerCommandHandler : IRequestHandler<CreateCustomerComman
         {
             CompanyId = companyId,
             Code = await PartyNumbers.NextAsync(_context, companyId, "Customer", cancellationToken),
-            Name = request.Name.Trim(),
-            Phone = string.IsNullOrWhiteSpace(request.Phone) ? null : request.Phone.Trim(),
-            CreditLimit = request.CreditLimit,
-            Note = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim(),
-            PartyKind = request.PartyKind == 0 ? PartyKind.Company : request.PartyKind,
-            InvoiceCity = Clean(request.InvoiceCity),
-            InvoiceDistrict = Clean(request.InvoiceDistrict),
-            InvoiceAddress = Clean(request.InvoiceAddress)
+            CreditLimit = request.CreditLimit
         };
+        await PartyCardMapper.ApplyAsync(_context, companyId, customer, request, Customer.DefaultAccountCategory, cancellationToken);
         await DealerCredentials.ApplyAsync(
             _context,
             _passwords,
@@ -74,8 +53,4 @@ public class CreateCustomerCommandHandler : IRequestHandler<CreateCustomerComman
         return customer.Id;
     }
 
-    private static string? Clean(string? value)
-    {
-        return string.IsNullOrWhiteSpace(value) ? null : value.Trim();
-    }
 }

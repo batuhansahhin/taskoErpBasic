@@ -1,3 +1,4 @@
+using Tasko.Application.Parties.Import;
 using Tasko.Application.Parties;
 using Tasko.Application.Parties.Suppliers.Commands.CreateSupplier;
 using Tasko.Application.Parties.Suppliers.Commands.DeleteSupplier;
@@ -16,6 +17,8 @@ public class Suppliers : IEndpointGroup
     public static void Map(RouteGroupBuilder groupBuilder)
     {
         groupBuilder.RequireAuthorization(nameof(RoleSets.PartiesRead));
+        groupBuilder.MapGet(GetSupplierImportTemplate, "import-template");
+        groupBuilder.MapPost(ImportSupplierCards, "import").DisableAntiforgery();
         groupBuilder.MapGet(GetSuppliers);
         groupBuilder.MapGet(GetSupplierForm, "form");
         groupBuilder.MapGet(GetSupplierDetail, "{id:int}");
@@ -67,5 +70,38 @@ public class Suppliers : IEndpointGroup
     public static async Task<Ok<SupplierBalanceDto>> RecordSupplierOpeningBalance(ISender sender, int id, RecordSupplierOpeningBalanceCommand command)
     {
         return TypedResults.Ok(await sender.Send(command with { SupplierId = id }));
+    }
+
+    [EndpointSummary("Download the card import template")]
+    [EndpointDescription("Müşteri Kartı Aktarım Şablonu kolonlarıyla örnek satırlı Excel dosyası.")]
+    public static async Task<IResult> GetSupplierImportTemplate(ISender sender, CancellationToken cancellationToken)
+    {
+        var content = await sender.Send(new GetPartyCardTemplateQuery(true), cancellationToken);
+        return Results.File(content, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "tedarikci-karti-aktarim-sablonu.xlsx");
+    }
+
+    [EndpointSummary("Import cards from Excel")]
+    [EndpointDescription("dryRun=true yalnız satır raporunu döner. Tek satır hatalıysa hiçbir kart yazılmaz.")]
+    public static async Task<Results<Ok<PartyCardImportDto>, BadRequest<string>>> ImportSupplierCards(
+        ISender sender,
+        HttpRequest request,
+        bool dryRun = true,
+        CancellationToken cancellationToken = default)
+    {
+        if (!request.HasFormContentType)
+        {
+            return TypedResults.BadRequest("Excel dosyası gerekli.");
+        }
+
+        var form = await request.ReadFormAsync(cancellationToken);
+        var file = form.Files.GetFile("file") ?? form.Files.FirstOrDefault();
+        if (file is null || file.Length == 0)
+        {
+            return TypedResults.BadRequest("Excel dosyası gerekli.");
+        }
+
+        using var memory = new MemoryStream();
+        await file.CopyToAsync(memory, cancellationToken);
+        return TypedResults.Ok(await sender.Send(new ImportPartyCardsCommand(true, memory.ToArray(), dryRun), cancellationToken));
     }
 }

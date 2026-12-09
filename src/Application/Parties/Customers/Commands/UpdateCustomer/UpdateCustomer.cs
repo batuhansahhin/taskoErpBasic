@@ -2,50 +2,31 @@ using Tasko.Application.Common;
 using Tasko.Application.Common.Interfaces;
 using Tasko.Application.Common.Security;
 using Tasko.Application.Parties.Customers;
-using Tasko.Domain.Enums;
+using Tasko.Domain.Entities;
 using FluentValidation.Results;
 using ValidationException = Tasko.Application.Common.Exceptions.ValidationException;
 
 namespace Tasko.Application.Parties.Customers.Commands.UpdateCustomer;
 
 [Authorize(Roles = RoleSets.PartiesWrite)]
-public record UpdateCustomerCommand : IRequest
+public record UpdateCustomerCommand : PartyCardInput, IRequest
 {
     public int CustomerId { get; init; }
 
     public string Code { get; init; } = string.Empty;
 
-    public string Name { get; init; } = string.Empty;
-
-    public string? Phone { get; init; }
-
     public decimal CreditLimit { get; init; }
 
-    public string? Note { get; init; }
-
     public bool IsActive { get; init; }
-
-    public PartyKind PartyKind { get; init; } = PartyKind.Company;
-
-    public string? InvoiceCity { get; init; }
-
-    public string? InvoiceDistrict { get; init; }
-
-    public string? InvoiceAddress { get; init; }
 }
 
 public class UpdateCustomerCommandValidator : AbstractValidator<UpdateCustomerCommand>
 {
     public UpdateCustomerCommandValidator()
     {
-        RuleFor(command => command.Name).NotEmpty().MaximumLength(200).WithMessage("Müşteri adı zorunludur.");
+        Include(new PartyCardInputValidator());
         RuleFor(command => command.Code).NotEmpty().MaximumLength(16).WithMessage("Kart kodu zorunludur.");
-        RuleFor(command => command.Phone).MaximumLength(32);
-        RuleFor(command => command.Note).MaximumLength(500);
         RuleFor(command => command.CreditLimit).GreaterThanOrEqualTo(0).WithMessage("Kredi limiti negatif olamaz.");
-        RuleFor(command => command.InvoiceCity).MaximumLength(80);
-        RuleFor(command => command.InvoiceDistrict).MaximumLength(80);
-        RuleFor(command => command.InvoiceAddress).MaximumLength(500);
     }
 }
 
@@ -81,15 +62,9 @@ public class UpdateCustomerCommandHandler : IRequestHandler<UpdateCustomerComman
         }
 
         customer.Code = code;
-        customer.Name = request.Name.Trim();
-        customer.Phone = string.IsNullOrWhiteSpace(request.Phone) ? null : request.Phone.Trim();
         customer.CreditLimit = request.CreditLimit;
-        customer.Note = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim();
         customer.IsActive = request.IsActive;
-        customer.PartyKind = request.PartyKind == 0 ? PartyKind.Company : request.PartyKind;
-        customer.InvoiceCity = string.IsNullOrWhiteSpace(request.InvoiceCity) ? null : request.InvoiceCity.Trim();
-        customer.InvoiceDistrict = string.IsNullOrWhiteSpace(request.InvoiceDistrict) ? null : request.InvoiceDistrict.Trim();
-        customer.InvoiceAddress = string.IsNullOrWhiteSpace(request.InvoiceAddress) ? null : request.InvoiceAddress.Trim();
+        await PartyCardMapper.ApplyAsync(_context, companyId, customer, request, Customer.DefaultAccountCategory, cancellationToken);
         await _context.SaveChangesAsync(cancellationToken);
     }
 }

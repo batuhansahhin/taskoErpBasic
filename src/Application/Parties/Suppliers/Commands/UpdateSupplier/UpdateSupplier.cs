@@ -2,28 +2,18 @@ using Tasko.Application.Common;
 using Tasko.Application.Common.Interfaces;
 using Tasko.Application.Common.Security;
 using Tasko.Application.Parties.Suppliers;
-using Tasko.Domain.Enums;
+using Tasko.Domain.Entities;
 using FluentValidation.Results;
 using ValidationException = Tasko.Application.Common.Exceptions.ValidationException;
 
 namespace Tasko.Application.Parties.Suppliers.Commands.UpdateSupplier;
 
 [Authorize(Roles = RoleSets.PartiesWrite)]
-public record UpdateSupplierCommand : IRequest
+public record UpdateSupplierCommand : PartyCardInput, IRequest
 {
     public int SupplierId { get; init; }
 
     public string Code { get; init; } = string.Empty;
-
-    public string Name { get; init; } = string.Empty;
-
-    public PartyKind PartyKind { get; init; } = PartyKind.Company;
-
-    public string? InvoiceCity { get; init; }
-
-    public string? InvoiceDistrict { get; init; }
-
-    public string? InvoiceAddress { get; init; }
 
     public bool IsActive { get; init; }
 }
@@ -32,11 +22,8 @@ public class UpdateSupplierCommandValidator : AbstractValidator<UpdateSupplierCo
 {
     public UpdateSupplierCommandValidator()
     {
-        RuleFor(command => command.Name).NotEmpty().MaximumLength(200).WithMessage("Tedarikçi adı zorunludur.");
+        Include(new PartyCardInputValidator());
         RuleFor(command => command.Code).NotEmpty().MaximumLength(16).WithMessage("Kart kodu zorunludur.");
-        RuleFor(command => command.InvoiceCity).MaximumLength(80);
-        RuleFor(command => command.InvoiceDistrict).MaximumLength(80);
-        RuleFor(command => command.InvoiceAddress).MaximumLength(500);
     }
 }
 
@@ -72,12 +59,8 @@ public class UpdateSupplierCommandHandler : IRequestHandler<UpdateSupplierComman
         }
 
         supplier.Code = code;
-        supplier.Name = request.Name.Trim();
-        supplier.PartyKind = request.PartyKind == 0 ? PartyKind.Company : request.PartyKind;
-        supplier.InvoiceCity = string.IsNullOrWhiteSpace(request.InvoiceCity) ? null : request.InvoiceCity.Trim();
-        supplier.InvoiceDistrict = string.IsNullOrWhiteSpace(request.InvoiceDistrict) ? null : request.InvoiceDistrict.Trim();
-        supplier.InvoiceAddress = string.IsNullOrWhiteSpace(request.InvoiceAddress) ? null : request.InvoiceAddress.Trim();
         supplier.IsActive = request.IsActive;
+        await PartyCardMapper.ApplyAsync(_context, companyId, supplier, request, Supplier.DefaultAccountCategory, cancellationToken);
         await _context.SaveChangesAsync(cancellationToken);
     }
 }

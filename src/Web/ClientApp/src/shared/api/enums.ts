@@ -17,6 +17,8 @@ export type StockDocumentType =
 export type SalesChannel = 'Store' | 'Trendyol' | 'Hepsiburada' | 'Ciceksepeti' | 'B2C' | 'B2B';
 
 export type PartyKind = 'Person' | 'Company';
+export type PartyAddressType = 'Invoice' | 'Delivery';
+export type PartyContactType = 'Mobile' | 'Phone' | 'Email';
 
 export type PaymentMethod = 'Cash' | 'Card' | 'Credit' | 'Transfer';
 

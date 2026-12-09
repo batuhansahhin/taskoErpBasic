@@ -33,6 +33,8 @@ public class StockEntryDetailDto
 
     public string? Description { get; init; }
 
+    public string? PartyAddress { get; init; }
+
     public DocumentStatus Status { get; init; }
 
     public IReadOnlyList<StockEntryLineDto> Lines { get; init; } = [];
@@ -60,6 +62,7 @@ public class GetStockEntryQueryHandler : IRequestHandler<GetStockEntryQuery, Sto
                 DocumentDate = item.DocumentDate,
                 WarehouseName = item.Warehouse.Name,
                 Description = item.Description,
+                PartyAddress = item.PartyAddressText,
                 Status = item.Status,
                 Lines = item.Lines
                     .OrderBy(line => line.Id)

@@ -46,25 +46,16 @@ public class GetCustomerDetailQueryHandler : IRequestHandler<GetCustomerDetailQu
         var hasDocument = await _context.StockDocuments
             .AnyAsync(document => document.CompanyId == companyId && document.CustomerId == customer.Id, cancellationToken);
 
-        return new CustomerDetailDto
+        var detail = PartyCardMapper.Fill(new CustomerDetailDto
         {
-            Id = customer.Id,
-            Code = customer.Code,
-            Name = customer.Name,
-            Phone = customer.Phone,
             CreditLimit = customer.CreditLimit,
-            Note = customer.Note,
             IsB2BDealer = customer.IsB2BDealer,
             DealerLoginCode = customer.DealerLoginCode,
             HasDealerPassword = !string.IsNullOrWhiteSpace(customer.DealerPasswordHash),
-            IsActive = customer.IsActive,
-            CodeLocked = entries.Count > 0 || hasDocument,
-            PartyKind = customer.PartyKind,
-            InvoiceCity = customer.InvoiceCity,
-            InvoiceDistrict = customer.InvoiceDistrict,
-            InvoiceAddress = customer.InvoiceAddress,
             Balance = entries.Sum(entry => entry.Amount),
             Entries = entries
-        };
+        }, customer);
+        detail.CodeLocked = entries.Count > 0 || hasDocument;
+        return detail;
     }
 }

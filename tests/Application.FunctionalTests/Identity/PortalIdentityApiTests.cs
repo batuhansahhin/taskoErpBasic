@@ -111,6 +111,7 @@ public class PortalIdentityApiTests
         var created = await admin.PostAsJsonAsync("/api/Customers", new CreateCustomerCommand
         {
             Name = "Portal Bayi " + code,
+            TaxNumber = "1234567890",
             IsB2BDealer = true,
             DealerLoginCode = code,
             DealerPassword = "Bayi1234"

@@ -29,7 +29,8 @@ public class CustomerCreditApiTests
         var created = await client.PostAsJsonAsync("/api/Customers", new CreateCustomerCommand
         {
             Name = "Ayşe Yılmaz",
-            Phone = "5551112233",
+            TaxNumber = "1234567890",
+            Contacts = [new PartyContactDto { ContactType = PartyContactType.Mobile, Value = "5551112233" }],
             CreditLimit = 100m
         });
         created.StatusCode.ShouldBe(HttpStatusCode.Created);
@@ -68,7 +69,7 @@ public class CustomerCreditApiTests
         (await opening.Content.ReadFromJsonAsync<CustomerBalanceDto>())!.Balance.ShouldBe(70m);
 
         var detail = await client.GetFromJsonAsync<CustomerDetailDto>($"/api/Customers/{customerId}");
-        detail!.Phone.ShouldBe("5551112233");
+        detail!.Contacts.ShouldHaveSingleItem().Value.ShouldBe("5551112233");
         detail.Balance.ShouldBe(70m);
         detail.Entries.Count.ShouldBe(3);
         detail.Entries.ShouldContain(entry => entry.EntryType == CustomerLedgerEntryType.OpeningBalance && entry.Amount == 80m && entry.DocumentNo == "CD-000001");
@@ -80,7 +81,8 @@ public class CustomerCreditApiTests
         {
             Code = "0000000099",
             Name = "Ayşe Yılmaz",
-            Phone = "5551112233",
+            TaxNumber = "1234567890",
+            Contacts = [new PartyContactDto { ContactType = PartyContactType.Mobile, Value = "5551112233" }],
             CreditLimit = 100m,
             IsActive = false
         })).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
@@ -88,7 +90,8 @@ public class CustomerCreditApiTests
         {
             Code = detail.Code,
             Name = "Ayşe Yılmaz",
-            Phone = "5551112233",
+            TaxNumber = "1234567890",
+            Contacts = [new PartyContactDto { ContactType = PartyContactType.Mobile, Value = "5551112233" }],
             CreditLimit = 100m,
             IsActive = false
         })).StatusCode.ShouldBe(HttpStatusCode.NoContent);

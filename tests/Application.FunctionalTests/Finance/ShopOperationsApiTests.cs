@@ -67,7 +67,7 @@ public class ShopOperationsApiTests
     public async Task CashCloseComparesCountedCashWithCollections()
     {
         using var client = await LoginAsync();
-        var customer = await client.PostAsJsonAsync("/api/Customers", new { name = "Veresiye Müşteri", phone = "5550001122" });
+        var customer = await client.PostAsJsonAsync("/api/Customers", new { name = "Veresiye Müşteri", taxNumber = "1234567890", contacts = new[] { new { contactType = "Mobile", value = "5550001122" } } });
         customer.StatusCode.ShouldBe(HttpStatusCode.Created);
         var customerId = await customer.Content.ReadFromJsonAsync<int>();
         (await client.PostAsJsonAsync($"/api/Customers/{customerId}/opening-balance", new { amount = 100m })).StatusCode.ShouldBe(HttpStatusCode.OK);

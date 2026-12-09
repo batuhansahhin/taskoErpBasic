@@ -212,7 +212,7 @@ public class GetOwnerDashboardQueryHandler : IRequestHandler<GetOwnerDashboardQu
                     CustomerId = customer.Id,
                     Code = customer.Code,
                     Name = customer.Name,
-                    Phone = customer.Phone,
+                    Phone = customer.FirstContact(PartyContactType.Mobile, PartyContactType.Phone),
                     Balance = row.Balance
                 };
             })

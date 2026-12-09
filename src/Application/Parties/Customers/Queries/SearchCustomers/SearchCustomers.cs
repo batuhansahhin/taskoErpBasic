@@ -1,3 +1,4 @@
+using Tasko.Domain.Enums;
 using Tasko.Application.Common;
 using Tasko.Application.Common.Interfaces;
 using Tasko.Application.Common.Security;
@@ -33,7 +34,7 @@ public class SearchCustomersQueryHandler : IRequestHandler<SearchCustomersQuery,
             .Where(card => card.CompanyId == companyId
                 && card.IsActive
                 && (card.Name.ToLower().Contains(lowered)
-                    || (card.Phone != null && card.Phone.ToLower().Contains(lowered))))
+                    || card.Contacts.Any(contact => contact.Value.ToLower().Contains(lowered))))
             .OrderBy(card => card.Name)
             .Take(8)
             .Select(card => new CustomerListItemDto
@@ -41,7 +42,7 @@ public class SearchCustomersQueryHandler : IRequestHandler<SearchCustomersQuery,
                 Id = card.Id,
                 Code = card.Code,
                 Name = card.Name,
-                Phone = card.Phone,
+                Phone = card.Contacts.Where(contact => contact.ContactType == PartyContactType.Mobile || contact.ContactType == PartyContactType.Phone).Select(contact => contact.Value).FirstOrDefault(),
                 CreditLimit = card.CreditLimit,
                 IsActive = card.IsActive
             })
