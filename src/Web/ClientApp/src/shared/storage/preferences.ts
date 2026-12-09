@@ -31,6 +31,7 @@ const legacyKeys: Record<string, readonly string[]> = {
   'storefront.cart': ['tasko-b2c-cart', 'erplite-b2c-cart'],
   'storefront.gift': ['tasko-b2c-gift', 'erplite-b2c-gift'],
   'storefront.favorites': ['tasko-b2c-favorites', 'erplite-b2c-favorites'],
+  'form.displayMode': ['tasko_form_display_mode'],
 };
 
 function storage(): Storage | null {

@@ -4,9 +4,6 @@ import {
   CAlert,
   CBadge,
   CButton,
-  CCard,
-  CCardBody,
-  CCardFooter,
   CCol,
   CFormInput,
   CFormLabel,
@@ -21,7 +18,6 @@ import {
   CTableRow,
 } from '@coreui/react';
 import {
-  ArrowLeft,
   CheckCircle2,
   Download,
   Eye,
@@ -35,14 +31,16 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useUiPreferences } from '../../components/UiPreferencesContext';
 import { saveParty } from '../finance/api/financeApi';
 import { AdornedSelect } from '../../shared/components/AdornedSelect';
 import { EntityLookupModal, partyLookupColumns, productLookupColumns } from '../../shared/components/EntityLookupModal';
 import {
   type ErpActiveFilterChip,
+  type ErpFormExtraAction,
+  ErpFormShell,
   type ErpListColumn,
   ErpListView,
-  ErpPageHeader,
   ErpQuickModal,
   type ErpRowActionItem,
   ErpStatusBadge,
@@ -139,6 +137,7 @@ const voucherMeta: Record<string, { title: string; isOut: boolean }> = {
 
 export function GoodsReceiptPage({ initialType = 'ManualEntry' }: { initialType?: string } = {}) {
   const navigate = useNavigate();
+  const { formDisplayMode } = useUiPreferences();
   const [searchParams] = useSearchParams();
   const resolvedType = searchParams.get('tip') || initialType;
   const barcodeRef = useRef<HTMLInputElement>(null);
@@ -926,9 +925,23 @@ export function GoodsReceiptPage({ initialType = 'ManualEntry' }: { initialType?
     </>
   );
 
-  if (viewMode === 'list') {
-    return (
-      <>
+  const showList = viewMode === 'list' || formDisplayMode === 'drawer';
+
+  const formExtraActions: ErpFormExtraAction[] = !activeMeta.isOut
+    ? [
+        {
+          key: 'save-print',
+          label: 'Kaydet ve Raf Etiketlerini Yazdır',
+          icon: <Printer size={14} aria-hidden="true" />,
+          disabled: saving,
+          onClick: () => save(true),
+        },
+      ]
+    : [];
+
+  return (
+    <>
+      {showList && (
         <ErpListView<StockEntryRow>
           storageKey={`tasko.cols.stockEntry.${documentType}`}
           tableId="stock-entry-list"
@@ -936,7 +949,7 @@ export function GoodsReceiptPage({ initialType = 'ManualEntry' }: { initialType?
           icon={activeMeta.isOut ? <PackageMinus size={18} /> : <PackagePlus size={18} />}
           title={activeMeta.title}
           subtitle={`${filteredRows.length} belge · ${activeMeta.isOut ? 'Stok çıkış fişleri' : 'Stok giriş fişleri'}`}
-          error={error}
+          error={viewMode === 'list' ? error : ''}
           message={message}
           searchValue={search}
           searchPlaceholder="Belge no, depo veya açıklama ara..."
@@ -1043,39 +1056,36 @@ export function GoodsReceiptPage({ initialType = 'ManualEntry' }: { initialType?
           rowActions={rowActions}
           emptyText="Bu kritere uygun stok belgesi bulunamadı."
         />
-        {overlays}
-      </>
-    );
-  }
+      )}
 
-  return (
-    <div className="d-flex flex-column gap-3">
-      <ErpPageHeader
+      <ErpFormShell
+        visible={viewMode === 'form'}
         icon={activeMeta.isOut ? <PackageMinus size={18} /> : <PackagePlus size={18} />}
+        breadcrumb={['Stok Yönetimi', activeMeta.title]}
         title={`Yeni ${activeMeta.title}`}
         subtitle="Barkod okutun veya ürün listesinden seçerek satır ekleyin."
-        actions={(
-          <CButton
-            type="button"
-            size="sm"
-            color="light"
-            className="tasko-btn-outline"
-            onClick={() => setViewMode('list')}
-          >
-            <ArrowLeft size={14} aria-hidden="true" />
-            <span>Listeye Dön</span>
-          </CButton>
+        statusBadge={{ tone: 'warning', label: 'Taslak' }}
+        summaryStrip={(
+          <div className="d-flex flex-wrap align-items-center justify-content-between gap-3 px-3 py-2 rounded border bg-body-tertiary small">
+            <div className="d-flex align-items-center gap-3">
+              <span><strong>{itemCount}</strong> kalem</span>
+              <span><strong>{quantityTotal}</strong> adet</span>
+            </div>
+            <strong id="stock-entry-total" className="font-monospace fs-6">{money(grandTotal)} TL</strong>
+          </div>
         )}
-      />
-
-      {error && <CAlert color="danger" className="mb-0 py-2 small">{error}</CAlert>}
-      {message && <CAlert color="success" className="mb-0 py-2 small">{message}</CAlert>}
-
-      <CCard className="tasko-cui-card tasko-calm-form">
-        <form id="stock-entry-form" onSubmit={event => { event.preventDefault(); save(false); }}>
-          <CCardBody className="d-flex flex-column gap-3">
+        error={viewMode === 'form' ? error : ''}
+        formId="stock-entry-form"
+        saveButtonId="stock-entry-save"
+        saveLabel="Kaydet"
+        saving={saving}
+        extraActions={formExtraActions}
+        onClose={() => setViewMode('list')}
+        onSubmit={event => { event.preventDefault(); save(false); }}
+        generalTab={(
+          <div className="d-flex flex-column gap-3">
             <CRow className="g-3">
-              <CCol md={3}>
+              <CCol md={4}>
                 <CFormLabel htmlFor="stock-entry-form-type">Belge Türü</CFormLabel>
                 <CFormSelect
                   id="stock-entry-form-type"
@@ -1095,7 +1105,7 @@ export function GoodsReceiptPage({ initialType = 'ManualEntry' }: { initialType?
                   </optgroup>
                 </CFormSelect>
               </CCol>
-              <CCol md={2}>
+              <CCol md={3}>
                 <CFormLabel htmlFor="stock-entry-date">Tarih</CFormLabel>
                 <CFormInput
                   id="stock-entry-date"
@@ -1106,7 +1116,7 @@ export function GoodsReceiptPage({ initialType = 'ManualEntry' }: { initialType?
                   required
                 />
               </CCol>
-              <CCol md={3}>
+              <CCol md={5}>
                 <CFormLabel htmlFor="stock-entry-warehouse">Depo</CFormLabel>
                 <CFormSelect
                   id="stock-entry-warehouse"
@@ -1120,34 +1130,7 @@ export function GoodsReceiptPage({ initialType = 'ManualEntry' }: { initialType?
                   ))}
                 </CFormSelect>
               </CCol>
-              <CCol md={4}>
-                <CFormLabel htmlFor="stock-entry-supplier">Tedarikçi</CFormLabel>
-                <AdornedSelect
-                  id="stock-entry-supplier"
-                  value={supplierId}
-                  onChange={setSupplierId}
-                  onAdd={() => setSupplierOpen(true)}
-                  onBrowse={openSuppliers}
-                  browseLabel="Tedarikçi Seç"
-                >
-                  <option value="">Yok</option>
-                  {(lookups.suppliers ?? []).map(supplier => (
-                    <option key={supplier.id} value={supplier.id}>{supplier.title}</option>
-                  ))}
-                </AdornedSelect>
-              </CCol>
-              <CCol md={6}>
-                <CFormLabel htmlFor="stock-entry-note">İrsaliye No / Açıklama</CFormLabel>
-                <CFormInput
-                  id="stock-entry-note"
-                  size="sm"
-                  value={description}
-                  maxLength={500}
-                  placeholder="İsteğe bağlı irsaliye no veya not..."
-                  onChange={event => setDescription(event.target.value)}
-                />
-              </CCol>
-              <CCol md={6}>
+              <CCol xs={12}>
                 <CFormLabel htmlFor="stock-entry-find">Barkod / Ürün Ekle</CFormLabel>
                 <CInputGroup size="sm">
                   <CFormInput
@@ -1216,10 +1199,10 @@ export function GoodsReceiptPage({ initialType = 'ManualEntry' }: { initialType?
               <CTableHead>
                 <CTableRow>
                   <CTableHeaderCell>Ürün</CTableHeaderCell>
-                  <CTableHeaderCell style={{ width: '130px' }}>Miktar</CTableHeaderCell>
-                  <CTableHeaderCell style={{ width: '160px' }}>Birim Maliyet</CTableHeaderCell>
-                  <CTableHeaderCell className="text-end" style={{ width: '140px' }}>Satır Toplamı</CTableHeaderCell>
-                  <CTableHeaderCell className="text-end" style={{ width: '56px' }}></CTableHeaderCell>
+                  <CTableHeaderCell style={{ width: '120px' }}>Miktar</CTableHeaderCell>
+                  <CTableHeaderCell style={{ width: '145px' }}>Birim Maliyet</CTableHeaderCell>
+                  <CTableHeaderCell className="text-end" style={{ width: '120px' }}>Toplam</CTableHeaderCell>
+                  <CTableHeaderCell className="text-end" style={{ width: '48px' }}></CTableHeaderCell>
                 </CTableRow>
               </CTableHead>
               <CTableBody>
@@ -1240,7 +1223,7 @@ export function GoodsReceiptPage({ initialType = 'ManualEntry' }: { initialType?
                         <div className="d-flex flex-column">
                           <span className="fw-semibold">{line.name}</span>
                           <small className="text-body-secondary font-monospace">
-                            {line.barcode || line.code} · Mevcut stok: {onHand(card, warehouseId)}
+                            {line.barcode || line.code} · Mevcut: {onHand(card, warehouseId)}
                           </small>
                         </div>
                       </CTableDataCell>
@@ -1288,40 +1271,42 @@ export function GoodsReceiptPage({ initialType = 'ManualEntry' }: { initialType?
                 })}
               </CTableBody>
             </CTable>
-
-            <div className="d-flex flex-wrap align-items-center justify-content-end gap-4 pt-2 border-top small">
-              <span className="text-body-secondary">{itemCount} kalem</span>
-              <span className="text-body-secondary">{quantityTotal} adet</span>
-              <strong id="stock-entry-total" className="fs-6 font-monospace">{money(grandTotal)} TL</strong>
-            </div>
-          </CCardBody>
-
-          <CCardFooter className="bg-transparent border-top d-flex flex-wrap justify-content-end gap-2 px-3 py-2">
-            <CButton type="button" size="sm" color="light" className="tasko-btn-outline" onClick={() => setViewMode('list')}>
-              Vazgeç
-            </CButton>
-            {!activeMeta.isOut && (
-              <CButton
-                id="stock-entry-save-print"
-                type="button"
-                size="sm"
-                color="light"
-                className="tasko-btn-outline"
-                disabled={saving}
-                onClick={() => save(true)}
+          </div>
+        )}
+        detailTab={(
+          <CRow className="g-3">
+            <CCol md={6}>
+              <CFormLabel htmlFor="stock-entry-supplier">Tedarikçi</CFormLabel>
+              <AdornedSelect
+                id="stock-entry-supplier"
+                value={supplierId}
+                onChange={setSupplierId}
+                onAdd={() => setSupplierOpen(true)}
+                onBrowse={openSuppliers}
+                browseLabel="Tedarikçi Seç"
               >
-                <Printer size={14} className="me-1" />
-                Kaydet ve Raf Etiketlerini Yazdır
-              </CButton>
-            )}
-            <CButton id="stock-entry-save" type="submit" size="sm" color="primary" disabled={saving}>
-              {saving ? 'Kaydediliyor...' : 'Taslak Kaydet'}
-            </CButton>
-          </CCardFooter>
-        </form>
-      </CCard>
+                <option value="">Yok</option>
+                {(lookups.suppliers ?? []).map(supplier => (
+                  <option key={supplier.id} value={supplier.id}>{supplier.title}</option>
+                ))}
+              </AdornedSelect>
+            </CCol>
+            <CCol md={6}>
+              <CFormLabel htmlFor="stock-entry-note">İrsaliye No / Açıklama</CFormLabel>
+              <CFormInput
+                id="stock-entry-note"
+                size="sm"
+                value={description}
+                maxLength={500}
+                placeholder="İsteğe bağlı irsaliye no veya not..."
+                onChange={event => setDescription(event.target.value)}
+              />
+            </CCol>
+          </CRow>
+        )}
+      />
 
       {overlays}
-    </div>
+    </>
   );
 }

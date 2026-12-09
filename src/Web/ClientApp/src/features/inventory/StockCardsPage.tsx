@@ -1,4 +1,4 @@
-import { type FormEvent, useEffect, useState } from 'react';
+import { type FormEvent, type ReactNode, useEffect, useState } from 'react';
 import { isString, oneOf, usePreference } from '../../shared/storage/preferences';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
@@ -16,6 +16,8 @@ import {
   CFormSwitch,
   CFormTextarea,
   CInputGroup,
+  COffcanvas,
+  COffcanvasBody,
   CRow,
   CTable,
   CTableBody,
@@ -43,6 +45,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { readFavorites, toggleFavorite } from '../../app/favorites';
+import { useUiPreferences } from '../../components/UiPreferencesContext';
 import { panelPath } from '../../app/surfaces';
 import { AdornedSelect } from '../../shared/components/AdornedSelect';
 import { EntityLookupModal, categoryLookupColumns, partyLookupColumns } from '../../shared/components/EntityLookupModal';
@@ -322,6 +325,7 @@ function SectionHead({
 const isCardStatusFilter = oneOf<'all' | 'active' | 'passive'>('all', 'active', 'passive');
 
 export function StockCardsPage() {
+  const { formDisplayMode } = useUiPreferences();
   const navigate = useNavigate();
   const [categories, setCategories] = useState<StockCardFormCategory[]>([]);
   const [rows, setRows] = useState<StockCardListItem[]>([]);
@@ -691,6 +695,8 @@ export function StockCardsPage() {
     }
   };
 
+  let editorView: ReactNode = null;
+
   if (editor !== null) {
     const isNew = editor === 'new';
     const isReadOnly = mode === 'view' && !isNew;
@@ -716,7 +722,7 @@ export function StockCardsPage() {
     const favPath = panelPath('/stok/kartlar');
     const isFav = readFavorites().includes(favPath);
 
-    return (
+    editorView = (
       <div className="d-flex flex-column gap-3">
         <header className="tasko-detail-header">
           <div>
@@ -1576,6 +1582,10 @@ export function StockCardsPage() {
         </CCard>
       </div>
     );
+
+    if (formDisplayMode === 'page') {
+      return editorView;
+    }
   }
 
   const activeFilters: ErpActiveFilterChip[] = [];
@@ -1641,8 +1651,9 @@ export function StockCardsPage() {
   ];
 
   return (
-    <ErpListView
-      storageKey="tasko.cols.stockCards"
+    <>
+      <ErpListView
+        storageKey="tasko.cols.stockCards"
       tableId="stock-card-list"
       searchId="stock-card-search"
       icon={<Package size={20} strokeWidth={2.1} />}
@@ -1744,6 +1755,21 @@ export function StockCardsPage() {
           onClick: () => navigate(`${panelPath('/raporlar/ekstre')}?kart=${row.id}`),
         },
       ]}
-    />
+      />
+
+      {editor !== null && formDisplayMode === 'drawer' && (
+        <COffcanvas
+          placement="end"
+          visible
+          onHide={() => { setEditor(null); setDetail(null); }}
+          className="tasko-form-drawer"
+          style={{ width: '920px', maxWidth: '96vw' }}
+        >
+          <COffcanvasBody className="p-3 overflow-auto">
+            {editorView}
+          </COffcanvasBody>
+        </COffcanvas>
+      )}
+    </>
   );
 }

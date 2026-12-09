@@ -2404,3 +2404,110 @@
     text-decoration: underline;
   }
 }
+
+// =============================================================================
+// Tasko ERP — Unified Form Shell (Page & Right-Side Drawer Mode)
+// =============================================================================
+
+.tasko-form-drawer {
+  width: 720px !important;
+  max-width: 96vw;
+  background: var(--cui-card-bg) !important;
+  border-left: 1px solid var(--cui-border-color) !important;
+}
+
+.tasko-form-breadcrumb {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  font-size: 0.76rem;
+  color: var(--cui-secondary-color);
+}
+
+.tasko-form-shell-grid {
+  display: grid;
+  grid-template-columns: 196px minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+
+  @media (max-width: 767.98px) {
+    grid-template-columns: 1fr;
+    gap: 0.9rem;
+  }
+}
+
+.tasko-form-drawer .tasko-form-shell-grid {
+  grid-template-columns: 172px minmax(0, 1fr);
+  gap: 1rem;
+
+  @media (max-width: 640px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.tasko-form-tabs {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding-right: 0.85rem;
+  border-right: 1px solid var(--cui-border-color);
+
+  @media (max-width: 767.98px) {
+    flex-direction: row;
+    flex-wrap: wrap;
+    padding-right: 0;
+    padding-bottom: 0.6rem;
+    border-right: 0;
+    border-bottom: 1px solid var(--cui-border-color);
+  }
+}
+
+.tasko-form-tab-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  text-align: left;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.5rem;
+  border: 1px solid transparent !important;
+  background: transparent !important;
+  color: var(--cui-secondary-color) !important;
+  font-size: 0.84rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+
+  &:hover {
+    background: var(--cui-tertiary-bg) !important;
+    color: var(--cui-body-color) !important;
+  }
+
+  &.is-active {
+    background: var(--cui-primary-bg-subtle) !important;
+    border-color: var(--cui-primary-border-subtle) !important;
+    color: var(--cui-primary-text-emphasis) !important;
+    font-weight: 600;
+  }
+
+  @media (max-width: 767.98px) {
+    width: auto;
+  }
+}
+
+.tasko-form-body {
+  min-width: 0;
+}
+
+.tasko-form-footer {
+  background: var(--cui-card-bg);
+}
+
+.tasko-form-footer-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}

@@ -4,6 +4,7 @@ import { AppRouter } from './app/router';
 import { isB2BPath, isPanelPath, isStorefrontPath, panelPath, resolveSurface } from './app/surfaces';
 import { AuthProvider } from './components/api-authorization/AuthContext';
 import { ThemeProvider } from './components/ThemeContext';
+import { UiPreferencesProvider } from './components/UiPreferencesContext';
 import { StorefrontLayout } from './features/storefront/StorefrontLayout';
 import { B2BLayout } from './features/b2b/B2BLayout';
 
@@ -46,9 +47,11 @@ function RootShell() {
 export default function App() {
   return (
     <ThemeProvider>
-      <AuthProvider>
-        <RootShell />
-      </AuthProvider>
+      <UiPreferencesProvider>
+        <AuthProvider>
+          <RootShell />
+        </AuthProvider>
+      </UiPreferencesProvider>
     </ThemeProvider>
   );
 }

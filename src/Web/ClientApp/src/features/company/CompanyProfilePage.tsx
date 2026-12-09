@@ -18,8 +18,9 @@ import {
   CTableHeaderCell,
   CTableRow,
 } from '@coreui/react';
-import { Building2 } from 'lucide-react';
+import { Building2, Maximize2, PanelRight } from 'lucide-react';
 import { ErpPageHeader } from '../../shared/components/coreui';
+import { useUiPreferences } from '../../components/UiPreferencesContext';
 import { panelPath } from '../../app/surfaces';
 import { errorText } from '../../shared/api/httpClient';
 import { type CompanyProfile, type CompanySeries, getCompanyProfile, saveCompanyProfile } from './api/companyApi';
@@ -27,6 +28,7 @@ import { type CompanyProfile, type CompanySeries, getCompanyProfile, saveCompany
 type Series = CompanySeries;
 
 export function CompanyProfilePage() {
+  const { formDisplayMode, setFormDisplayMode } = useUiPreferences();
   const [name, setName] = useState('');
   const [taxNumber, setTaxNumber] = useState('');
   const [quantityPrecision, setQuantityPrecision] = useState('0');
@@ -156,6 +158,44 @@ export function CompanyProfilePage() {
           </CCardFooter>
         </CCard>
       </form>
+
+      <CCard className="tasko-cui-card">
+        <CCardHeader className="bg-transparent">
+          <h3 className="h6 fw-bold mb-0">Arayüz Tercihleri</h3>
+        </CCardHeader>
+        <CCardBody>
+          <div className="d-flex flex-wrap align-items-center justify-content-between gap-3">
+            <div>
+              <div className="fw-semibold">Form Açılış Modu</div>
+              <small className="text-body-secondary">
+                "+ Yeni" ve "İncele / Değiştir" formlarının tam sayfa mı yoksa sağdan açılan yandan panel (drawer) içinde mi açılacağını belirler.
+              </small>
+            </div>
+            <div className="d-inline-flex gap-2" role="group" aria-label="Form açılış modu">
+              <CButton
+                type="button"
+                size="sm"
+                color={formDisplayMode === 'page' ? 'primary' : 'light'}
+                className={formDisplayMode === 'page' ? undefined : 'tasko-btn-outline'}
+                onClick={() => setFormDisplayMode('page')}
+              >
+                <Maximize2 size={14} className="me-1" aria-hidden="true" />
+                Tam Sayfa
+              </CButton>
+              <CButton
+                type="button"
+                size="sm"
+                color={formDisplayMode === 'drawer' ? 'primary' : 'light'}
+                className={formDisplayMode === 'drawer' ? undefined : 'tasko-btn-outline'}
+                onClick={() => setFormDisplayMode('drawer')}
+              >
+                <PanelRight size={14} className="me-1" aria-hidden="true" />
+                Yandan Panel
+              </CButton>
+            </div>
+          </div>
+        </CCardBody>
+      </CCard>
     </div>
   );
 }

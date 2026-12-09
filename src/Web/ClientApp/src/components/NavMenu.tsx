@@ -14,9 +14,10 @@ import {
   CHeaderNav,
   CHeaderToggler,
 } from '@coreui/react';
-import { Bell, Building2, ChevronDown, LogOut, PanelLeftClose, PanelLeftOpen, User } from 'lucide-react';
+import { Bell, Building2, ChevronDown, LogOut, Maximize2, PanelLeftClose, PanelLeftOpen, PanelRight, User } from 'lucide-react';
 import { useAuth } from './api-authorization/AuthContext';
 import { ThemeToggle } from './ThemeToggle';
+import { useUiPreferences } from './UiPreferencesContext';
 import { getCompanyProfile } from '../features/company/api/companyApi';
 import { loadMenuBadges } from '../app/menuState';
 import { panelPath } from '../app/surfaces';
@@ -48,6 +49,7 @@ type NavMenuProps = {
 
 export function NavMenu({ collapsed = false, onToggleCollapse }: NavMenuProps = {}) {
   const { isAuthenticated, email, roles, isAdmin, logout } = useAuth();
+  const { formDisplayMode, toggleFormDisplayMode } = useUiPreferences();
   const navigate = useNavigate();
   const [companyName, setCompanyName] = useState('Tasko');
   const [badges, setBadges] = useState({ siparisler: 0, loglar: 0 });
@@ -179,6 +181,21 @@ export function NavMenu({ collapsed = false, onToggleCollapse }: NavMenuProps = 
                     </span>
                   </CDropdownItem>
                 )}
+                <CDropdownDivider />
+                <CDropdownItem
+                  as="button"
+                  type="button"
+                  className="d-flex align-items-center justify-content-between gap-3"
+                  onClick={toggleFormDisplayMode}
+                >
+                  <span className="d-inline-flex align-items-center gap-2">
+                    {formDisplayMode === 'drawer' ? <PanelRight size={15} aria-hidden="true" /> : <Maximize2 size={15} aria-hidden="true" />}
+                    <span>Form Açılış Modu</span>
+                  </span>
+                  <CBadge color="primary" shape="rounded-pill">
+                    {formDisplayMode === 'drawer' ? 'Yandan Panel' : 'Tam Sayfa'}
+                  </CBadge>
+                </CDropdownItem>
                 <CDropdownDivider />
                 <CDropdownItem as="button" type="button" className="text-danger" onClick={handleLogout}>
                   <span className="d-inline-flex align-items-center gap-2">

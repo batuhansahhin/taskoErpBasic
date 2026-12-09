@@ -9,11 +9,13 @@ import {
   CRow,
 } from '@coreui/react';
 import { Download, Pencil, Plus, Tags, Trash2 } from 'lucide-react';
+import { useUiPreferences } from '../../components/UiPreferencesContext';
 import {
   type ErpActiveFilterChip,
+  type ErpFormExtraAction,
+  ErpFormShell,
   type ErpListColumn,
   ErpListView,
-  ErpQuickModal,
   ErpStatusBadge,
 } from '../../shared/components/coreui';
 import { isString, usePreference } from '../../shared/storage/preferences';
@@ -87,6 +89,7 @@ function suggestChildCode(parent: StockCategoryItem, allRows: StockCategoryItem[
 }
 
 export function CategoriesPage() {
+  const { formDisplayMode } = useUiPreferences();
   const [rows, setRows] = useState<StockCategoryItem[]>([]);
   const [filter, setFilter] = useState('');
   const [cardTypeFilter, setCardTypeFilter] = usePreference('filters.stockCategories.cardType', '', isString);
@@ -94,6 +97,7 @@ export function CategoriesPage() {
   const [draft, setDraft] = useState<CategoryDraft>(blank());
   const [codeTouched, setCodeTouched] = useState(false);
   const [error, setError] = useState('');
+  const [formError, setFormError] = useState('');
   const [message, setMessage] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -143,6 +147,7 @@ export function CategoriesPage() {
     setDraft(blank());
     setCodeTouched(false);
     setEditing('new');
+    setFormError('');
     setError('');
     setMessage('');
   };
@@ -163,6 +168,7 @@ export function CategoriesPage() {
     });
     setCodeTouched(true);
     setEditing(row.id);
+    setFormError('');
     setError('');
     setMessage('');
   };
@@ -192,7 +198,7 @@ export function CategoriesPage() {
   const save = async (event?: FormEvent) => {
     event?.preventDefault();
     setSaving(true);
-    setError('');
+    setFormError('');
     setMessage('');
     const salesVat = Number(draft.salesVatRate || 20);
     const body = {
@@ -220,7 +226,7 @@ export function CategoriesPage() {
       setEditing(null);
       await load();
     } catch (reason) {
-      setError(errorText(reason));
+      setFormError(errorText(reason));
     } finally {
       setSaving(false);
     }
@@ -257,99 +263,102 @@ export function CategoriesPage() {
     { key: 'commission', label: 'Komisyon %', align: 'end', render: row => `%${row.defaultCommissionRate}` },
   ];
 
+  const showList = editing === null || formDisplayMode === 'drawer';
+
+  const extraActions: ErpFormExtraAction[] = typeof editing === 'number'
+    ? [
+        {
+          key: 'delete',
+          label: 'Kategoriyi Sil',
+          icon: <Trash2 size={14} aria-hidden="true" />,
+          danger: true,
+          onClick: async () => {
+            if (!window.confirm('Kategoriyi silmek istiyor musunuz?')) return;
+            setFormError('');
+            try {
+              await deleteStockCategory(editing);
+              setEditing(null);
+              setMessage('Kategori silindi.');
+              await load();
+            } catch (reason) {
+              setFormError(errorText(reason));
+            }
+          },
+        },
+      ]
+    : [];
+
   return (
     <>
-      <ErpListView
-        storageKey="stockCategories"
-        tableId="category-list"
-        searchId="category-search"
-        icon={<Tags size={20} strokeWidth={2.1} />}
-        title="Ürün Grupları"
-        subtitle="Hiyerarşik kategori kodları ve yeni stok kartı ön değer mirası"
-        error={error}
-        message={message}
-        searchValue={filter}
-        searchPlaceholder="Kod, ad veya üst kategori ara..."
-        onSearchChange={setFilter}
-        activeFilters={activeFilters}
-        onResetFilters={() => setCardTypeFilter('')}
-        drawerFilters={(
-          <div>
-            <CFormLabel htmlFor="filter-category-type">Kart Tipi</CFormLabel>
-            <CFormSelect id="filter-category-type" size="sm" value={cardTypeFilter} onChange={event => setCardTypeFilter(event.target.value)}>
-              <option value="">Tüm Kart Tipleri</option>
-              {Object.entries(cardTypeLabels).map(([value, label]) => (
-                <option key={value} value={value}>{label}</option>
-              ))}
-            </CFormSelect>
-          </div>
-        )}
-        headerActions={(
-          <>
-            <CButton type="button" size="sm" color="light" className="tasko-btn-outline" onClick={exportCsv}>
-              <Download size={14} aria-hidden="true" />
-              <span>Dışa Aktar</span>
-            </CButton>
-            <CButton id="category-new" type="button" size="sm" color="primary" onClick={openNew}>
-              <Plus size={14} aria-hidden="true" />
-              <span>Yeni Kategori</span>
-            </CButton>
-          </>
-        )}
-        columns={columns}
-        rows={visible}
-        rowKey={row => row.id}
-        onRowClick={openRow}
-        emptyText="Kategori bulunamadı."
-        rowActions={row => [
-          { key: 'edit', label: 'Değiştir', icon: <Pencil size={14} aria-hidden="true" />, onClick: () => openRow(row) },
-          { key: 'delete', label: 'Sil', icon: <Trash2 size={14} aria-hidden="true" />, danger: true, onClick: () => removeRow(row) },
-        ]}
-      />
-
-      <ErpQuickModal
-        visible={editing !== null}
-        size="lg"
-        title={editing === 'new' ? 'Yeni Kategori' : `${draft.code} — ${draft.name}`}
-        onClose={() => setEditing(null)}
-        footer={(
-          <>
-            {editing !== 'new' && (
-              <CButton
-                type="button"
-                color="danger"
-                variant="outline"
-                className="me-auto"
-                onClick={async () => {
-                  if (!window.confirm('Kategoriyi silmek istiyor musunuz?')) return;
-                  setError('');
-                  try {
-                    await deleteStockCategory(Number(editing));
-                    setEditing(null);
-                    setMessage('Kategori silindi.');
-                    await load();
-                  } catch (reason) {
-                    setError(errorText(reason));
-                  }
-                }}
-              >
-                Sil
+      {showList && (
+        <ErpListView
+          storageKey="stockCategories"
+          tableId="category-list"
+          searchId="category-search"
+          icon={<Tags size={20} strokeWidth={2.1} />}
+          title="Ürün Grupları"
+          subtitle="Hiyerarşik kategori kodları ve yeni stok kartı ön değer mirası"
+          error={error}
+          message={message}
+          searchValue={filter}
+          searchPlaceholder="Kod, ad veya üst kategori ara..."
+          onSearchChange={setFilter}
+          activeFilters={activeFilters}
+          onResetFilters={() => setCardTypeFilter('')}
+          drawerFilters={(
+            <div>
+              <CFormLabel htmlFor="filter-category-type">Kart Tipi</CFormLabel>
+              <CFormSelect id="filter-category-type" size="sm" value={cardTypeFilter} onChange={event => setCardTypeFilter(event.target.value)}>
+                <option value="">Tüm Kart Tipleri</option>
+                {Object.entries(cardTypeLabels).map(([value, label]) => (
+                  <option key={value} value={value}>{label}</option>
+                ))}
+              </CFormSelect>
+            </div>
+          )}
+          headerActions={(
+            <>
+              <CButton type="button" size="sm" color="light" className="tasko-btn-outline" onClick={exportCsv}>
+                <Download size={14} aria-hidden="true" />
+                <span>Dışa Aktar</span>
               </CButton>
-            )}
-            <CButton type="button" color="light" className="tasko-btn-outline" onClick={() => setEditing(null)}>
-              Vazgeç
-            </CButton>
-            <CButton id="category-save" type="submit" form="category-form" color="primary" disabled={saving}>
-              Kaydet
-            </CButton>
-          </>
-        )}
-      >
-        <form id="category-form" onSubmit={save}>
+              <CButton id="category-new" type="button" size="sm" color="primary" onClick={openNew}>
+                <Plus size={14} aria-hidden="true" />
+                <span>Yeni Kategori</span>
+              </CButton>
+            </>
+          )}
+          columns={columns}
+          rows={visible}
+          rowKey={row => row.id}
+          onRowClick={openRow}
+          emptyText="Kategori bulunamadı."
+          rowActions={row => [
+            { key: 'edit', label: 'Değiştir', icon: <Pencil size={14} aria-hidden="true" />, onClick: () => openRow(row) },
+            { key: 'delete', label: 'Sil', icon: <Trash2 size={14} aria-hidden="true" />, danger: true, onClick: () => removeRow(row) },
+          ]}
+        />
+      )}
+
+      <ErpFormShell
+        visible={editing !== null}
+        icon={<Tags size={18} aria-hidden="true" />}
+        breadcrumb={['Stok Yönetimi', 'Ürün Grupları']}
+        title={editing === 'new' ? 'Yeni Kategori' : draft.name || 'Kategori'}
+        subtitle="Kategori ön değerleri yeni açılan stok kartlarına otomatik miras aktarılır."
+        codeBadge={editing !== 'new' && draft.code ? draft.code : undefined}
+        formId="category-form"
+        saveButtonId="category-save"
+        onClose={() => setEditing(null)}
+        onSubmit={save}
+        error={formError}
+        saving={saving}
+        extraActions={extraActions}
+        generalTab={(
           <CRow className="g-3">
             <CCol xs={12}>
               <CFormLabel htmlFor="category-parent">Üst Kategori</CFormLabel>
-              <CFormSelect id="category-parent" value={draft.parentCategoryId} onChange={event => handleParentChange(event.target.value)}>
+              <CFormSelect id="category-parent" size="sm" value={draft.parentCategoryId} onChange={event => handleParentChange(event.target.value)}>
                 <option value="">Yok (Ana kategori)</option>
                 {parents.map(row => (
                   <option key={row.id} value={row.id}>{row.code} — {row.name}</option>
@@ -360,6 +369,7 @@ export function CategoriesPage() {
               <CFormLabel htmlFor="category-code">Kod (örn. 150 veya 150.01)</CFormLabel>
               <CFormInput
                 id="category-code"
+                size="sm"
                 value={draft.code}
                 maxLength={16}
                 required
@@ -372,11 +382,18 @@ export function CategoriesPage() {
             </CCol>
             <CCol md={7}>
               <CFormLabel htmlFor="category-name">Ad</CFormLabel>
-              <CFormInput id="category-name" value={draft.name} maxLength={200} required onChange={event => setDraft(current => ({ ...current, name: event.target.value }))} />
+              <CFormInput
+                id="category-name"
+                size="sm"
+                value={draft.name}
+                maxLength={200}
+                required
+                onChange={event => setDraft(current => ({ ...current, name: event.target.value }))}
+              />
             </CCol>
             <CCol md={6}>
               <CFormLabel htmlFor="category-card-type">Varsayılan Kart Tipi</CFormLabel>
-              <CFormSelect id="category-card-type" value={draft.cardType} onChange={event => setDraft(current => ({ ...current, cardType: event.target.value as StockCardType }))}>
+              <CFormSelect id="category-card-type" size="sm" value={draft.cardType} onChange={event => setDraft(current => ({ ...current, cardType: event.target.value as StockCardType }))}>
                 {Object.entries(cardTypeLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
               </CFormSelect>
             </CCol>
@@ -384,6 +401,7 @@ export function CategoriesPage() {
               <CFormLabel htmlFor="category-unit">Temel Birim</CFormLabel>
               <CFormInput
                 id="category-unit"
+                size="sm"
                 list="category-unit-options"
                 value={draft.unitCode}
                 maxLength={8}
@@ -398,29 +416,50 @@ export function CategoriesPage() {
               <CFormCheck id="category-can-purchase" label="Satınalınabilir" checked={draft.canPurchase} onChange={event => setDraft(current => ({ ...current, canPurchase: event.target.checked }))} />
               <CFormCheck id="category-can-sell" label="Satılabilir" checked={draft.canSell} onChange={event => setDraft(current => ({ ...current, canSell: event.target.checked }))} />
             </CCol>
-            <CCol md={3}>
+          </CRow>
+        )}
+        detailTab={(
+          <CRow className="g-3">
+            <CCol md={6}>
               <CFormLabel htmlFor="category-purchase-vat">Alış KDV</CFormLabel>
-              <CFormSelect id="category-purchase-vat" value={draft.purchaseVatRate} onChange={event => setDraft(current => ({ ...current, purchaseVatRate: event.target.value }))}>
+              <CFormSelect id="category-purchase-vat" size="sm" value={draft.purchaseVatRate} onChange={event => setDraft(current => ({ ...current, purchaseVatRate: event.target.value }))}>
                 {vatRates.map(rate => <option key={rate} value={rate}>%{rate}</option>)}
               </CFormSelect>
             </CCol>
-            <CCol md={3}>
+            <CCol md={6}>
               <CFormLabel htmlFor="category-sales-vat">Satış KDV</CFormLabel>
-              <CFormSelect id="category-sales-vat" value={draft.salesVatRate} onChange={event => setDraft(current => ({ ...current, salesVatRate: event.target.value }))}>
+              <CFormSelect id="category-sales-vat" size="sm" value={draft.salesVatRate} onChange={event => setDraft(current => ({ ...current, salesVatRate: event.target.value }))}>
                 {vatRates.map(rate => <option key={rate} value={rate}>%{rate}</option>)}
               </CFormSelect>
             </CCol>
-            <CCol md={3}>
-              <CFormLabel htmlFor="category-packaging">Paketleme (TL)</CFormLabel>
-              <CFormInput id="category-packaging" type="number" min="0" step="0.0001" value={draft.defaultPackagingCost} onChange={event => setDraft(current => ({ ...current, defaultPackagingCost: event.target.value }))} />
+            <CCol md={6}>
+              <CFormLabel htmlFor="category-packaging">Varsayılan Paketleme Maliyeti (TL)</CFormLabel>
+              <CFormInput
+                id="category-packaging"
+                size="sm"
+                type="number"
+                min="0"
+                step="0.0001"
+                value={draft.defaultPackagingCost}
+                onChange={event => setDraft(current => ({ ...current, defaultPackagingCost: event.target.value }))}
+              />
             </CCol>
-            <CCol md={3}>
-              <CFormLabel htmlFor="category-commission">Komisyon %</CFormLabel>
-              <CFormInput id="category-commission" type="number" min="0" max="100" step="0.0001" value={draft.defaultCommissionRate} onChange={event => setDraft(current => ({ ...current, defaultCommissionRate: event.target.value }))} />
+            <CCol md={6}>
+              <CFormLabel htmlFor="category-commission">Varsayılan Komisyon Oranı (%)</CFormLabel>
+              <CFormInput
+                id="category-commission"
+                size="sm"
+                type="number"
+                min="0"
+                max="100"
+                step="0.0001"
+                value={draft.defaultCommissionRate}
+                onChange={event => setDraft(current => ({ ...current, defaultCommissionRate: event.target.value }))}
+              />
             </CCol>
           </CRow>
-        </form>
-      </ErpQuickModal>
+        )}
+      />
     </>
   );
 }
