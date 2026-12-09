@@ -13,7 +13,12 @@
     <title>Tasko ERP</title>
     <script>
       (function () {
-        var theme = localStorage.getItem('picoColorScheme') || 'light';
+        var theme = 'light';
+        try {
+          var stored = localStorage.getItem('tasko:v1:theme');
+          theme = stored ? JSON.parse(stored) : (localStorage.getItem('picoColorScheme') || 'light');
+        } catch (e) { theme = 'light'; }
+        if (theme !== 'auto' && theme !== 'dark') theme = 'light';
         var resolved = theme === 'auto'
           ? (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
           : theme;
@@ -24,6 +29,6 @@
   </head>
   <body>
     <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
+    <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

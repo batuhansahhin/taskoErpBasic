@@ -1,7 +1,7 @@
 import { http } from '../../../shared/api/httpClient';
-import { readMigratedLocalStorage } from '../../../shared/utils/localStorageMigrate';
+import { readRawPreference, removePreference, writePreference } from '../../../shared/storage/preferences';
 
-const storageKey = 'tasko-b2b-session';
+const preferenceName = 'b2b.session';
 
 export type B2BSession = {
   sessionKey: string;
@@ -43,20 +43,20 @@ export type B2BOrderResult = {
   currentBalance: number;
 };
 
+function isB2BSession(value: unknown): value is B2BSession {
+  return typeof value === 'object' && value !== null && typeof (value as { sessionKey?: unknown }).sessionKey === 'string';
+}
+
 export function readB2BSession(): B2BSession | null {
-  try {
-    const raw = readMigratedLocalStorage(storageKey);
-    return raw ? JSON.parse(raw) as B2BSession : null;
-  } catch {
-    return null;
-  }
+  const value = readRawPreference(preferenceName);
+  return isB2BSession(value) ? value : null;
 }
 
 export function clearB2BSession() {
-  localStorage.removeItem(storageKey);
+  removePreference(preferenceName);
 }
 
-function authHeaders() {
+function authHeaders(): Record<string, string> {
   const session = readB2BSession();
   return session?.sessionKey ? { Authorization: `Bearer ${session.sessionKey}` } : {};
 }
@@ -66,7 +66,7 @@ export async function loginB2B(dealerLoginCode: string, password: string) {
     method: 'POST',
     body: JSON.stringify({ dealerLoginCode, password }),
   });
-  localStorage.setItem(storageKey, JSON.stringify(session));
+  writePreference(preferenceName, session);
   return session;
 }
 

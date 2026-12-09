@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { type ChangeEvent, type FormEvent, useState } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { panelPath } from '../../app/surfaces';
 import { useAuth } from './AuthContext';
@@ -11,18 +11,19 @@ export function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     try {
       await login(email, password);
-      const returnUrl = location.state?.returnUrl || panelPath();
+      const state = location.state as { returnUrl?: string } | null;
+      const returnUrl = state?.returnUrl || panelPath();
       navigate(returnUrl, { replace: true });
     } catch {
       setInvalid(true);
     }
   };
 
-  const handleChange = (setter) => (e) => {
+  const handleChange = (setter: (value: string) => void) => (e: ChangeEvent<HTMLInputElement>) => {
     setInvalid(false);
     setter(e.target.value);
   };

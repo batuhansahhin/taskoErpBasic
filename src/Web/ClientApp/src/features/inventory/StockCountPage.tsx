@@ -1,10 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import {
-  CAlert,
   CButton,
-  CCard,
-  CCardBody,
-  CCardFooter,
   CCol,
   CFormInput,
   CFormLabel,
@@ -17,13 +13,14 @@ import {
   CTableHeaderCell,
   CTableRow,
 } from '@coreui/react';
-import { ArrowLeft, CheckCircle2, ClipboardCheck, Eye, Plus, Trash2 } from 'lucide-react';
+import { CheckCircle2, ClipboardCheck, Eye, Plus, Trash2 } from 'lucide-react';
+import { useUiPreferences } from '../../components/UiPreferencesContext';
 import { BarcodeScannerInput } from '../../shared/components/BarcodeScannerInput';
 import {
   type ErpActiveFilterChip,
+  ErpFormShell,
   type ErpListColumn,
   ErpListView,
-  ErpPageHeader,
   ErpQuickModal,
   type ErpRowActionItem,
   ErpStatusBadge,
@@ -32,6 +29,10 @@ import { errorText } from '../../shared/api/httpClient';
 import { money } from '../../shared/utils/formatters';
 import {
   getStockEntry,
+  type LookupItem,
+  type StockEntryCardLookup,
+  type StockEntryDetail,
+  type StockEntryLine,
   getStockEntryLookups,
   listStockEntries,
   postStockEntry,
@@ -52,14 +53,15 @@ type CountDocRow = {
 };
 
 export function StockCountPage() {
+  const { formDisplayMode } = useUiPreferences();
   const barcodeRef = useRef<HTMLInputElement>(null);
   const [viewMode, setViewMode] = useState<'list' | 'form'>('list');
 
   // Lookups & list
-  const [warehouses, setWarehouses] = useState<any[]>([]);
-  const [cards, setCards] = useState<any[]>([]);
+  const [warehouses, setWarehouses] = useState<LookupItem[]>([]);
+  const [cards, setCards] = useState<StockEntryCardLookup[]>([]);
   const [rows, setRows] = useState<CountDocRow[]>([]);
-  const [detail, setDetail] = useState<any>(null);
+  const [detail, setDetail] = useState<StockEntryDetail | null>(null);
 
   // List filters
   const [search, setSearch] = useState('');
@@ -326,7 +328,7 @@ export function StockCountPage() {
               </CTableRow>
             </CTableHead>
             <CTableBody>
-              {(detail.lines ?? []).map((line: any, idx: number) => (
+              {(detail.lines ?? []).map((line: StockEntryLine, idx: number) => (
                 <CTableRow key={`${line.code}-${idx}`}>
                   <CTableDataCell>{line.code} — {line.name}</CTableDataCell>
                   <CTableDataCell className="font-monospace">{line.barcode || '—'}</CTableDataCell>
@@ -341,9 +343,11 @@ export function StockCountPage() {
     </ErpQuickModal>
   );
 
-  if (viewMode === 'list') {
-    return (
-      <>
+  const showList = viewMode === 'list' || formDisplayMode === 'drawer';
+
+  return (
+    <>
+      {showList && (
         <ErpListView<CountDocRow>
           storageKey="tasko.cols.stockCount"
           tableId="stock-count-list"
@@ -424,37 +428,24 @@ export function StockCountPage() {
           rowActions={rowActions}
           emptyText="Henüz sayım farkı fişi yok."
         />
-        {detailModal}
-      </>
-    );
-  }
+      )}
 
-  return (
-    <div className="d-flex flex-column gap-3">
-      <ErpPageHeader
+      <ErpFormShell
+        visible={viewMode === 'form'}
         icon={<ClipboardCheck size={18} />}
+        breadcrumb={['Stok Yönetimi', 'Sayım Farkı Fişleri']}
         title="Yeni Stok Sayımı"
         subtitle="Depoyu seçin, ürünleri barkodla veya kodla ekleyip sayılan miktarları girin."
-        actions={(
-          <CButton
-            type="button"
-            size="sm"
-            color="light"
-            className="tasko-btn-outline"
-            onClick={() => setViewMode('list')}
-          >
-            <ArrowLeft size={14} aria-hidden="true" />
-            <span>Listeye Dön</span>
-          </CButton>
-        )}
-      />
-
-      {error && <CAlert color="danger" className="mb-0 py-2 small">{error}</CAlert>}
-      {message && <CAlert color="success" id="count-message" className="mb-0 py-2 small">{message}</CAlert>}
-
-      <CCard className="tasko-cui-card tasko-calm-form">
-        <form id="count-form" onSubmit={submit}>
-          <CCardBody className="d-flex flex-column gap-3">
+        statusBadge={{ tone: 'warning', label: 'Taslak' }}
+        error={viewMode === 'form' ? error : ''}
+        formId="count-form"
+        saveButtonId="count-save"
+        saveLabel="Kaydet"
+        saving={saving}
+        onClose={() => setViewMode('list')}
+        onSubmit={submit}
+        generalTab={(
+          <div className="d-flex flex-column gap-3">
             <CRow className="g-3 align-items-end">
               <CCol md={4}>
                 <CFormLabel htmlFor="count-warehouse">Depo</CFormLabel>
@@ -498,10 +489,10 @@ export function StockCountPage() {
             <CTable hover responsive className="tasko-cui-table mb-0">
               <CTableHead>
                 <CTableRow>
-                  <CTableHeaderCell style={{ width: '160px' }}>Kod</CTableHeaderCell>
+                  <CTableHeaderCell style={{ width: '150px' }}>Kod</CTableHeaderCell>
                   <CTableHeaderCell>Ürün</CTableHeaderCell>
-                  <CTableHeaderCell style={{ width: '160px' }}>Sayılan Miktar</CTableHeaderCell>
-                  <CTableHeaderCell className="text-end" style={{ width: '56px' }}></CTableHeaderCell>
+                  <CTableHeaderCell style={{ width: '150px' }}>Sayılan Miktar</CTableHeaderCell>
+                  <CTableHeaderCell className="text-end" style={{ width: '48px' }}></CTableHeaderCell>
                 </CTableRow>
               </CTableHead>
               <CTableBody>
@@ -543,20 +534,21 @@ export function StockCountPage() {
                 ))}
               </CTableBody>
             </CTable>
-          </CCardBody>
-
-          <CCardFooter className="bg-transparent border-top d-flex justify-content-end gap-2 px-3 py-2">
-            <CButton type="button" size="sm" color="light" className="tasko-btn-outline" onClick={() => setViewMode('list')}>
-              Vazgeç
-            </CButton>
-            <CButton id="count-save" type="submit" size="sm" color="primary" disabled={saving}>
-              {saving ? 'Kaydediliyor...' : 'Taslak Kaydet'}
-            </CButton>
-          </CCardFooter>
-        </form>
-      </CCard>
+          </div>
+        )}
+        detailTab={(
+          <div className="d-flex flex-column gap-2 small text-body-secondary">
+            <p className="mb-0">
+              Sayım kaydedildiğinde mevcut depo stoğu ile sayılan miktar arasındaki fark için <strong>Taslak</strong> sayım farkı fişi oluşturulur.
+            </p>
+            <p className="mb-0">
+              Stok bakiyesi, taslak belge listeden <strong>Onayla / İşle</strong> ile onaylandığında güncellenir. Toplam satır: <strong>{lines.length}</strong>.
+            </p>
+          </div>
+        )}
+      />
 
       {detailModal}
-    </div>
+    </>
   );
 }

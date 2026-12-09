@@ -1,4 +1,5 @@
-import { type FormEvent, useEffect, useState } from 'react';
+import { type FormEvent, type ReactNode, useEffect, useState } from 'react';
+import { isString, oneOf, usePreference } from '../../shared/storage/preferences';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   CAlert,
@@ -15,6 +16,8 @@ import {
   CFormSwitch,
   CFormTextarea,
   CInputGroup,
+  COffcanvas,
+  COffcanvasBody,
   CRow,
   CTable,
   CTableBody,
@@ -42,6 +45,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { readFavorites, toggleFavorite } from '../../app/favorites';
+import { useUiPreferences } from '../../components/UiPreferencesContext';
 import { panelPath } from '../../app/surfaces';
 import { AdornedSelect } from '../../shared/components/AdornedSelect';
 import { EntityLookupModal, categoryLookupColumns, partyLookupColumns } from '../../shared/components/EntityLookupModal';
@@ -318,14 +322,17 @@ function SectionHead({
   );
 }
 
+const isCardStatusFilter = oneOf<'all' | 'active' | 'passive'>('all', 'active', 'passive');
+
 export function StockCardsPage() {
+  const { formDisplayMode } = useUiPreferences();
   const navigate = useNavigate();
   const [categories, setCategories] = useState<StockCardFormCategory[]>([]);
   const [rows, setRows] = useState<StockCardListItem[]>([]);
   const [suppliers, setSuppliers] = useState<SupplierLookupItem[]>([]);
   const [filter, setFilter] = useState('');
-  const [categoryFilter, setCategoryFilter] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'passive'>('all');
+  const [categoryFilter, setCategoryFilter] = usePreference('filters.stockCards.category', '', isString);
+  const [statusFilter, setStatusFilter] = usePreference<'all' | 'active' | 'passive'>('filters.stockCards.status', 'all', isCardStatusFilter);
   const [editor, setEditor] = useState<'new' | number | null>(null);
   const [mode, setMode] = useState<EditorMode>('view');
   const [detail, setDetail] = useState<StockCardDetailDto | null>(null);
@@ -688,6 +695,8 @@ export function StockCardsPage() {
     }
   };
 
+  let editorView: ReactNode = null;
+
   if (editor !== null) {
     const isNew = editor === 'new';
     const isReadOnly = mode === 'view' && !isNew;
@@ -713,7 +722,7 @@ export function StockCardsPage() {
     const favPath = panelPath('/stok/kartlar');
     const isFav = readFavorites().includes(favPath);
 
-    return (
+    editorView = (
       <div className="d-flex flex-column gap-3">
         <header className="tasko-detail-header">
           <div>
@@ -864,7 +873,7 @@ export function StockCardsPage() {
                         <CRow className="g-3">
                           <CCol md={4}>
                             <CFormLabel htmlFor="stock-card-code">Kod</CFormLabel>
-                            <CFormInput id="stock-card-code" value={displayCode} readOnly />
+                            <CFormInput size="sm" id="stock-card-code" value={displayCode} readOnly />
                           </CCol>
                           <CCol md={4}>
                             <CFormLabel htmlFor="stock-card-category">Kategori</CFormLabel>
@@ -894,7 +903,7 @@ export function StockCardsPage() {
                           </CCol>
                           <CCol md={4}>
                             <CFormLabel htmlFor="stock-card-type">Kart Tipi</CFormLabel>
-                            <CFormSelect
+                            <CFormSelect size="sm"
                               id="stock-card-type"
                               value={draft.cardType}
                               disabled={Boolean(detail?.cardTypeLocked)}
@@ -914,7 +923,7 @@ export function StockCardsPage() {
 
                           <CCol md={8}>
                             <CFormLabel htmlFor="stock-card-name">Ürün Adı</CFormLabel>
-                            <CFormInput
+                            <CFormInput size="sm"
                               id="stock-card-name"
                               value={draft.name}
                               maxLength={200}
@@ -928,7 +937,7 @@ export function StockCardsPage() {
                           </CCol>
                           <CCol md={4}>
                             <CFormLabel htmlFor="stock-card-unit">Temel Birim</CFormLabel>
-                            <CFormSelect
+                            <CFormSelect size="sm"
                               id="stock-card-unit"
                               value={commonUnits.includes(draft.unitCode) ? draft.unitCode : 'AD'}
                               onChange={event => setDraft(current => ({ ...current, unitCode: event.target.value }))}
@@ -939,7 +948,7 @@ export function StockCardsPage() {
 
                           <CCol md={4}>
                             <CFormLabel htmlFor="stock-card-barcode">Ana Barkod</CFormLabel>
-                            <CFormInput
+                            <CFormInput size="sm"
                               id="stock-card-barcode"
                               value={draft.barcode}
                               maxLength={32}
@@ -948,7 +957,7 @@ export function StockCardsPage() {
                           </CCol>
                           <CCol md={4}>
                             <CFormLabel htmlFor="stock-card-supplier-code">Tedarikçi Kodu</CFormLabel>
-                            <CFormInput
+                            <CFormInput size="sm"
                               id="stock-card-supplier-code"
                               value={draft.supplierProductCode}
                               maxLength={64}
@@ -959,7 +968,7 @@ export function StockCardsPage() {
                           <CCol md={4}>
                             <CFormLabel htmlFor="stock-card-extra-barcode">Ek Barkod</CFormLabel>
                             <CInputGroup>
-                              <CFormInput
+                              <CFormInput size="sm"
                                 id="stock-card-extra-barcode"
                                 value={draft.extraBarcode}
                                 maxLength={32}
@@ -995,7 +1004,7 @@ export function StockCardsPage() {
                         <CRow className="g-3">
                           <CCol md={4}>
                             <CFormLabel htmlFor="stock-card-purchase-vat">Alış KDV</CFormLabel>
-                            <CFormSelect
+                            <CFormSelect size="sm"
                               id="stock-card-purchase-vat"
                               value={draft.purchaseVatRate}
                               onChange={event => setDraft(current => ({ ...current, purchaseVatRate: event.target.value }))}
@@ -1005,7 +1014,7 @@ export function StockCardsPage() {
                           </CCol>
                           <CCol md={4}>
                             <CFormLabel htmlFor="stock-card-sales-vat">Satış KDV</CFormLabel>
-                            <CFormSelect
+                            <CFormSelect size="sm"
                               id="stock-card-sales-vat"
                               value={draft.salesVatRate}
                               onChange={event => setDraft(current => ({ ...current, salesVatRate: event.target.value }))}
@@ -1573,6 +1582,10 @@ export function StockCardsPage() {
         </CCard>
       </div>
     );
+
+    if (formDisplayMode === 'page') {
+      return editorView;
+    }
   }
 
   const activeFilters: ErpActiveFilterChip[] = [];
@@ -1638,8 +1651,9 @@ export function StockCardsPage() {
   ];
 
   return (
-    <ErpListView
-      storageKey="tasko.cols.stockCards"
+    <>
+      <ErpListView
+        storageKey="tasko.cols.stockCards"
       tableId="stock-card-list"
       searchId="stock-card-search"
       icon={<Package size={20} strokeWidth={2.1} />}
@@ -1741,6 +1755,21 @@ export function StockCardsPage() {
           onClick: () => navigate(`${panelPath('/raporlar/ekstre')}?kart=${row.id}`),
         },
       ]}
-    />
+      />
+
+      {editor !== null && formDisplayMode === 'drawer' && (
+        <COffcanvas
+          placement="end"
+          visible
+          onHide={() => { setEditor(null); setDetail(null); }}
+          className="tasko-form-drawer"
+          style={{ width: '920px', maxWidth: '96vw' }}
+        >
+          <COffcanvasBody className="p-3 overflow-auto">
+            {editorView}
+          </COffcanvasBody>
+        </COffcanvas>
+      )}
+    </>
   );
 }

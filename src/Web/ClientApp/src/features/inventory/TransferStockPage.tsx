@@ -1,10 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import {
-  CAlert,
   CButton,
-  CCard,
-  CCardBody,
-  CCardFooter,
   CCol,
   CFormInput,
   CFormLabel,
@@ -17,13 +13,14 @@ import {
   CTableHeaderCell,
   CTableRow,
 } from '@coreui/react';
-import { ArrowLeft, ArrowLeftRight, CheckCircle2, Eye, Plus, Trash2 } from 'lucide-react';
+import { ArrowLeftRight, CheckCircle2, Eye, Plus, Trash2 } from 'lucide-react';
+import { useUiPreferences } from '../../components/UiPreferencesContext';
 import { BarcodeScannerInput } from '../../shared/components/BarcodeScannerInput';
 import {
   type ErpActiveFilterChip,
+  ErpFormShell,
   type ErpListColumn,
   ErpListView,
-  ErpPageHeader,
   ErpQuickModal,
   type ErpRowActionItem,
   ErpStatusBadge,
@@ -33,6 +30,10 @@ import { money, todayInput } from '../../shared/utils/formatters';
 import {
   createStockEntry,
   getStockEntry,
+  type LookupItem,
+  type StockEntryCardLookup,
+  type StockEntryDetail,
+  type StockEntryLine,
   getStockEntryLookups,
   listStockEntries,
   postStockEntry,
@@ -52,13 +53,14 @@ type TransferDocRow = {
 };
 
 export function TransferStockPage() {
+  const { formDisplayMode } = useUiPreferences();
   const barcodeRef = useRef<HTMLInputElement>(null);
   const [viewMode, setViewMode] = useState<'list' | 'form'>('list');
 
-  const [warehouses, setWarehouses] = useState<any[]>([]);
-  const [cards, setCards] = useState<any[]>([]);
+  const [warehouses, setWarehouses] = useState<LookupItem[]>([]);
+  const [cards, setCards] = useState<StockEntryCardLookup[]>([]);
   const [rows, setRows] = useState<TransferDocRow[]>([]);
-  const [detail, setDetail] = useState<any>(null);
+  const [detail, setDetail] = useState<StockEntryDetail | null>(null);
 
   // List filters
   const [search, setSearch] = useState('');
@@ -335,7 +337,7 @@ export function TransferStockPage() {
               </CTableRow>
             </CTableHead>
             <CTableBody>
-              {(detail.lines ?? []).map((line: any, idx: number) => (
+              {(detail.lines ?? []).map((line: StockEntryLine, idx: number) => (
                 <CTableRow key={`${line.code}-${idx}`}>
                   <CTableDataCell>{line.code} — {line.name}</CTableDataCell>
                   <CTableDataCell className="font-monospace">{line.barcode || '—'}</CTableDataCell>
@@ -350,9 +352,11 @@ export function TransferStockPage() {
     </ErpQuickModal>
   );
 
-  if (viewMode === 'list') {
-    return (
-      <>
+  const showList = viewMode === 'list' || formDisplayMode === 'drawer';
+
+  return (
+    <>
+      {showList && (
         <ErpListView<TransferDocRow>
           storageKey="tasko.cols.stockTransfer"
           tableId="stock-transfer-list"
@@ -421,33 +425,24 @@ export function TransferStockPage() {
           rowActions={rowActions}
           emptyText="Henüz transfer belgesi yok."
         />
-        {detailModal}
-      </>
-    );
-  }
+      )}
 
-  return (
-    <div className="d-flex flex-column gap-3">
-      <ErpPageHeader
+      <ErpFormShell
+        visible={viewMode === 'form'}
         icon={<ArrowLeftRight size={18} />}
+        breadcrumb={['Stok Yönetimi', 'Depolar Arası Transfer']}
         title="Yeni Depolar Arası Transfer"
         subtitle="Kaynak ve hedef depoyu seçin, aktarılacak ürünleri ekleyin."
-        actions={(
-          <CButton type="button" size="sm" color="light" className="tasko-btn-outline" onClick={() => setViewMode('list')}>
-            <ArrowLeft size={14} aria-hidden="true" />
-            <span>Listeye Dön</span>
-          </CButton>
-        )}
-      />
-
-      {error && <CAlert color="danger" className="mb-0 py-2 small">{error}</CAlert>}
-      {message && <CAlert color="success" className="mb-0 py-2 small">{message}</CAlert>}
-
-      <CCard className="tasko-cui-card tasko-calm-form">
-        <form id="transfer-form" onSubmit={submit}>
-          <CCardBody className="d-flex flex-column gap-3">
+        error={viewMode === 'form' ? error : ''}
+        formId="transfer-form"
+        saveLabel="Kaydet"
+        saving={saving}
+        onClose={() => setViewMode('list')}
+        onSubmit={submit}
+        generalTab={(
+          <div className="d-flex flex-column gap-3">
             <CRow className="g-3">
-              <CCol md={3}>
+              <CCol md={4}>
                 <CFormLabel htmlFor="transfer-date">Tarih</CFormLabel>
                 <CFormInput id="transfer-date" type="date" size="sm" value={date} onChange={event => setDate(event.target.value)} required />
               </CCol>
@@ -457,7 +452,7 @@ export function TransferStockPage() {
                   {warehouses.map(warehouse => <option key={warehouse.id} value={warehouse.id}>{warehouse.title}</option>)}
                 </CFormSelect>
               </CCol>
-              <CCol md={5}>
+              <CCol md={4}>
                 <CFormLabel htmlFor="transfer-target">Hedef Depo</CFormLabel>
                 <CFormSelect id="transfer-target" size="sm" value={targetId} onChange={event => setTargetId(event.target.value)} required>
                   {warehouses.map(warehouse => <option key={warehouse.id} value={warehouse.id}>{warehouse.title}</option>)}
@@ -485,10 +480,10 @@ export function TransferStockPage() {
             <CTable hover responsive className="tasko-cui-table mb-0">
               <CTableHead>
                 <CTableRow>
-                  <CTableHeaderCell style={{ width: '160px' }}>Kod</CTableHeaderCell>
+                  <CTableHeaderCell style={{ width: '150px' }}>Kod</CTableHeaderCell>
                   <CTableHeaderCell>Ürün</CTableHeaderCell>
-                  <CTableHeaderCell style={{ width: '160px' }}>Miktar</CTableHeaderCell>
-                  <CTableHeaderCell className="text-end" style={{ width: '56px' }}></CTableHeaderCell>
+                  <CTableHeaderCell style={{ width: '150px' }}>Miktar</CTableHeaderCell>
+                  <CTableHeaderCell className="text-end" style={{ width: '48px' }}></CTableHeaderCell>
                 </CTableRow>
               </CTableHead>
               <CTableBody>
@@ -530,20 +525,21 @@ export function TransferStockPage() {
                 ))}
               </CTableBody>
             </CTable>
-          </CCardBody>
-
-          <CCardFooter className="bg-transparent border-top d-flex justify-content-end gap-2 px-3 py-2">
-            <CButton type="button" size="sm" color="light" className="tasko-btn-outline" onClick={() => setViewMode('list')}>
-              Vazgeç
-            </CButton>
-            <CButton type="submit" size="sm" color="primary" disabled={saving}>
-              {saving ? 'İşleniyor...' : 'Transferi Kaydet ve İşle'}
-            </CButton>
-          </CCardFooter>
-        </form>
-      </CCard>
+          </div>
+        )}
+        detailTab={(
+          <div className="d-flex flex-column gap-2 small text-body-secondary">
+            <p className="mb-0">
+              Transfer kaydedildiğinde kaynak depodan çıkış ve hedef depoya giriş tek işlemde otomatik olarak işlenir.
+            </p>
+            <p className="mb-0">
+              Toplam kalem: <strong>{lines.length}</strong>.
+            </p>
+          </div>
+        )}
+      />
 
       {detailModal}
-    </div>
+    </>
   );
 }

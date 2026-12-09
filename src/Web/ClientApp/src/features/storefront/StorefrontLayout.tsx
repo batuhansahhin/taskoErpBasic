@@ -87,6 +87,7 @@ function StorefrontFrame({ children }: { children: ReactNode }) {
   return (
     <div
       className="storefront"
+      data-coreui-theme="light"
       style={primary ? {
         ['--store-accent' as string]: primary,
         ['--store-accent-soft' as string]: `color-mix(in srgb, ${primary} 16%, white)`,

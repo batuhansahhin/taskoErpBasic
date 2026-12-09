@@ -26,7 +26,8 @@ Referans: **Stok Kartları Listesi** (`features/inventory/StockCardsPage.tsx`). 
 | Tablo | Beyaz `CCard` içinde arama kutusu, dinamik kolonlu tıklanabilir `CTable`, altta `ErpPaginationBar` |
 | Satır aksiyonu | Her satırın sağında yalnızca tek `...` menüsü (`ErpRowActions`: `İncele`, `Değiştir`, `Onayla/Post`, `Sil`). Ayrı `Düzenle` veya çöp kutusu butonu yok |
 | Satır içi form yasak | Tablonun üstüne `Kod / Ad / Ekle` gibi doğrudan form konmaz (eski `Depolar` ekranı örneği yasaktır) |
-| Yeni / düzenle | Yalnızca `+ Yeni [Kayıt]` veya satır menüsünden açılan çekmece (`COffcanvas`), modal ya da ayrı form görünümü. Form ile geçmiş belgeler tablosu aynı ekranda alt alta durmaz |
+| Yeni / düzenle | Tüm `+ Yeni [Kayıt]` ve `İncele / Değiştir` formları `shared/components/coreui/ErpFormShell` ile açılır. `UiPreferencesContext` (`formDisplayMode`: `'page' | 'drawer'`, `shared/storage/preferences` → `form.displayMode`) tercihine göre tam sayfa veya sağdan `720px` `COffcanvas` olarak render edilir. Form ile geçmiş belgeler tablosu asla aynı ekranda alt alta durmaz |
+| Form sekmeleri & aksiyon barı | Özel çok sekmeli kartlar (`Stok Kartı`) hariç tüm standart formlar solda dikey 2 sabit sekme (`Genel Bilgiler`, `Detay Bilgiler`) kullanır. Altta sabit, sağa hizalı tek aksiyon barı bulunur: `Vazgeç` + tek ana `--cui-primary` `Kaydet` butonu (mor renk yasak); yazdırma / ek işlemler `Diğer ▾` menüsünde toplanır |
 | Form ölçüsü | Input/select `size="sm"` (36–38px), orantılı butonlar; dosya alanı `CFormInput type="file" size="sm"` (ham tarayıcı butonu veya tam genişlik buton yok) |
 
 ## Doğrulama

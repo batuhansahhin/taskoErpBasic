@@ -1,4 +1,38 @@
-export const channelOrder = ['Store', 'Trendyol', 'Hepsiburada', 'Ciceksepeti'];
+export const channelOrder = ['Store', 'Trendyol', 'Hepsiburada', 'Ciceksepeti'] as const;
+
+export type NetProfitField =
+  | 'salePrice'
+  | 'vatRate'
+  | 'commissionRate'
+  | 'outgoingShippingCost'
+  | 'returnShippingCost'
+  | 'extraLogisticsFee'
+  | 'packagingCost'
+  | 'platformServiceFee'
+  | 'withholdingTaxRate'
+  | 'adCostRate'
+  | 'estimatedReturnRate'
+  | 'damageLossRate';
+
+export type NetProfitInput = { readonly [K in NetProfitField]?: unknown };
+
+export type ChannelProfitRow = Record<NetProfitField, number> & { channel: string; isActive: boolean };
+
+export type NetProfitResult = {
+  commission: number;
+  serviceVat: number;
+  withholding: number;
+  adCost: number;
+  channelDeduction: number;
+  returnRisk: number;
+  returnCostCredit: number;
+  damageCost: number;
+  netVat: number;
+  netProfit: number;
+  marginPercent: number;
+};
+
+export type ProfitTone = 'idle' | 'loss' | 'warn' | 'ok';
 
 export const marketplaceDefaults = {
   commissionRate: 15,
@@ -13,7 +47,7 @@ export const marketplaceDefaults = {
   damageLossRate: 2,
 };
 
-export function blankChannel(channel) {
+export function blankChannel(channel: string): ChannelProfitRow {
   return {
     channel,
     salePrice: 0,
@@ -32,29 +66,29 @@ export function blankChannel(channel) {
   };
 }
 
-export function blankChannels() {
-  return channelOrder.map(blankChannel);
+export function blankChannels(): ChannelProfitRow[] {
+  return channelOrder.map(channel => blankChannel(channel));
 }
 
-function round4(value) {
+function round4(value: number) {
   if (!Number.isFinite(value)) return 0;
   const sign = value < 0 ? -1 : 1;
   const rounded = Number(Math.round(Number(`${Math.abs(value).toFixed(8)}e4`)) + 'e-4');
   return sign * rounded;
 }
 
-function vatOf(gross, vatRate) {
+function vatOf(gross: number, vatRate: number) {
   const rate = vatRate / 100;
   if (!gross || !rate) return 0;
   return round4(gross - gross / (1 + rate));
 }
 
-export function numberOrZero(value) {
+export function numberOrZero(value: unknown) {
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
-export function calculateNetProfit(row, unitCost) {
+export function calculateNetProfit(row: NetProfitInput, unitCost: unknown): NetProfitResult {
   const salePrice = numberOrZero(row.salePrice);
   const cost = numberOrZero(unitCost);
   const vatRate = numberOrZero(row.vatRate);
@@ -88,8 +122,13 @@ export function calculateNetProfit(row, unitCost) {
   return { commission, serviceVat, withholding, adCost, channelDeduction, returnRisk, returnCostCredit, damageCost, netVat, netProfit, marginPercent };
 }
 
-export function suggestSalePrice(row, unitCost, targetProfit, targetMargin) {
-  const meets = (price) => {
+export function suggestSalePrice(
+  row: NetProfitInput,
+  unitCost: unknown,
+  targetProfit: number | null,
+  targetMargin: number | null,
+): number | null {
+  const meets = (price: number) => {
     const result = calculateNetProfit({ ...row, salePrice: price }, unitCost);
     if (targetProfit !== null && result.netProfit < targetProfit) return false;
     if (targetMargin !== null && result.marginPercent < targetMargin) return false;
@@ -114,14 +153,14 @@ export function suggestSalePrice(row, unitCost, targetProfit, targetMargin) {
   return high / 100;
 }
 
-export function roundUpToNinety(price) {
+export function roundUpToNinety(price: number) {
   const kurus = Math.round((price + Number.EPSILON) * 100) / 100;
   const whole = Math.floor(kurus + 1e-8);
   const ninety = Math.round((whole + 0.9) * 100) / 100;
   return kurus <= ninety + 1e-8 ? ninety : Math.round((whole + 1.9) * 100) / 100;
 }
 
-export function profitTone(salePrice, netProfit, marginPercent) {
+export function profitTone(salePrice: unknown, netProfit: number, marginPercent: number): ProfitTone {
   if (numberOrZero(salePrice) <= 0) return 'idle';
   if (netProfit < 0) return 'loss';
   if (marginPercent < 15) return 'warn';

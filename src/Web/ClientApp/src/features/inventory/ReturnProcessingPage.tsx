@@ -1,11 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import {
-  CAlert,
   CBadge,
   CButton,
-  CCard,
-  CCardBody,
-  CCardFooter,
   CCol,
   CFormCheck,
   CFormInput,
@@ -19,15 +15,16 @@ import {
   CTableHeaderCell,
   CTableRow,
 } from '@coreui/react';
-import { ArrowLeft, CheckCircle2, Eye, Plus, RotateCcw, Trash2 } from 'lucide-react';
+import { CheckCircle2, Eye, Plus, RotateCcw, Trash2 } from 'lucide-react';
+import { useUiPreferences } from '../../components/UiPreferencesContext';
 import { AdornedSelect } from '../../shared/components/AdornedSelect';
 import { BarcodeScannerInput } from '../../shared/components/BarcodeScannerInput';
 import { EntityLookupModal, partyLookupColumns } from '../../shared/components/EntityLookupModal';
 import {
   type ErpActiveFilterChip,
+  ErpFormShell,
   type ErpListColumn,
   ErpListView,
-  ErpPageHeader,
   ErpQuickModal,
   type ErpRowActionItem,
   ErpStatusBadge,
@@ -38,6 +35,10 @@ import { listCustomers } from '../finance/api/financeApi';
 import {
   createStockEntry,
   getStockEntry,
+  type LookupItem,
+  type StockEntryCardLookup,
+  type StockEntryDetail,
+  type StockEntryLine,
   getStockEntryLookups,
   listStockEntries,
   postStockEntry,
@@ -66,14 +67,15 @@ type CustomerModalRow = {
 };
 
 export function ReturnProcessingPage() {
+  const { formDisplayMode } = useUiPreferences();
   const barcodeRef = useRef<HTMLInputElement>(null);
   const [viewMode, setViewMode] = useState<'list' | 'form'>('list');
 
-  const [warehouses, setWarehouses] = useState<any[]>([]);
-  const [cards, setCards] = useState<any[]>([]);
+  const [warehouses, setWarehouses] = useState<LookupItem[]>([]);
+  const [cards, setCards] = useState<StockEntryCardLookup[]>([]);
   const [customers, setCustomers] = useState<CustomerModalRow[]>([]);
   const [rows, setRows] = useState<ReturnDocRow[]>([]);
-  const [detail, setDetail] = useState<any>(null);
+  const [detail, setDetail] = useState<StockEntryDetail | null>(null);
 
   // List filters
   const [search, setSearch] = useState('');
@@ -107,16 +109,16 @@ export function ReturnProcessingPage() {
     setWarehouses(lookups.warehouses ?? []);
     setCards(lookups.stockCards ?? []);
     setWarehouseId(current => current || String(lookups.warehouses?.[0]?.id ?? ''));
-    setCustomers((customerRows ?? []).map((row: any) => ({
-      id: Number(row.id),
-      code: String(row.code ?? ''),
-      name: String(row.name ?? ''),
+    setCustomers((customerRows ?? []).map(row => ({
+      id: row.id,
+      code: row.code,
+      name: row.name,
       phone: row.phone ?? null,
       balance: row.balance ?? null,
     })));
     const combined: ReturnDocRow[] = [
-      ...(returnInDocs ?? []).map((doc: any) => ({ ...doc, returnKind: 'ReturnIn' as const })),
-      ...(wasteDocs ?? []).map((doc: any) => ({ ...doc, returnKind: 'WasteOut' as const })),
+      ...(returnInDocs ?? []).map(doc => ({ ...doc, returnKind: 'ReturnIn' as const })),
+      ...(wasteDocs ?? []).map(doc => ({ ...doc, returnKind: 'WasteOut' as const })),
     ].sort((a, b) => b.id - a.id);
     setRows(combined);
   };
@@ -374,7 +376,7 @@ export function ReturnProcessingPage() {
               </CTableRow>
             </CTableHead>
             <CTableBody>
-              {(detail.lines ?? []).map((line: any, idx: number) => (
+              {(detail.lines ?? []).map((line: StockEntryLine, idx: number) => (
                 <CTableRow key={`${line.code}-${idx}`}>
                   <CTableDataCell>{line.code} — {line.name}</CTableDataCell>
                   <CTableDataCell className="font-monospace">{line.barcode || '—'}</CTableDataCell>
@@ -389,9 +391,11 @@ export function ReturnProcessingPage() {
     </ErpQuickModal>
   );
 
-  if (viewMode === 'list') {
-    return (
-      <>
+  const showList = viewMode === 'list' || formDisplayMode === 'drawer';
+
+  return (
+    <>
+      {showList && (
         <ErpListView<ReturnDocRow>
           storageKey="tasko.cols.stockReturn"
           tableId="stock-return-list"
@@ -458,56 +462,34 @@ export function ReturnProcessingPage() {
           rowActions={rowActions}
           emptyText="Henüz iade fişi yok."
         />
-        {detailModal}
-      </>
-    );
-  }
+      )}
 
-  return (
-    <div className="d-flex flex-column gap-3">
-      <ErpPageHeader
+      <ErpFormShell
+        visible={viewMode === 'form'}
         icon={<RotateCcw size={18} />}
+        breadcrumb={['Stok Yönetimi', 'İade İşlemleri']}
         title="Yeni İade Kaydı"
         subtitle="İade alınan ürünleri okutun; hasarlı ürünler stoğa alınmadan kayıt altına alınır."
-        actions={(
-          <CButton type="button" size="sm" color="light" className="tasko-btn-outline" onClick={() => setViewMode('list')}>
-            <ArrowLeft size={14} aria-hidden="true" />
-            <span>Listeye Dön</span>
-          </CButton>
-        )}
-      />
-
-      {error && <CAlert color="danger" className="mb-0 py-2 small">{error}</CAlert>}
-      {message && <CAlert color="success" id="return-message" className="mb-0 py-2 small">{message}</CAlert>}
-
-      <CCard className="tasko-cui-card tasko-calm-form">
-        <form id="return-form" onSubmit={submit}>
-          <CCardBody className="d-flex flex-column gap-3">
+        statusBadge={{ tone: 'warning', label: 'Taslak' }}
+        error={viewMode === 'form' ? error : ''}
+        formId="return-form"
+        saveButtonId="return-save"
+        saveLabel="Kaydet"
+        saving={saving}
+        onClose={() => setViewMode('list')}
+        onSubmit={submit}
+        generalTab={(
+          <div className="d-flex flex-column gap-3">
             <CRow className="g-3 align-items-end">
-              <CCol md={2}>
+              <CCol md={4}>
                 <CFormLabel htmlFor="return-date">Tarih</CFormLabel>
                 <CFormInput id="return-date" type="date" size="sm" value={date} onChange={event => setDate(event.target.value)} required />
               </CCol>
-              <CCol md={3}>
+              <CCol md={5}>
                 <CFormLabel htmlFor="return-warehouse">Depo</CFormLabel>
                 <CFormSelect id="return-warehouse" size="sm" value={warehouseId} onChange={event => setWarehouseId(event.target.value)}>
                   {warehouses.map(warehouse => <option key={warehouse.id} value={warehouse.id}>{warehouse.title}</option>)}
                 </CFormSelect>
-              </CCol>
-              <CCol md={4}>
-                <CFormLabel htmlFor="return-customer">Veresiye Müşterisi</CFormLabel>
-                <AdornedSelect
-                  id="return-customer"
-                  value={customerId}
-                  onChange={setCustomerId}
-                  onBrowse={() => setCustomerLookup(true)}
-                  browseLabel="Cari Kart Seç"
-                >
-                  <option value="">Yok</option>
-                  {customers.map(customer => (
-                    <option key={customer.id} value={customer.id}>{customer.name}</option>
-                  ))}
-                </AdornedSelect>
               </CCol>
               <CCol md={3} className="pb-1">
                 <CFormCheck
@@ -539,10 +521,10 @@ export function ReturnProcessingPage() {
             <CTable hover responsive className="tasko-cui-table mb-0">
               <CTableHead>
                 <CTableRow>
-                  <CTableHeaderCell style={{ width: '160px' }}>Kod</CTableHeaderCell>
+                  <CTableHeaderCell style={{ width: '150px' }}>Kod</CTableHeaderCell>
                   <CTableHeaderCell>Ürün</CTableHeaderCell>
-                  <CTableHeaderCell style={{ width: '160px' }}>Miktar</CTableHeaderCell>
-                  <CTableHeaderCell className="text-end" style={{ width: '56px' }}></CTableHeaderCell>
+                  <CTableHeaderCell style={{ width: '150px' }}>Miktar</CTableHeaderCell>
+                  <CTableHeaderCell className="text-end" style={{ width: '48px' }}></CTableHeaderCell>
                 </CTableRow>
               </CTableHead>
               <CTableBody>
@@ -584,18 +566,28 @@ export function ReturnProcessingPage() {
                 ))}
               </CTableBody>
             </CTable>
-          </CCardBody>
-
-          <CCardFooter className="bg-transparent border-top d-flex justify-content-end gap-2 px-3 py-2">
-            <CButton type="button" size="sm" color="light" className="tasko-btn-outline" onClick={() => setViewMode('list')}>
-              Vazgeç
-            </CButton>
-            <CButton id="return-save" type="submit" size="sm" color="primary" disabled={saving}>
-              {saving ? 'Kaydediliyor...' : 'Taslak Kaydet'}
-            </CButton>
-          </CCardFooter>
-        </form>
-      </CCard>
+          </div>
+        )}
+        detailTab={(
+          <CRow className="g-3">
+            <CCol md={8}>
+              <CFormLabel htmlFor="return-customer">Veresiye Müşterisi</CFormLabel>
+              <AdornedSelect
+                id="return-customer"
+                value={customerId}
+                onChange={setCustomerId}
+                onBrowse={() => setCustomerLookup(true)}
+                browseLabel="Cari Kart Seç"
+              >
+                <option value="">Yok</option>
+                {customers.map(customer => (
+                  <option key={customer.id} value={customer.id}>{customer.name}</option>
+                ))}
+              </AdornedSelect>
+            </CCol>
+          </CRow>
+        )}
+      />
 
       {customerLookup && (
         <EntityLookupModal
@@ -610,6 +602,6 @@ export function ReturnProcessingPage() {
       )}
 
       {detailModal}
-    </div>
+    </>
   );
 }

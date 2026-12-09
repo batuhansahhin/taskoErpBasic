@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { CButton, CFormSelect, CInputGroup } from '@coreui/react';
 import { List, Pencil, Plus } from 'lucide-react';
 
 type AdornedSelectProps = {
@@ -14,32 +15,36 @@ type AdornedSelectProps = {
   disabled?: boolean;
 };
 
+export function InsetIconButton({ id, label, onClick, children }: { id?: string; label: string; onClick: () => void; children: ReactNode }) {
+  return (
+    <CButton id={id} type="button" size="sm" color="light" className="tasko-btn-outline inset-icon" title={label} aria-label={label} onClick={onClick}>
+      {children}
+    </CButton>
+  );
+}
+
 export function AdornedSelect({ id, value, onChange, onAdd, onEdit, onBrowse, browseLabel = 'Listeden Seç', children, required, disabled }: AdornedSelectProps) {
   const canEdit = Boolean(onEdit && value);
   return (
-    <div className="inset-control">
-      {(onAdd || canEdit || onBrowse) && (
-        <div className="inset-tools">
-          {onBrowse && (
-            <button id={`${id}-browse`} type="button" className="inset-icon" title={browseLabel} aria-label={browseLabel} onClick={onBrowse}>
-              <List size={16} />
-            </button>
-          )}
-          {onAdd && (
-            <button id={`${id}-add`} type="button" className="inset-icon" title="Yeni Ekle" aria-label="Yeni Ekle" onClick={onAdd}>
-              <Plus size={16} />
-            </button>
-          )}
-          {canEdit && (
-            <button id={`${id}-edit`} type="button" className="inset-icon" title="Düzenle" aria-label="Düzenle" onClick={onEdit}>
-              <Pencil size={16} />
-            </button>
-          )}
-        </div>
+    <CInputGroup size="sm" className="inset-control">
+      {onBrowse && (
+        <InsetIconButton id={`${id}-browse`} label={browseLabel} onClick={onBrowse}>
+          <List size={15} aria-hidden="true" />
+        </InsetIconButton>
       )}
-      <select id={id} value={value} required={required} disabled={disabled} onChange={event => onChange(event.target.value)}>
+      {onAdd && (
+        <InsetIconButton id={`${id}-add`} label="Yeni Ekle" onClick={onAdd}>
+          <Plus size={15} aria-hidden="true" />
+        </InsetIconButton>
+      )}
+      {canEdit && onEdit && (
+        <InsetIconButton id={`${id}-edit`} label="Düzenle" onClick={onEdit}>
+          <Pencil size={15} aria-hidden="true" />
+        </InsetIconButton>
+      )}
+      <CFormSelect id={id} value={value} required={required} disabled={disabled} onChange={event => onChange(event.target.value)}>
         {children}
-      </select>
-    </div>
+      </CFormSelect>
+    </CInputGroup>
   );
 }

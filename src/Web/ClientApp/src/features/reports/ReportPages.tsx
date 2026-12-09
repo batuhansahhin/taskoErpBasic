@@ -1,8 +1,23 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { type FormEvent, type ReactNode, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { listCustomers, listParties } from '../finance/api/financeApi';
+import {
+  CBadge,
+  CButton,
+  CFormInput,
+  CFormLabel,
+  CFormSelect,
+  CTable,
+  CTableBody,
+  CTableDataCell,
+  CTableHead,
+  CTableHeaderCell,
+  CTableRow,
+} from '@coreui/react';
+import { Boxes, Download, FileSpreadsheet, ScrollText, TrendingUp, Users } from 'lucide-react';
 import { listStockCards } from '../inventory/api/inventoryApi';
 import { errorText } from '../../shared/api/httpClient';
+import { ErpListView, ErpQuickModal, type ErpActiveFilterChip, type ErpListColumn } from '../../shared/components/coreui';
+import { oneOf, usePreference } from '../../shared/storage/preferences';
 import {
   downloadReport,
   getCustomerBalances,
@@ -12,14 +27,11 @@ import {
   getStockExtract,
   getSupplierBalances,
   getSupplierExtract,
-  type CustomerBalanceReport,
   type CustomerExtract,
   type InventoryReport,
   type ProfitReport,
   type SalesChannelGroup,
   type StockExtract,
-  type SupplierBalanceReport,
-  type SupplierExtract,
 } from './api/reportsApi';
 
 function money(value: number) {
@@ -30,26 +42,64 @@ function qty(value: number) {
   return Number(value || 0).toLocaleString('tr-TR', { maximumFractionDigits: 4 });
 }
 
-function Dates({ from, to, onChange }: { from: string; to: string; onChange: (from: string, to: string) => void }) {
+function day(value: string) {
+  return value ? new Date(value).toLocaleDateString('tr-TR') : '';
+}
+
+function contains(term: string, ...values: (string | null | undefined)[]) {
+  if (!term) return true;
+  const needle = term.toLocaleLowerCase('tr-TR');
+  return values.some(value => (value ?? '').toLocaleLowerCase('tr-TR').includes(needle));
+}
+
+function DateFilters({ from, to, onFrom, onTo, idPrefix }: { from: string; to: string; onFrom: (value: string) => void; onTo: (value: string) => void; idPrefix: string }) {
   return (
-    <>
-      <label>
-        Başlangıç
-        <input type="date" value={from} onChange={event => onChange(event.target.value, to)} />
-      </label>
-      <label>
-        Bitiş
-        <input type="date" value={to} onChange={event => onChange(from, event.target.value)} />
-      </label>
-    </>
+    <div className="row g-2">
+      <div className="col-6">
+        <CFormLabel htmlFor={`${idPrefix}-from`}>Başlangıç</CFormLabel>
+        <CFormInput id={`${idPrefix}-from`} size="sm" type="date" value={from} onChange={event => onFrom(event.target.value)} />
+      </div>
+      <div className="col-6">
+        <CFormLabel htmlFor={`${idPrefix}-to`}>Bitiş</CFormLabel>
+        <CFormInput id={`${idPrefix}-to`} size="sm" type="date" value={to} onChange={event => onTo(event.target.value)} />
+      </div>
+    </div>
   );
 }
 
+function dateChips(from: string, to: string, clearFrom: () => void, clearTo: () => void): ErpActiveFilterChip[] {
+  return [
+    ...(from ? [{ key: 'from', label: `Başlangıç: ${day(from)}`, onRemove: clearFrom }] : []),
+    ...(to ? [{ key: 'to', label: `Bitiş: ${day(to)}`, onRemove: clearTo }] : []),
+  ];
+}
+
+function Summary({ children }: { children: ReactNode }) {
+  return <div className="d-inline-flex flex-wrap align-items-center gap-2 small">{children}</div>;
+}
+
+function SummaryBadge({ children }: { children: ReactNode }) {
+  return <CBadge color="secondary" className="fw-normal">{children}</CBadge>;
+}
+
+function ExportButton({ onClick, disabled, label = 'Dışa Aktar' }: { onClick: () => void; disabled?: boolean; label?: string }) {
+  return (
+    <CButton type="button" size="sm" color="light" className="tasko-btn-outline" disabled={disabled} onClick={onClick}>
+      <Download size={14} aria-hidden="true" />
+      <span>{label}</span>
+    </CButton>
+  );
+}
+
+type StockExtractLine = StockExtract['lines'][number];
+
 export function StockExtractPage() {
+  const [params] = useSearchParams();
   const [cards, setCards] = useState<{ id: number; code: string; name: string }[]>([]);
-  const [stockCardId, setStockCardId] = useState('');
+  const [stockCardId, setStockCardId] = useState(() => params.get('kart') ?? '');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
+  const [search, setSearch] = useState('');
   const [report, setReport] = useState<StockExtract | null>(null);
   const [error, setError] = useState('');
 
@@ -57,93 +107,128 @@ export function StockExtractPage() {
     listStockCards().then(setCards).catch(reason => setError(errorText(reason)));
   }, []);
 
-  const load = (event?: FormEvent) => {
-    event?.preventDefault();
-    if (!stockCardId) return;
+  useEffect(() => {
+    const card = params.get('kart');
+    if (card) setStockCardId(card);
+  }, [params]);
+
+  useEffect(() => {
+    if (!stockCardId) {
+      setReport(null);
+      return;
+    }
+    setError('');
     getStockExtract(Number(stockCardId), from, to).then(setReport).catch(reason => setError(errorText(reason)));
-  };
+  }, [stockCardId, from, to]);
+
+  const cardLabel = cards.find(card => String(card.id) === stockCardId);
+  const activeFilters: ErpActiveFilterChip[] = [
+    ...(stockCardId ? [{ key: 'card', label: `Ürün: ${cardLabel ? `${cardLabel.code} — ${cardLabel.name}` : stockCardId}`, onRemove: () => setStockCardId('') }] : []),
+    ...dateChips(from, to, () => setFrom(''), () => setTo('')),
+  ];
+
+  const columns: ErpListColumn<StockExtractLine>[] = [
+    { key: 'date', label: 'Tarih', locked: true, render: line => day(line.documentDate) },
+    { key: 'document', label: 'Fiş', locked: true, render: line => <span className="tasko-code-link">{line.documentNo}</span> },
+    { key: 'type', label: 'Tür', render: line => line.documentTitle },
+    { key: 'warehouse', label: 'Depo', render: line => line.warehouseName },
+    { key: 'in', label: 'Giriş', align: 'end', render: line => (line.inQuantity ? qty(line.inQuantity) : '—') },
+    { key: 'out', label: 'Çıkış', align: 'end', render: line => (line.outQuantity ? qty(line.outQuantity) : '—') },
+    { key: 'cost', label: 'Birim Maliyet', align: 'end', render: line => money(line.unitCost) },
+    { key: 'balance', label: 'Bakiye', align: 'end', render: line => <strong>{qty(line.balance)}</strong> },
+  ];
 
   return (
-    <div>
-      <h2>Ürün Ekstresi</h2>
-      {error && <p role="alert">{error}</p>}
-      <form id="report-extract" onSubmit={load}>
-        <label>
-          Ürün
-          <select id="report-product" value={stockCardId} onChange={event => setStockCardId(event.target.value)} required>
-            <option value="">Seçin</option>
-            {cards.map(card => <option key={card.id} value={card.id}>{card.code} — {card.name}</option>)}
-          </select>
-        </label>
-        <Dates from={from} to={to} onChange={(nextFrom, nextTo) => { setFrom(nextFrom); setTo(nextTo); }} />
-        <button type="submit">Getir</button>
-        <button type="button" disabled={!stockCardId} onClick={() => downloadReport(`/api/Reports/stock-extract.xlsx?stockCardId=${stockCardId}&from=${from}&to=${to}`, 'urun-ekstresi.xlsx').catch(reason => setError(errorText(reason)))}>Excel İndir</button>
-      </form>
-      {report && (
+    <ErpListView
+      storageKey="reportStockExtract"
+      tableId="report-extract-table"
+      searchId="report-extract-search"
+      icon={<ScrollText size={20} strokeWidth={2.1} />}
+      title="Ürün Ekstresi"
+      subtitle={report ? `${report.code} — ${report.name}` : 'Ürün bazında giriş, çıkış ve bakiye hareketleri'}
+      error={error}
+      searchValue={search}
+      searchPlaceholder="Fiş, tür veya depo ara..."
+      onSearchChange={setSearch}
+      drawerFilters={(
         <>
-          <p>{report.code} {report.name}. Açılış {qty(report.openingBalance)}, kapanış {qty(report.closingBalance)}.</p>
-          <div className="table-scroll">
-            <table id="report-extract-table">
-              <thead>
-                <tr><th>Tarih</th><th>Fiş</th><th>Tür</th><th>Depo</th><th>Giriş</th><th>Çıkış</th><th>Birim maliyet</th><th>Bakiye</th></tr>
-              </thead>
-              <tbody>
-                {report.lines.length === 0 && <tr><td colSpan={8}>Hareket yok.</td></tr>}
-                {report.lines.map(line => (
-                  <tr key={`${line.documentNo}-${line.documentDate}-${line.balance}`}>
-                    <td>{line.documentDate}</td>
-                    <td>{line.documentNo}</td>
-                    <td>{line.documentTitle}</td>
-                    <td>{line.warehouseName}</td>
-                    <td>{qty(line.inQuantity)}</td>
-                    <td>{qty(line.outQuantity)}</td>
-                    <td>{money(line.unitCost)}</td>
-                    <td>{qty(line.balance)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div>
+            <CFormLabel htmlFor="report-product">Ürün</CFormLabel>
+            <CFormSelect id="report-product" size="sm" value={stockCardId} onChange={event => setStockCardId(event.target.value)}>
+              <option value="">Seçin</option>
+              {cards.map(card => <option key={card.id} value={String(card.id)}>{card.code} — {card.name}</option>)}
+            </CFormSelect>
           </div>
+          <DateFilters idPrefix="report-extract" from={from} to={to} onFrom={setFrom} onTo={setTo} />
         </>
       )}
-    </div>
+      activeFilters={activeFilters}
+      onResetFilters={() => { setFrom(''); setTo(''); }}
+      headerActions={(
+        <ExportButton
+          disabled={!stockCardId}
+          onClick={() => downloadReport(`/api/Reports/stock-extract.xlsx?stockCardId=${stockCardId}&from=${from}&to=${to}`, 'urun-ekstresi.xlsx').catch(reason => setError(errorText(reason)))}
+        />
+      )}
+      toolbar={report && (
+        <Summary>
+          <SummaryBadge>Açılış {qty(report.openingBalance)}</SummaryBadge>
+          <SummaryBadge>Kapanış {qty(report.closingBalance)}</SummaryBadge>
+        </Summary>
+      )}
+      columns={columns}
+      rows={(report?.lines ?? []).filter(line => contains(search.trim(), line.documentNo, line.documentTitle, line.warehouseName))}
+      rowKey={line => `${line.documentNo}-${line.documentDate}-${line.balance}`}
+      emptyText={stockCardId ? 'Hareket yok.' : 'Ekstre için Filtrele / Kolonlar çekmecesinden ürün seçin.'}
+    />
   );
 }
 
+type InventoryItem = InventoryReport['items'][number];
+
 export function InventoryReportPage() {
   const [report, setReport] = useState<InventoryReport | null>(null);
+  const [search, setSearch] = useState('');
   const [error, setError] = useState('');
 
   useEffect(() => {
     getInventoryReport().then(setReport).catch(reason => setError(errorText(reason)));
   }, []);
 
+  const columns: ErpListColumn<InventoryItem>[] = [
+    { key: 'code', label: 'Stok Kodu', locked: true, render: item => <span className="tasko-code-link">{item.code}</span> },
+    { key: 'name', label: 'Ürün', locked: true, render: item => <strong>{item.name}</strong> },
+    { key: 'barcode', label: 'Barkod', render: item => item.barcode || '—' },
+    { key: 'onHand', label: 'Eldeki Adet', align: 'end', render: item => qty(item.onHand) },
+    { key: 'cost', label: 'Birim Maliyet', align: 'end', render: item => money(item.unitCost) },
+    { key: 'value', label: 'Envanter Değeri', align: 'end', render: item => <strong>{money(item.inventoryValue)}</strong> },
+  ];
+
   return (
-    <div>
-      <h2>Stok Envanter ve Maliyet</h2>
-      {error && <p role="alert">{error}</p>}
-      <button type="button" onClick={() => downloadReport('/api/Reports/inventory.xlsx', 'stok-envanter.xlsx').catch(reason => setError(errorText(reason)))}>Excel İndir</button>
-      <div className="table-scroll">
-        <table id="report-inventory">
-          <thead>
-            <tr><th>Stok kodu</th><th>Ürün</th><th>Barkod</th><th>Eldeki adet</th><th>Birim maliyet</th><th>Envanter değeri</th></tr>
-          </thead>
-          <tbody>
-            {(report?.items ?? []).map(item => (
-              <tr key={item.code}>
-                <td>{item.code}</td>
-                <td>{item.name}</td>
-                <td>{item.barcode || '—'}</td>
-                <td>{qty(item.onHand)}</td>
-                <td>{money(item.unitCost)}</td>
-                <td>{money(item.inventoryValue)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      {report && <p>Toplam envanter değeri {money(report.totalValue)} TL</p>}
-    </div>
+    <ErpListView
+      storageKey="reportInventory"
+      tableId="report-inventory"
+      searchId="report-inventory-search"
+      icon={<Boxes size={20} strokeWidth={2.1} />}
+      title="Stok Envanter ve Maliyet"
+      subtitle="Eldeki stok adedi, birim maliyet ve envanter değeri"
+      error={error}
+      searchValue={search}
+      searchPlaceholder="Stok kodu, ürün veya barkod ara..."
+      onSearchChange={setSearch}
+      headerActions={(
+        <ExportButton onClick={() => downloadReport('/api/Reports/inventory.xlsx', 'stok-envanter.xlsx').catch(reason => setError(errorText(reason)))} />
+      )}
+      toolbar={report && (
+        <Summary>
+          <SummaryBadge>Toplam envanter değeri {money(report.totalValue)} TL</SummaryBadge>
+        </Summary>
+      )}
+      columns={columns}
+      rows={(report?.items ?? []).filter(item => contains(search.trim(), item.code, item.name, item.barcode))}
+      rowKey={item => item.code}
+      emptyText="Stok yok."
+    />
   );
 }
 
@@ -154,224 +239,285 @@ const channelOptions: { value: SalesChannelGroup; label: string }[] = [
   { value: 'B2B', label: 'B2B' },
 ];
 
-function parseChannel(value: string | null): SalesChannelGroup {
-  if (value === 'Marketplace' || value === 'B2C' || value === 'B2B' || value === 'All') return value;
-  return 'All';
-}
+const isChannelGroup = oneOf<SalesChannelGroup>('All', 'Marketplace', 'B2C', 'B2B');
+
+type ProfitItem = ProfitReport['items'][number];
 
 export function SalesProfitPage() {
   const [params] = useSearchParams();
+  const [channel, setChannel, resetChannel] = usePreference<SalesChannelGroup>('filters.salesProfit.channel', 'All', isChannelGroup);
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
-  const [channel, setChannel] = useState<SalesChannelGroup>(() => parseChannel(params.get('channel')));
+  const [search, setSearch] = useState('');
   const [report, setReport] = useState<ProfitReport | null>(null);
   const [error, setError] = useState('');
 
-  const load = (event?: FormEvent) => {
-    event?.preventDefault();
-    getSalesProfit(from, to, channel).then(setReport).catch(reason => setError(errorText(reason)));
-  };
-
   useEffect(() => {
-    setChannel(parseChannel(params.get('channel')));
+    const fromUrl = params.get('channel');
+    if (isChannelGroup(fromUrl)) setChannel(fromUrl);
   }, [params]);
 
   useEffect(() => {
-    load();
-  }, [channel]);
+    setError('');
+    getSalesProfit(from, to, channel).then(setReport).catch(reason => setError(errorText(reason)));
+  }, [from, to, channel]);
+
+  const activeFilters: ErpActiveFilterChip[] = [
+    ...(channel !== 'All' ? [{ key: 'channel', label: `Kanal: ${channelOptions.find(option => option.value === channel)?.label ?? channel}`, onRemove: resetChannel }] : []),
+    ...dateChips(from, to, () => setFrom(''), () => setTo('')),
+  ];
+
+  const columns: ErpListColumn<ProfitItem>[] = [
+    { key: 'code', label: 'Stok Kodu', locked: true, render: item => <span className="tasko-code-link">{item.code}</span> },
+    { key: 'name', label: 'Ürün', locked: true, render: item => <strong>{item.name}</strong> },
+    { key: 'qty', label: 'Satılan Adet', align: 'end', render: item => qty(item.quantitySold) },
+    { key: 'sales', label: 'Net Satış', align: 'end', render: item => money(item.netSales) },
+    { key: 'cogs', label: 'SMM', align: 'end', render: item => money(item.costOfGoods) },
+    { key: 'deduction', label: 'Pazaryeri Kesintisi', align: 'end', render: item => money(item.marketplaceDeduction) },
+    {
+      key: 'profit',
+      label: 'Net Kâr',
+      align: 'end',
+      render: item => <strong className={item.netProfit < 0 ? 'text-danger' : undefined}>{money(item.netProfit)}</strong>,
+    },
+  ];
 
   return (
-    <div>
-      <h2>Satış ve Kârlılık</h2>
-      {error && <p role="alert">{error}</p>}
-      <form id="report-profit" onSubmit={load}>
-        <Dates from={from} to={to} onChange={(nextFrom, nextTo) => { setFrom(nextFrom); setTo(nextTo); }} />
-        <label>
-          Kanal
-          <select id="report-channel" value={channel} onChange={event => setChannel(parseChannel(event.target.value))}>
-            {channelOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
-          </select>
-        </label>
-        <button type="submit">Getir</button>
-        <button type="button" onClick={() => downloadReport(`/api/Reports/sales-profit.xlsx?from=${from}&to=${to}&channel=${channel}`, 'satis-karlilik.xlsx').catch(reason => setError(errorText(reason)))}>Excel İndir</button>
-      </form>
-      <div className="table-scroll">
-        <table id="report-profit-table">
-          <thead>
-            <tr><th>Stok kodu</th><th>Ürün</th><th>Satılan adet</th><th>Net satış</th><th>SMM</th><th>Pazaryeri kesintisi</th><th>Net kâr</th></tr>
-          </thead>
-          <tbody>
-            {(report?.items.length ?? 0) === 0 && <tr><td colSpan={7}>Satış yok.</td></tr>}
-            {(report?.items ?? []).map(item => (
-              <tr key={item.code}>
-                <td>{item.code}</td>
-                <td>{item.name}</td>
-                <td>{qty(item.quantitySold)}</td>
-                <td>{money(item.netSales)}</td>
-                <td>{money(item.costOfGoods)}</td>
-                <td>{money(item.marketplaceDeduction)}</td>
-                <td>{money(item.netProfit)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      {report && <p>Toplam net kâr {money(report.netProfit)} TL</p>}
-    </div>
+    <ErpListView
+      storageKey="reportSalesProfit"
+      tableId="report-profit-table"
+      searchId="report-profit-search"
+      icon={<TrendingUp size={20} strokeWidth={2.1} />}
+      title="Satış ve Kârlılık"
+      subtitle="Ürün bazında net satış, satılan malın maliyeti ve net kâr"
+      error={error}
+      searchValue={search}
+      searchPlaceholder="Stok kodu veya ürün ara..."
+      onSearchChange={setSearch}
+      drawerFilters={(
+        <>
+          <div>
+            <CFormLabel htmlFor="report-channel">Kanal</CFormLabel>
+            <CFormSelect id="report-channel" size="sm" value={channel} onChange={event => setChannel(event.target.value as SalesChannelGroup)}>
+              {channelOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+            </CFormSelect>
+          </div>
+          <DateFilters idPrefix="report-profit" from={from} to={to} onFrom={setFrom} onTo={setTo} />
+        </>
+      )}
+      activeFilters={activeFilters}
+      onResetFilters={() => { resetChannel(); setFrom(''); setTo(''); }}
+      headerActions={(
+        <ExportButton onClick={() => downloadReport(`/api/Reports/sales-profit.xlsx?from=${from}&to=${to}&channel=${channel}`, 'satis-karlilik.xlsx').catch(reason => setError(errorText(reason)))} />
+      )}
+      toolbar={report && (
+        <Summary>
+          <SummaryBadge>Net satış {money(report.netSales)} TL</SummaryBadge>
+          <SummaryBadge>SMM {money(report.costOfGoods)} TL</SummaryBadge>
+          <SummaryBadge>Net kâr {money(report.netProfit)} TL</SummaryBadge>
+        </Summary>
+      )}
+      columns={columns}
+      rows={(report?.items ?? []).filter(item => contains(search.trim(), item.code, item.name))}
+      rowKey={item => item.code}
+      emptyText="Satış yok."
+    />
   );
 }
 
+type PartyType = 'customer' | 'supplier';
+const isPartyType = oneOf<PartyType>('customer', 'supplier');
+
+type BalanceRow = { id: number; code: string; name: string; debit: number; credit: number; balance: number };
+type ExtractView = CustomerExtract;
+type ExtractLine = ExtractView['lines'][number];
+
 export function CustomerReportPage() {
-  const [customers, setCustomers] = useState<{ id: number; code: string; name: string }[]>([]);
-  const [suppliers, setSuppliers] = useState<{ id: number; code: string; name: string }[]>([]);
-  const [customerId, setCustomerId] = useState('');
-  const [supplierId, setSupplierId] = useState('');
+  const [partyType, setPartyType, resetPartyType] = usePreference<PartyType>('filters.partyReport.type', 'customer', isPartyType);
+  const [customerRows, setCustomerRows] = useState<BalanceRow[]>([]);
+  const [supplierRows, setSupplierRows] = useState<BalanceRow[]>([]);
+  const [totals, setTotals] = useState<Record<PartyType, { debit: number; credit: number; balance: number } | null>>({ customer: null, supplier: null });
+  const [search, setSearch] = useState('');
+  const [extractFor, setExtractFor] = useState<BalanceRow | null>(null);
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
-  const [summary, setSummary] = useState<CustomerBalanceReport | null>(null);
-  const [supplierSummary, setSupplierSummary] = useState<SupplierBalanceReport | null>(null);
-  const [extract, setExtract] = useState<CustomerExtract | null>(null);
-  const [supplierExtract, setSupplierExtract] = useState<SupplierExtract | null>(null);
+  const [extract, setExtract] = useState<ExtractView | null>(null);
   const [error, setError] = useState('');
+  const [modalError, setModalError] = useState('');
 
   useEffect(() => {
-    listCustomers().then(setCustomers).catch(reason => setError(errorText(reason)));
-    listParties('Suppliers').then(setSuppliers).catch(reason => setError(errorText(reason)));
-    getCustomerBalances().then(setSummary).catch(reason => setError(errorText(reason)));
-    getSupplierBalances().then(setSupplierSummary).catch(reason => setError(errorText(reason)));
+    getCustomerBalances()
+      .then(report => {
+        setCustomerRows(report.items.map(item => ({ id: item.customerId, code: item.code, name: item.name, debit: item.debit, credit: item.credit, balance: item.balance })));
+        setTotals(current => ({ ...current, customer: { debit: report.debit, credit: report.credit, balance: report.balance } }));
+      })
+      .catch(reason => setError(errorText(reason)));
+    getSupplierBalances()
+      .then(report => {
+        setSupplierRows(report.items.map(item => ({ id: item.supplierId, code: item.code, name: item.name, debit: item.debit, credit: item.credit, balance: item.balance })));
+        setTotals(current => ({ ...current, supplier: { debit: report.debit, credit: report.credit, balance: report.balance } }));
+      })
+      .catch(reason => setError(errorText(reason)));
   }, []);
 
-  const loadExtract = (event?: FormEvent) => {
-    event?.preventDefault();
-    if (!customerId) return;
-    getCustomerExtract(Number(customerId), from, to).then(setExtract).catch(reason => setError(errorText(reason)));
+  const loadExtract = (row: BalanceRow, nextFrom = from, nextTo = to) => {
+    setModalError('');
+    const request = partyType === 'customer'
+      ? getCustomerExtract(row.id, nextFrom, nextTo)
+      : getSupplierExtract(row.id, nextFrom, nextTo);
+    request.then(setExtract).catch(reason => setModalError(errorText(reason)));
   };
 
-  const loadSupplierExtract = (event?: FormEvent) => {
-    event?.preventDefault();
-    if (!supplierId) return;
-    getSupplierExtract(Number(supplierId), from, to).then(setSupplierExtract).catch(reason => setError(errorText(reason)));
+  const openExtract = (row: BalanceRow) => {
+    setExtract(null);
+    setExtractFor(row);
+    loadExtract(row);
   };
+
+  const refreshExtract = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (extractFor) loadExtract(extractFor);
+  };
+
+  const isCustomer = partyType === 'customer';
+  const rows = (isCustomer ? customerRows : supplierRows).filter(row => contains(search.trim(), row.code, row.name));
+  const total = totals[partyType];
+
+  const downloadExtract = () => {
+    if (!extractFor) return;
+    const url = isCustomer
+      ? `/api/Reports/customer-extract.xlsx?customerId=${extractFor.id}&from=${from}&to=${to}`
+      : `/api/Reports/supplier-extract.xlsx?supplierId=${extractFor.id}&from=${from}&to=${to}`;
+    downloadReport(url, isCustomer ? 'cari-ekstre.xlsx' : 'tedarikci-ekstre.xlsx').catch(reason => setModalError(errorText(reason)));
+  };
+
+  const columns: ErpListColumn<BalanceRow>[] = [
+    { key: 'code', label: 'Cari Kodu', locked: true, render: row => <span className="tasko-code-link">{row.code}</span> },
+    { key: 'name', label: 'Ünvan', locked: true, render: row => <strong>{row.name}</strong> },
+    { key: 'debit', label: 'Borç', align: 'end', render: row => money(row.debit) },
+    { key: 'credit', label: 'Alacak', align: 'end', render: row => money(row.credit) },
+    { key: 'balance', label: 'Bakiye', align: 'end', render: row => <strong>{money(row.balance)}</strong> },
+  ];
+
+  const activeFilters: ErpActiveFilterChip[] = isCustomer
+    ? []
+    : [{ key: 'type', label: 'Cari: Tedarikçi', onRemove: resetPartyType }];
 
   return (
-    <div>
-      <h2>Cari Bakiye ve Ekstre</h2>
-      {error && <p role="alert">{error}</p>}
-      <h3>Müşteri</h3>
-      <button type="button" onClick={() => downloadReport('/api/Reports/customer-balances.xlsx', 'cari-bakiye.xlsx').catch(reason => setError(errorText(reason)))}>Bakiye Excel</button>
-      <div className="table-scroll">
-        <table id="report-customer-balances">
-          <thead>
-            <tr><th>Cari kodu</th><th>Ünvan</th><th>Borç</th><th>Alacak</th><th>Bakiye</th></tr>
-          </thead>
-          <tbody>
-            {(summary?.items ?? []).map(item => (
-              <tr key={item.customerId}>
-                <td>{item.code}</td>
-                <td>{item.name}</td>
-                <td>{money(item.debit)}</td>
-                <td>{money(item.credit)}</td>
-                <td>{money(item.balance)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <form id="report-customer-extract" onSubmit={loadExtract}>
-        <label>
-          Müşteri
-          <select id="report-customer" value={customerId} onChange={event => setCustomerId(event.target.value)} required>
-            <option value="">Seçin</option>
-            {customers.map(customer => <option key={customer.id} value={customer.id}>{customer.code} — {customer.name}</option>)}
-          </select>
-        </label>
-        <Dates from={from} to={to} onChange={(nextFrom, nextTo) => { setFrom(nextFrom); setTo(nextTo); }} />
-        <button type="submit">Ekstre getir</button>
-        <button type="button" disabled={!customerId} onClick={() => downloadReport(`/api/Reports/customer-extract.xlsx?customerId=${customerId}&from=${from}&to=${to}`, 'cari-ekstre.xlsx').catch(reason => setError(errorText(reason)))}>Ekstre Excel</button>
-      </form>
-      {extract && (
-        <>
-          <p>{extract.code} {extract.name}. Açılış {money(extract.openingBalance)}, kapanış {money(extract.closingBalance)}.</p>
-          <div className="table-scroll">
-            <table id="report-customer-lines">
-              <thead>
-                <tr><th>Tarih</th><th>Fiş</th><th>Tür</th><th>Borç</th><th>Alacak</th><th>Bakiye</th></tr>
-              </thead>
-              <tbody>
-                {extract.lines.length === 0 && <tr><td colSpan={6}>Hareket yok.</td></tr>}
-                {extract.lines.map(line => (
-                  <tr key={`${line.documentNo}-${line.transactionDate}-${line.balance}`}>
-                    <td>{line.transactionDate}</td>
-                    <td>{line.documentNo}</td>
-                    <td>{line.entryTitle}</td>
-                    <td>{money(line.debit)}</td>
-                    <td>{money(line.credit)}</td>
-                    <td>{money(line.balance)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+    <>
+      <ErpListView
+        storageKey="reportPartyBalances"
+        tableId={isCustomer ? 'report-customer-balances' : 'report-supplier-balances'}
+        searchId="report-party-search"
+        icon={<Users size={20} strokeWidth={2.1} />}
+        title="Cari Bakiye ve Ekstre"
+        subtitle={isCustomer ? 'Müşteri borç, alacak ve bakiyeleri' : 'Tedarikçi borç, alacak ve bakiyeleri'}
+        error={error}
+        searchValue={search}
+        searchPlaceholder="Cari kodu veya ünvan ara..."
+        onSearchChange={setSearch}
+        drawerFilters={(
+          <div>
+            <CFormLabel htmlFor="report-party-type">Cari türü</CFormLabel>
+            <CFormSelect id="report-party-type" size="sm" value={partyType} onChange={event => setPartyType(event.target.value as PartyType)}>
+              <option value="customer">Müşteri</option>
+              <option value="supplier">Tedarikçi</option>
+            </CFormSelect>
           </div>
-        </>
-      )}
+        )}
+        activeFilters={activeFilters}
+        onResetFilters={resetPartyType}
+        headerActions={(
+          <ExportButton
+            onClick={() => downloadReport(
+              isCustomer ? '/api/Reports/customer-balances.xlsx' : '/api/Reports/supplier-balances.xlsx',
+              isCustomer ? 'cari-bakiye.xlsx' : 'tedarikci-bakiye.xlsx',
+            ).catch(reason => setError(errorText(reason)))}
+          />
+        )}
+        toolbar={total && (
+          <Summary>
+            <SummaryBadge>Borç {money(total.debit)}</SummaryBadge>
+            <SummaryBadge>Alacak {money(total.credit)}</SummaryBadge>
+            <SummaryBadge>Bakiye {money(total.balance)}</SummaryBadge>
+          </Summary>
+        )}
+        columns={columns}
+        rows={rows}
+        rowKey={row => row.id}
+        onRowClick={openExtract}
+        emptyText="Bakiye yok."
+        rowActions={row => [
+          { key: 'extract', label: 'Cari Ekstre', icon: <ScrollText size={14} aria-hidden="true" />, onClick: () => openExtract(row) },
+        ]}
+      />
 
-      <h3>Tedarikçi</h3>
-      <button type="button" onClick={() => downloadReport('/api/Reports/supplier-balances.xlsx', 'tedarikci-bakiye.xlsx').catch(reason => setError(errorText(reason)))}>Tedarikçi bakiye Excel</button>
-      <div className="table-scroll">
-        <table id="report-supplier-balances">
-          <thead>
-            <tr><th>Cari kodu</th><th>Ünvan</th><th>Borç</th><th>Alacak</th><th>Bakiye</th></tr>
-          </thead>
-          <tbody>
-            {(supplierSummary?.items ?? []).map(item => (
-              <tr key={item.supplierId}>
-                <td>{item.code}</td>
-                <td>{item.name}</td>
-                <td>{money(item.debit)}</td>
-                <td>{money(item.credit)}</td>
-                <td>{money(item.balance)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <form id="report-supplier-extract" onSubmit={loadSupplierExtract}>
-        <label>
-          Tedarikçi
-          <select id="report-supplier" value={supplierId} onChange={event => setSupplierId(event.target.value)} required>
-            <option value="">Seçin</option>
-            {suppliers.map(supplier => <option key={supplier.id} value={supplier.id}>{supplier.code} — {supplier.name}</option>)}
-          </select>
-        </label>
-        <Dates from={from} to={to} onChange={(nextFrom, nextTo) => { setFrom(nextFrom); setTo(nextTo); }} />
-        <button type="submit">Ekstre getir</button>
-        <button type="button" disabled={!supplierId} onClick={() => downloadReport(`/api/Reports/supplier-extract.xlsx?supplierId=${supplierId}&from=${from}&to=${to}`, 'tedarikci-ekstre.xlsx').catch(reason => setError(errorText(reason)))}>Ekstre Excel</button>
-      </form>
-      {supplierExtract && (
-        <>
-          <p>{supplierExtract.code} {supplierExtract.name}. Açılış {money(supplierExtract.openingBalance)}, kapanış {money(supplierExtract.closingBalance)}.</p>
-          <div className="table-scroll">
-            <table id="report-supplier-lines">
-              <thead>
-                <tr><th>Tarih</th><th>Fiş</th><th>Tür</th><th>Borç</th><th>Alacak</th><th>Bakiye</th></tr>
-              </thead>
-              <tbody>
-                {supplierExtract.lines.length === 0 && <tr><td colSpan={6}>Hareket yok.</td></tr>}
-                {supplierExtract.lines.map(line => (
-                  <tr key={`${line.documentNo}-${line.transactionDate}-${line.balance}`}>
-                    <td>{line.transactionDate}</td>
-                    <td>{line.documentNo}</td>
-                    <td>{line.entryTitle}</td>
-                    <td>{money(line.debit)}</td>
-                    <td>{money(line.credit)}</td>
-                    <td>{money(line.balance)}</td>
-                  </tr>
+      <ErpQuickModal
+        visible={extractFor !== null}
+        size="xl"
+        title={`${isCustomer ? 'Müşteri' : 'Tedarikçi'} Ekstresi`}
+        subtitle={extractFor ? `${extractFor.code} — ${extractFor.name}` : undefined}
+        onClose={() => setExtractFor(null)}
+        footer={(
+          <>
+            <CButton type="button" size="sm" color="light" className="tasko-btn-outline" onClick={downloadExtract}>
+              <FileSpreadsheet size={14} aria-hidden="true" />
+              <span>Ekstre Excel</span>
+            </CButton>
+            <CButton type="button" size="sm" color="primary" onClick={() => setExtractFor(null)}>Kapat</CButton>
+          </>
+        )}
+      >
+        <div className="d-flex flex-column gap-3">
+          <form id={isCustomer ? 'report-customer-extract' : 'report-supplier-extract'} className="d-flex flex-wrap align-items-end gap-2 tasko-calm-form" onSubmit={refreshExtract}>
+            <div>
+              <CFormLabel htmlFor="extract-from">Başlangıç</CFormLabel>
+              <CFormInput id="extract-from" size="sm" type="date" value={from} onChange={event => setFrom(event.target.value)} />
+            </div>
+            <div>
+              <CFormLabel htmlFor="extract-to">Bitiş</CFormLabel>
+              <CFormInput id="extract-to" size="sm" type="date" value={to} onChange={event => setTo(event.target.value)} />
+            </div>
+            <CButton type="submit" size="sm" color="light" className="tasko-btn-outline">Getir</CButton>
+            {extract && (
+              <Summary>
+                <SummaryBadge>Açılış {money(extract.openingBalance)}</SummaryBadge>
+                <SummaryBadge>Kapanış {money(extract.closingBalance)}</SummaryBadge>
+              </Summary>
+            )}
+          </form>
+          {modalError && <div className="alert alert-danger mb-0 py-2 small" role="alert">{modalError}</div>}
+          <div className="table-responsive" style={{ maxHeight: 420 }}>
+            <CTable small hover className="mb-0" id={isCustomer ? 'report-customer-lines' : 'report-supplier-lines'}>
+              <CTableHead>
+                <CTableRow>
+                  <CTableHeaderCell>Tarih</CTableHeaderCell>
+                  <CTableHeaderCell>Fiş</CTableHeaderCell>
+                  <CTableHeaderCell>Tür</CTableHeaderCell>
+                  <CTableHeaderCell className="text-end">Borç</CTableHeaderCell>
+                  <CTableHeaderCell className="text-end">Alacak</CTableHeaderCell>
+                  <CTableHeaderCell className="text-end">Bakiye</CTableHeaderCell>
+                </CTableRow>
+              </CTableHead>
+              <CTableBody>
+                {(extract?.lines ?? []).length === 0 && (
+                  <CTableRow><CTableDataCell colSpan={6} className="text-body-secondary">Hareket yok.</CTableDataCell></CTableRow>
+                )}
+                {(extract?.lines ?? []).map((line: ExtractLine) => (
+                  <CTableRow key={`${line.documentNo}-${line.transactionDate}-${line.balance}`}>
+                    <CTableDataCell>{day(line.transactionDate)}</CTableDataCell>
+                    <CTableDataCell>{line.documentNo}</CTableDataCell>
+                    <CTableDataCell>{line.entryTitle}</CTableDataCell>
+                    <CTableDataCell className="text-end">{money(line.debit)}</CTableDataCell>
+                    <CTableDataCell className="text-end">{money(line.credit)}</CTableDataCell>
+                    <CTableDataCell className="text-end"><strong>{money(line.balance)}</strong></CTableDataCell>
+                  </CTableRow>
                 ))}
-              </tbody>
-            </table>
+              </CTableBody>
+            </CTable>
           </div>
-        </>
-      )}
-    </div>
+        </div>
+      </ErpQuickModal>
+    </>
   );
 }

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import type { LucideIcon } from 'lucide-react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import {
   CBadge,
@@ -20,12 +21,12 @@ import {
   Store,
   Wallet,
 } from 'lucide-react';
-import { filterNavByRoles, menuContains, menuFooter, navigation } from '../app/navigation';
+import { type NavItem, filterNavByRoles, menuContains, menuFooter, navigation } from '../app/navigation';
 import { loadMenuBadges, writeOpenGroup } from '../app/menuState';
 import { panelPath } from '../app/surfaces';
 import { useAuth } from './api-authorization/AuthContext';
 
-const topIcons = {
+const topIcons: Record<string, LucideIcon> = {
   LayoutDashboard,
   Package,
   Inbox,
@@ -35,25 +36,27 @@ const topIcons = {
   Building2,
 };
 
-function TopIcon({ name }) {
-  const Glyph = topIcons[name];
+function TopIcon({ name }: { name?: string }) {
+  const Glyph = name ? topIcons[name] : undefined;
   if (!Glyph) return null;
   return <Glyph size={16} strokeWidth={2} aria-hidden="true" />;
 }
 
-function matches(text, query) {
+function matches(text: string, query: string) {
   return text.toLocaleLowerCase('tr-TR').includes(query);
 }
 
-function filterNodeByQuery(node, needle) {
+function filterNodeByQuery(node: NavItem, needle: string): NavItem | null {
   if (!needle) return node;
   if (matches(node.title, needle)) return node;
   if (!node.children) return null;
-  const children = node.children.map(child => filterNodeByQuery(child, needle)).filter(Boolean);
+  const children = node.children
+    .map(child => filterNodeByQuery(child, needle))
+    .filter((child): child is NavItem => child !== null);
   return children.length ? { ...node, children } : null;
 }
 
-function MenuLink({ node, badge, showIcon = false }) {
+function MenuLink({ node, badge, showIcon = false }: { node: NavItem; badge: number; showIcon?: boolean }) {
   const content = (
     <>
       {showIcon && <TopIcon name={node.icon} />}
@@ -77,7 +80,7 @@ function MenuLink({ node, badge, showIcon = false }) {
 
   return (
     <NavLink
-      to={node.to}
+      to={node.to ?? ''}
       end
       className={({ isActive }) => (isActive ? 'nav-link active' : 'nav-link')}
     >
@@ -86,15 +89,16 @@ function MenuLink({ node, badge, showIcon = false }) {
   );
 }
 
-/**
- * @param {{
- *   narrow?: boolean,
- *   visible?: boolean,
- *   onVisibleChange?: (visible: boolean) => void,
- *   onExpand?: () => void
- * }} [props]
- */
-export function SideMenu({ narrow = false, visible = true, onVisibleChange, onExpand } = {}) {
+type SideMenuProps = {
+  narrow?: boolean;
+  visible?: boolean;
+  onVisibleChange?: (visible: boolean) => void;
+  onExpand?: () => void;
+};
+
+type MenuBadges = Record<string, number>;
+
+export function SideMenu({ narrow = false, visible = true, onVisibleChange, onExpand }: SideMenuProps = {}) {
   const { pathname } = useLocation();
   const { canAccess } = useAuth();
   const items = useMemo(
@@ -102,7 +106,7 @@ export function SideMenu({ narrow = false, visible = true, onVisibleChange, onEx
     [canAccess],
   );
   const footer = useMemo(() => filterNavByRoles(menuFooter(), canAccess), [canAccess]);
-  const searchRef = useRef(null);
+  const searchRef = useRef<HTMLInputElement>(null);
 
   const activeGroup = useMemo(
     () => items.find(group => menuContains(group, pathname))?.id ?? null,
@@ -116,10 +120,10 @@ export function SideMenu({ narrow = false, visible = true, onVisibleChange, onEx
   );
 
   const [query, setQuery] = useState('');
-  const [openId, setOpenId] = useState(() => activeGroup);
-  const [openSubId, setOpenSubId] = useState(() => activeSubGroup);
+  const [openId, setOpenId] = useState<string | null>(() => activeGroup);
+  const [openSubId, setOpenSubId] = useState<string | null>(() => activeSubGroup);
   const [focusSearch, setFocusSearch] = useState(false);
-  const [badges, setBadges] = useState({ siparisler: 0, loglar: 0 });
+  const [badges, setBadges] = useState<MenuBadges>({ siparisler: 0, loglar: 0 });
 
   useEffect(() => {
     setOpenId(activeGroup);
@@ -128,7 +132,7 @@ export function SideMenu({ narrow = false, visible = true, onVisibleChange, onEx
   }, [pathname, activeGroup, activeSubGroup]);
 
   useEffect(() => {
-    const onKeyDown = (event) => {
+    const onKeyDown = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
         if (narrow && onExpand) {
@@ -170,11 +174,13 @@ export function SideMenu({ narrow = false, visible = true, onVisibleChange, onEx
 
   const needle = query.trim().toLocaleLowerCase('tr-TR');
   const visibleItems = useMemo(
-    () => items.map(group => filterNodeByQuery(group, needle)).filter(Boolean),
+    () => items
+      .map(group => filterNodeByQuery(group, needle))
+      .filter((group): group is NavItem => group !== null),
     [items, needle],
   );
 
-  const toggleGroup = (id) => {
+  const toggleGroup = (id: string) => {
     if (narrow && onExpand) {
       onExpand();
       setOpenId(id);
@@ -186,11 +192,11 @@ export function SideMenu({ narrow = false, visible = true, onVisibleChange, onEx
     writeOpenGroup(next);
   };
 
-  const toggleSubGroup = (id) => {
+  const toggleSubGroup = (id: string) => {
     setOpenSubId(current => (current === id ? null : id));
   };
 
-  const renderLevel2 = (children) => children.map(child => {
+  const renderLevel2 = (children: NavItem[]) => children.map(child => {
     if (child.children) {
       const subOpen = Boolean(needle) || openSubId === child.id;
       return (

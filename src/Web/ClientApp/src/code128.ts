@@ -12,16 +12,19 @@ const PATTERNS = [
   '114131', '311141', '411131', '211412', '211214', '211232', '2331112',
 ];
 
-export function code128Bars(value) {
+export type Code128Bar = { x: number; width: number };
+export type Code128Drawing = { bars: Code128Bar[]; width: number };
+
+export function code128Bars(value: unknown): Code128Drawing {
   const text = String(value ?? '').replace(/[^\x20-\x7e]/g, '-');
-  if (!text) return [];
+  if (!text) return { bars: [], width: 0 };
   const codes = [104];
   for (const character of text) codes.push(character.charCodeAt(0) - 32);
   let checksum = codes[0];
   for (let index = 1; index < codes.length; index += 1) checksum += codes[index] * index;
   codes.push(checksum % 103);
   codes.push(106);
-  const bars = [];
+  const bars: Code128Bar[] = [];
   let x = 0;
   let draw = true;
   for (const code of codes) {

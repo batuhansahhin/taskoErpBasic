@@ -1,4 +1,7 @@
 import { useEffect, useState } from 'react';
+import { CAlert, CButton, CCard, CCardBody, CCardFooter, CFormInput, CFormSwitch } from '@coreui/react';
+import { SlidersHorizontal } from 'lucide-react';
+import { ErpPageHeader } from '../../../shared/components/coreui';
 import { errorText } from '../../../shared/api/httpClient';
 import {
   getB2CSystemParameters,
@@ -71,67 +74,65 @@ export function B2CSystemParametersPage() {
     }
   };
 
+  const header = (
+    <ErpPageHeader
+      icon={<SlidersHorizontal size={20} strokeWidth={2.1} />}
+      title="Sistem Parametreleri"
+      subtitle="Vitrin ve stok motoruna bağlı Evet/Hayır kuralları ile sayısal tamponlar"
+    />
+  );
+
   if (!params) {
-    return <p>{error || 'Yükleniyor…'}</p>;
+    return (
+      <div className="d-flex flex-column gap-3">
+        {header}
+        {error ? <CAlert color="danger" className="mb-0">{error}</CAlert> : <p className="text-body-secondary">Yükleniyor…</p>}
+      </div>
+    );
   }
 
-  return (
-    <div className="b2c-system-parameters">
-      <h2>Sistem Parametreleri</h2>
-      <p>Vitrin ve stok motoruna bağlı Evet/Hayır kuralları ile sayısal tamponlar.</p>
-      {error && <p role="alert">{error}</p>}
-      {message && <p>{message}</p>}
+  const numberRow = (id: string, title: string, description: string, value: number, onChange: (value: number) => void) => (
+    <div className="d-flex align-items-center justify-content-between gap-3 py-3 border-bottom">
+      <div>
+        <label htmlFor={id} className="fw-semibold d-block">{title}</label>
+        <small className="text-body-secondary">{description}</small>
+      </div>
+      <CFormInput id={id} size="sm" type="number" min={0} style={{ maxWidth: 120 }} value={value} onChange={event => onChange(Number(event.target.value || 0))} />
+    </div>
+  );
 
-      <div className="b2c-param-list">
-        {boolParams.map(item => (
-          <label key={item.key} className="b2c-param-row">
-            <div>
-              <strong>{item.title}</strong>
-              <p>{item.description}</p>
-            </div>
-            <span className="b2c-param-switch">
-              <span aria-hidden="true">{params[item.key] ? 'Evet' : 'Hayır'}</span>
-              <input
-                type="checkbox"
-                role="switch"
+  return (
+    <div className="d-flex flex-column gap-3 b2c-system-parameters">
+      {header}
+      {error && <CAlert color="danger" className="mb-0">{error}</CAlert>}
+      {message && <CAlert color="success" className="mb-0">{message}</CAlert>}
+
+      <CCard className="tasko-cui-card">
+        <CCardBody className="py-0">
+          {boolParams.map(item => (
+            <div key={item.key} className="d-flex align-items-center justify-content-between gap-3 py-3 border-bottom">
+              <div>
+                <label htmlFor={`param-${item.key}`} className="fw-semibold d-block">{item.title}</label>
+                <small className="text-body-secondary">{item.description}</small>
+              </div>
+              <CFormSwitch
+                id={`param-${item.key}`}
                 aria-label={item.title}
+                label={params[item.key] ? 'Evet' : 'Hayır'}
                 checked={params[item.key]}
                 onChange={event => setParams({ ...params, [item.key]: event.target.checked })}
               />
-            </span>
-          </label>
-        ))}
-
-        <label className="b2c-param-row">
-          <div>
-            <strong>Tampon stok adedi</strong>
-            <p>Vitrin satılabilir miktarından düşülecek güvenlik tamponu.</p>
-          </div>
-          <input
-            type="number"
-            min={0}
-            aria-label="Tampon stok adedi"
-            value={params.safetyStockBuffer}
-            onChange={event => setParams({ ...params, safetyStockBuffer: Number(event.target.value || 0) })}
-          />
-        </label>
-
-        <label className="b2c-param-row">
-          <div>
-            <strong>Ödenmeyen havale otomatik iptal (saat)</strong>
-            <p>0 = kapalı. Havale ödemesi gelmeyen siparişler için süre.</p>
-          </div>
-          <input
-            type="number"
-            min={0}
-            aria-label="Havale iptal süresi"
-            value={params.unpaidWireTransferCancelHours}
-            onChange={event => setParams({ ...params, unpaidWireTransferCancelHours: Number(event.target.value || 0) })}
-          />
-        </label>
-      </div>
-
-      <button type="button" disabled={saving} onClick={save}>Kaydet</button>
+            </div>
+          ))}
+          {numberRow('param-safety-stock', 'Tampon stok adedi', 'Vitrin satılabilir miktarından düşülecek güvenlik tamponu.', params.safetyStockBuffer, value => setParams({ ...params, safetyStockBuffer: value }))}
+          {numberRow('param-wire-cancel', 'Ödenmeyen havale otomatik iptal (saat)', '0 = kapalı. Havale ödemesi gelmeyen siparişler için süre.', params.unpaidWireTransferCancelHours, value => setParams({ ...params, unpaidWireTransferCancelHours: value }))}
+        </CCardBody>
+        <CCardFooter className="bg-transparent d-flex justify-content-end px-4 py-3">
+          <CButton id="b2c-params-save" type="button" size="sm" color="primary" disabled={saving} onClick={save}>
+            {saving ? 'Kaydediliyor...' : 'Kaydet'}
+          </CButton>
+        </CCardFooter>
+      </CCard>
     </div>
   );
 }

@@ -68,14 +68,14 @@ Varsayım: ayrı fatura ekranı açılmaz; alış belgesi mal kabul içinde, sat
 
 | | No | Görev | Katman | Kabul kriteri |
 |---|---|---|---|---|
-| [ ] | 3.1 | Tüm `.jsx` / `.js` (App, main, NavMenu, SideMenu, ThemeContext, ThemeToggle, AuthContext, ProtectedRoute, MarketplaceMockConsole, code128, netProfit) strict TS'e çevrilir | Frontend | `src` altında `.jsx`/`.js` sayısı 0 |
-| [ ] | 3.2 | `any` temizliği (GoodsReceipt, financeApi, inventoryApi, marketplaceApi vb.) | Frontend | `any` sayısı 0; `noImplicitAny` ve `strict` açık |
-| [ ] | 3.3 | `web-api-client` bağımlılığı kalkar (AuthContext → `authApi.ts`); sayfalardaki doğrudan `fetch` → `*Api.ts` | Frontend | `web-api-client` import sayısı 0; sayfalarda `fetch` yok |
-| [ ] | 3.4 | `Depolar` ekranı sabit şablona: satır içi `Kod / Ad / Ekle` formu kalkar, `+ Yeni Depo` çekmecesi, satırda `...` menüsü | Frontend | Stok Kartları Listesi ile görsel ve davranış eşitliği |
-| [ ] | 3.5 | Kalan tüm `/panel` listeleri (kategori, fiyat listesi, kanal fiyatları, cari kartlar, pazaryeri, B2C yönetim, raporlar, kullanıcılar, ayarlar) `ErpListView` + `ErpFilterColumnDrawer` + `ErpRowActions` + `ErpPaginationBar` standardına | Frontend | `/panel` altında `ErpListView` kullanmayan liste sayfası 0; dağınık Düzenle/çöp butonu 0 |
-| [ ] | 3.6 | Form standardı: tüm input/select `size="sm"`, dosya alanı `CFormInput type="file" size="sm"`, form ile geçmiş tablo ayrı görünümde | Frontend | Görsel denetim listesi tüm sayfalarda geçer |
-| [ ] | 3.7 | Light/Dark tema tutarlılığı: renkler CoreUI token'larından; sabit hex kalmaz; tüm panel ve vitrin ekranları iki temada denetlenir | Frontend | Kontrast denetimi (WCAG AA) geçer; temada okunmayan bileşen yok |
-| [ ] | 3.8 | Ortak durum: favoriler, kolon tercihleri, filtreler tek `localStorage` yardımcısıyla (sürümlü anahtar) | Frontend | Eski anahtarlar migrate edilir; sayfa yenilemede tercihler korunur |
+| [x] | 3.1 | Tüm `.jsx` / `.js` (App, main, NavMenu, SideMenu, ThemeContext, ThemeToggle, AuthContext, ProtectedRoute, MarketplaceMockConsole, code128, netProfit) strict TS'e çevrilir | Frontend | `src` altında `.jsx`/`.js` sayısı 0 |
+| [x] | 3.2 | `any` temizliği (GoodsReceipt, financeApi, inventoryApi, marketplaceApi vb.) | Frontend | `any` sayısı 0; `noImplicitAny` ve `strict` açık |
+| [x] | 3.3 | `web-api-client` bağımlılığı kalkar (AuthContext → `authApi.ts`); sayfalardaki doğrudan `fetch` → `*Api.ts` | Frontend | `web-api-client` import sayısı 0; sayfalarda `fetch` yok |
+| [x] | 3.4 | `Depolar` ekranı sabit şablona: satır içi `Kod / Ad / Ekle` formu kalkar, `+ Yeni Depo` çekmecesi, satırda `...` menüsü | Frontend | Stok Kartları Listesi ile görsel ve davranış eşitliği |
+| [x] | 3.5 | Kalan tüm `/panel` listeleri (kategori, fiyat listesi, kanal fiyatları, cari kartlar, pazaryeri, B2C yönetim, raporlar, kullanıcılar, ayarlar) `ErpListView` + `ErpFilterColumnDrawer` + `ErpRowActions` + `ErpPaginationBar` standardına | Frontend | `/panel` altında `ErpListView` kullanmayan liste sayfası 0; dağınık Düzenle/çöp butonu 0 |
+| [x] | 3.6 | Form standardı (`ErpFormShell` + `formDisplayMode: 'page' | 'drawer'`): Faz 1 altyapı, Faz 2 (`Depolar`, `Kategoriler`, `GoodsReceiptPage`), **Faz 3** kalan tüm `/panel` form/kart ekranları (`StockCardsPage` özel 5 sekmesiyle, `StockCountPage`, `TransferStockPage`, `WasteEntryPage`, `ReturnProcessingPage`, `StaffUsersPage` vb.); tüm input/select `size="sm"`, dosya alanı `CFormInput type="file" size="sm"`, tekil alt aksiyon barı | Frontend | Tüm `/panel` formları `ErpFormShell` ile hem Tam Sayfa hem Yandan Panel modunda açılır |
+| [x] | 3.7 | Light/Dark tema tutarlılığı: renkler CoreUI token'larından; sabit hex kalmaz; tüm panel ve vitrin ekranları iki temada denetlenir | Frontend | Kontrast denetimi (WCAG AA) geçer; temada okunmayan bileşen yok |
+| [x] | 3.8 | Ortak durum: favoriler, kolon tercihleri, filtreler tek `localStorage` yardımcısıyla (sürümlü anahtar) | Frontend | Eski anahtarlar migrate edilir; sayfa yenilemede tercihler korunur |
 
 ## Sprint 4 — Stok ve Tanım Çekirdeği
 
@@ -94,6 +94,8 @@ Varsayım: ayrı fatura ekranı açılmaz; alış belgesi mal kabul içinde, sat
 | [ ] | 4.8 | Fiyat listeleri: alış/satış ayrı, güncelle, kopyala; belgede seçilir; kanal fiyatı `ProductChannelPrice` ile birlikte çalışır | Fullstack | Kopyalanan liste bağımsız güncellenir; testli |
 | [ ] | 4.9 | Hizmet kartları: nakliye/işçilik gibi stok maliyetine giren kalem; miktar takibi yok | Fullstack | Hizmet satırı maliyete eklenir, stok miktarını etkilemez |
 | [ ] | 4.10 | Stok kartı sekmeleri: alış/satış fiyatı, temin yeri, satış yeri; `Kaydet` / `Kaydet ve Devam Et` davranışı | Frontend | Sabit şablona uygun; sekme geçişi testli |
+| [ ] | 4.11 | Müşteri/tedarikçi kartı tamamlama (Logo Cloud Lite kart yapısı, TL tek para birimi): kategori `120.01` / `320.01`, cari tipi Şirket (VKN 10 hane) / Kişi (TCKN 11 hane, ad + soyad), vergi dairesi, ünvan, faturada kullanılır, online mutabakat, e-fatura / e-irsaliye mükellefi; adresler (tip başına bir birincil, belgeye otomatik gelir; ülke, il, ilçe, mahalle, cadde, dış/iç kapı, serbest adres, posta kodu); iletişim listesi (cep, telefon, e-posta); yetkili kişiler; çalışma koşulları (vade gün, ödeme şekli, cari iskonto, satış/alış fiyat listesi); banka bilgileri (IBAN); bilgi notları. Kart sekmeleri `ErpFormShell` özel sekmeleriyle | Fullstack | Kart ekranı `ErpFormShell`; VKN/TCKN cari tipine göre zorunlu ve formatı doğrulanır; birincil adres mal kabul ve satış belgesine gelir |
+| [ ] | 4.12 | Cari kart Excel aktarımı (`Müşteri Kartı Aktarım Şablonu` kolonları): Kod, Kategori, Ad, Ünvan, Ad, Soyad, Para Birimi (yalnız `TRY` kabul), Müşteri Tipi, Vergi Dairesi (ilk kelimeyle eşleşir), VKN, TC Kimlik No, Online Mutabakat, Faturada Kullanılır, Adres Tipi (yalnız Fatura Adresi), Ülke, İl, İlçe, Mahalle/Semt, Cadde/Sokak, Dış Kapı No, İç Kapı No, Serbest Adres, Posta Kodu, Temel İletişim Tipi + Bilgisi, Vade Gün, Yetkili Kişi, E-Fatura, E-İrsaliye. Listede `Excel'den Aktar` + `Şablonu İndir`; tedarikçi için aynı şablon | Fullstack | Satır numaralı hata raporu; tümü ya da hiçbiri; boş kod `0000000001` serisinden; Evet/Hayır ve Şirket/Kişi dışı değer reddedilir; functional testli |
 
 ## Sprint 5 — Finans Çekirdeği I: Kartlar ve Finans Fişi Motoru
 
@@ -126,7 +128,7 @@ Varsayım: ayrı fatura ekranı açılmaz; alış belgesi mal kabul içinde, sat
 | [ ] | 6.5 | Cari ekstre (açık/kapalı hareket ayrımı), borç/alacak özet raporu | Fullstack | Ekstre bakiyesi defter toplamına eşit; Excel dışa aktarım |
 | [ ] | 6.6 | Yaşlandırma raporu (belge tarihi ve vade tarihi bazlı) | Fullstack | Kapama verisinden üretilir; testli |
 | [ ] | 6.7 | Mal kabul → tedarikçi borcu (alış belgesi bilgisi mal kabulde: tedarikçi, belge no, KDV) | Fullstack | Post edilen mal kabul stok + tedarikçi cari üretir; ayrı fatura ekranı yok |
-| [ ] | 6.8 | Müşteri/tedarikçi kartı tamamlama: cari tipi (VKN/TCKN), birincil adres, kategori `120.01` / `320.01` | Fullstack | Birincil adres belgeye otomatik gelir |
+| [ ] | 6.8 | Cari kart tamamlama 4.11'e taşındı; burada yalnız ekstre/kapama ekranlarında yeni alanların (vade gün, birincil adres) kullanımı | Fullstack | Vade gün yaşlandırma raporunda vade tarihini üretir |
 
 ## Sprint 7 — 3'ü 1 Arada Kanal Akışı ve Ödeme (PayTR)
 

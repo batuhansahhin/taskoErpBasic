@@ -1,5 +1,19 @@
 import { useState, type FormEvent } from 'react';
+import {
+  CBadge,
+  CButton,
+  CFormInput,
+  CFormLabel,
+  CTable,
+  CTableBody,
+  CTableDataCell,
+  CTableHead,
+  CTableHeaderCell,
+  CTableRow,
+} from '@coreui/react';
+import { Download } from 'lucide-react';
 import { errorText } from '../../../shared/api/httpClient';
+import { ErpQuickModal } from '../../../shared/components/coreui';
 import { downloadOrderExcel, importOrderExcel, previewOrderExcel } from '../api/marketplaceApi';
 
 type PreviewRow = { rowNumber: number; orderNumber: string; isValid: boolean; error?: string; documentNo?: string };
@@ -39,47 +53,86 @@ export function ExcelImportModal({ onClose, onImported }: { onClose: () => void;
     }
   };
 
+  const hasValid = rows.some(row => row.isValid);
+
   return (
-    <>
-      <button type="button" className="drawer-backdrop modal-backdrop" aria-label="Kapat" onClick={onClose} />
-      <div className="product-picker" role="dialog" aria-labelledby="excel-import-title">
-        <header className="drawer-head">
-          <h2 id="excel-import-title">Excel ile yükle</h2>
-          <button type="button" className="secondary" onClick={onClose}>Kapat</button>
-        </header>
-        {error && <p role="alert">{error}</p>}
-        <p>Kolonlar: SiparisNo, Kanal, MusteriAdi, Telefon, Il, Ilce, Adres, KargoKodu, Barkod, Adet, BirimFiyat. Aynı sipariş numarası tek siparişte birleşir. Kanal Trendyol, Hepsiburada veya Çiçeksepeti olmalıdır.</p>
-        <button id="excel-template" type="button" className="secondary" onClick={() => downloadOrderExcel('/api/orders/excel-template', 'siparis-sablonu.xlsx').catch(reason => setError(errorText(reason)))}>Örnek Excel Şablonunu İndir</button>
-        <form id="excel-import-form" onSubmit={preview}>
-          <label>
-            Dosya
-            <input id="excel-file" type="file" accept=".xlsx" onChange={event => setFile(event.target.files?.[0] ?? null)} required />
-          </label>
-          <button id="excel-preview" type="submit" disabled={saving || !file}>Önizle</button>
+    <ErpQuickModal
+      visible
+      size="lg"
+      title="Excel'den Sipariş Yükle"
+      onClose={onClose}
+      footer={(
+        <>
+          <CButton type="button" size="sm" color="light" className="tasko-btn-outline" onClick={onClose}>Vazgeç</CButton>
+          {rows.length > 0 ? (
+            <CButton id="excel-commit" type="button" size="sm" color="primary" disabled={saving || !hasValid} onClick={commit}>
+              Geçerli Siparişleri Al
+            </CButton>
+          ) : (
+            <CButton id="excel-preview" type="submit" form="excel-import-form" size="sm" color="primary" disabled={saving || !file}>
+              Önizle
+            </CButton>
+          )}
+        </>
+      )}
+    >
+      <div className="d-flex flex-column gap-3">
+        {error && <div className="alert alert-danger mb-0 py-2 small" role="alert">{error}</div>}
+        <p className="small text-body-secondary mb-0">
+          Kolonlar: SiparisNo, Kanal, MusteriAdi, Telefon, Il, Ilce, Adres, KargoKodu, Barkod, Adet, BirimFiyat.
+          Aynı sipariş numarası tek siparişte birleşir. Kanal Trendyol, Hepsiburada veya Çiçeksepeti olmalıdır.
+        </p>
+        <div>
+          <CButton
+            id="excel-template"
+            type="button"
+            size="sm"
+            color="light"
+            className="tasko-btn-outline"
+            onClick={() => downloadOrderExcel('/api/orders/excel-template', 'siparis-sablonu.xlsx').catch(reason => setError(errorText(reason)))}
+          >
+            <Download size={14} aria-hidden="true" />
+            <span>Örnek Şablonu İndir</span>
+          </CButton>
+        </div>
+        <form id="excel-import-form" className="tasko-calm-form" onSubmit={preview}>
+          <CFormLabel htmlFor="excel-file">Dosya (.xlsx)</CFormLabel>
+          <CFormInput
+            id="excel-file"
+            type="file"
+            size="sm"
+            accept=".xlsx"
+            required
+            onChange={event => { setFile(event.target.files?.[0] ?? null); setRows([]); }}
+          />
         </form>
         {rows.length > 0 && (
-          <>
-            <div className="table-scroll">
-              <table id="excel-preview-table">
-                <thead>
-                  <tr><th>Satır</th><th>Sipariş</th><th>Durum</th><th>Açıklama</th></tr>
-                </thead>
-                <tbody>
-                  {rows.map(row => (
-                    <tr key={row.rowNumber} style={{ background: row.isValid ? '#e8f6ee' : '#fde8e8' }}>
-                      <td>{row.rowNumber}</td>
-                      <td>{row.orderNumber || '—'}</td>
-                      <td>{row.isValid ? 'Geçerli' : 'Hatalı'}</td>
-                      <td>{row.error || row.documentNo || '—'}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <button id="excel-commit" type="button" disabled={saving || !rows.some(row => row.isValid)} onClick={commit}>Geçerli siparişleri al</button>
-          </>
+          <div className="table-responsive" style={{ maxHeight: 360 }}>
+            <CTable id="excel-preview-table" small hover className="tasko-cui-table mb-0">
+              <CTableHead>
+                <CTableRow>
+                  <CTableHeaderCell>Satır</CTableHeaderCell>
+                  <CTableHeaderCell>Sipariş</CTableHeaderCell>
+                  <CTableHeaderCell>Durum</CTableHeaderCell>
+                  <CTableHeaderCell>Açıklama</CTableHeaderCell>
+                </CTableRow>
+              </CTableHead>
+              <CTableBody>
+                {rows.map(row => (
+                  <CTableRow key={row.rowNumber}>
+                    <CTableDataCell className="font-monospace">{row.rowNumber}</CTableDataCell>
+                    <CTableDataCell>{row.orderNumber || '—'}</CTableDataCell>
+                    <CTableDataCell>
+                      <CBadge color={row.isValid ? 'success' : 'danger'}>{row.isValid ? 'Geçerli' : 'Hatalı'}</CBadge>
+                    </CTableDataCell>
+                    <CTableDataCell className="small">{row.error || row.documentNo || '—'}</CTableDataCell>
+                  </CTableRow>
+                ))}
+              </CTableBody>
+            </CTable>
+          </div>
         )}
       </div>
-    </>
+    </ErpQuickModal>
   );
 }

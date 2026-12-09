@@ -1,5 +1,4 @@
 import { type ReactNode, useEffect, useState } from 'react';
-import { useLocation } from 'react-router-dom';
 import {
   CAlert,
   CBadge,
@@ -16,8 +15,8 @@ import {
   CTableHeaderCell,
   CTableRow,
 } from '@coreui/react';
-import { Search, SlidersHorizontal, Star, X } from 'lucide-react';
-import { readFavorites, toggleFavorite } from '../../../app/favorites';
+import { Search, SlidersHorizontal, X } from 'lucide-react';
+import { isStringArray, readPreference, removePreference, writePreference } from '../../storage/preferences';
 import { ErpFilterColumnDrawer } from './ErpFilterColumnDrawer';
 import { ErpPageHeader } from './ErpPageHeader';
 import { ErpPaginationBar } from './ErpPaginationBar';
@@ -61,19 +60,20 @@ type ErpListViewProps<T> = {
   rowActions?: (row: T) => ErpRowActionItem[];
   emptyText?: string;
   pageSize?: number;
+  /** Sunucu sayfalaması: `rows` yalnız geçerli sayfadır, toplamı sunucu verir. */
+  serverPaging?: { page: number; pageSize: number; totalCount: number; onPageChange: (page: number) => void };
+  /** Tablonun üstünde, arama kutusunun yanında duran ek içerik (ör. toplu işlem butonu). */
+  toolbar?: ReactNode;
 };
 
+function columnPreference(storageKey: string) {
+  return `cols.${storageKey.replace(/^tasko\.cols\./, '')}`;
+}
+
 function loadSavedColumns(storageKey: string, defaults: string[], allKeys: string[]): string[] {
-  try {
-    const raw = localStorage.getItem(storageKey);
-    if (!raw) return defaults;
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return defaults;
-    const valid = parsed.filter((key): key is string => typeof key === 'string' && allKeys.includes(key));
-    return valid.length > 0 ? valid : defaults;
-  } catch {
-    return defaults;
-  }
+  const saved = readPreference(columnPreference(storageKey), defaults, isStringArray);
+  const valid = saved.filter(key => allKeys.includes(key));
+  return valid.length > 0 ? valid : defaults;
 }
 
 export function ErpListView<T>({
@@ -99,27 +99,20 @@ export function ErpListView<T>({
   rowActions,
   emptyText = 'Kayıt bulunamadı.',
   pageSize = 15,
+  serverPaging,
+  toolbar,
 }: ErpListViewProps<T>) {
-  const { pathname } = useLocation();
   const defaultKeys = columns.filter(c => !c.defaultHidden).map(c => c.key);
   const allKeys = columns.map(c => c.key);
 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [page, setPage] = useState(1);
-  const [favSaved, setFavSaved] = useState(() => readFavorites().includes(pathname));
   const [visibleKeys, setVisibleKeys] = useState<string[]>(() => loadSavedColumns(storageKey, defaultKeys, allKeys));
 
   useEffect(() => {
     setVisibleKeys(loadSavedColumns(storageKey, defaultKeys, allKeys));
     setPage(1);
   }, [storageKey]);
-
-  useEffect(() => {
-    const refresh = () => setFavSaved(readFavorites().includes(pathname));
-    refresh();
-    window.addEventListener('tasko-favorites', refresh);
-    return () => window.removeEventListener('tasko-favorites', refresh);
-  }, [pathname]);
 
   const toggleColumn = (key: string) => {
     const col = columns.find(c => c.key === key);
@@ -128,28 +121,20 @@ export function ErpListView<T>({
       const next = current.includes(key)
         ? (current.length > 1 ? current.filter(k => k !== key) : current)
         : [...current, key];
-      try {
-        localStorage.setItem(storageKey, JSON.stringify(next));
-      } catch {
-        // ignore storage quota errors
-      }
+      writePreference(columnPreference(storageKey), next);
       return next;
     });
   };
 
   const resetColumns = () => {
     setVisibleKeys(defaultKeys);
-    try {
-      localStorage.removeItem(storageKey);
-    } catch {
-      // ignore
-    }
+    removePreference(columnPreference(storageKey));
   };
 
   const activeColumns = columns.filter(c => visibleKeys.includes(c.key));
   const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
   const safePage = Math.min(page, totalPages);
-  const pagedRows = rows.slice((safePage - 1) * pageSize, safePage * pageSize);
+  const pagedRows = serverPaging ? rows : rows.slice((safePage - 1) * pageSize, safePage * pageSize);
 
   return (
     <div className="d-flex flex-column gap-3">
@@ -175,17 +160,6 @@ export function ErpListView<T>({
               )}
             </CButton>
             {headerActions}
-            <CButton
-              type="button"
-              size="sm"
-              color="light"
-              className={favSaved ? 'tasko-fav-icon-btn is-saved' : 'tasko-fav-icon-btn'}
-              title={favSaved ? 'Favorilerden çıkar' : 'Favorilere ekle'}
-              aria-label={favSaved ? 'Favorilerden çıkar' : 'Favorilere ekle'}
-              onClick={() => toggleFavorite(pathname)}
-            >
-              <Star size={15} fill={favSaved ? 'currentColor' : 'none'} aria-hidden="true" />
-            </CButton>
           </>
         )}
       />
@@ -207,6 +181,7 @@ export function ErpListView<T>({
               aria-label={searchPlaceholder}
             />
           </CInputGroup>
+          {toolbar && <div className="d-flex align-items-center gap-2 ms-auto">{toolbar}</div>}
 
           {activeFilters.length > 0 && (
             <div className="tasko-filter-chips">
@@ -284,12 +259,21 @@ export function ErpListView<T>({
         </CTable>
 
         <CCardFooter className="bg-transparent border-top px-3 py-2">
-          <ErpPaginationBar
-            totalItems={rows.length}
-            page={safePage}
-            pageSize={pageSize}
-            onPageChange={setPage}
-          />
+          {serverPaging ? (
+            <ErpPaginationBar
+              totalItems={serverPaging.totalCount}
+              page={serverPaging.page}
+              pageSize={serverPaging.pageSize}
+              onPageChange={serverPaging.onPageChange}
+            />
+          ) : (
+            <ErpPaginationBar
+              totalItems={rows.length}
+              page={safePage}
+              pageSize={pageSize}
+              onPageChange={setPage}
+            />
+          )}
         </CCardFooter>
       </CCard>
 

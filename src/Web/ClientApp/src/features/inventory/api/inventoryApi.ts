@@ -1,15 +1,168 @@
 import { http } from '../../../shared/api/httpClient';
 
+import type { DocumentStatus, SalesChannel, StockDocumentType } from '../../../shared/api/enums';
+
+export type { DocumentStatus, SalesChannel, StockDocumentType };
+
+export type LookupItem = { id: number; title?: string | null };
+
+export type StockEntryBalance = { warehouseId: number; quantity: number };
+
+export type StockEntryCardLookup = {
+  id: number;
+  title: string;
+  code: string;
+  name: string;
+  barcode: string;
+  barcodes: string[];
+  lastUnitCost: number;
+  balances: StockEntryBalance[];
+};
+
+export type StockEntryLookups = {
+  warehouses: LookupItem[];
+  stockCards: StockEntryCardLookup[];
+  suppliers: LookupItem[];
+};
+
+export type StockEntryListItem = {
+  id: number;
+  documentNo: string;
+  documentDate: string;
+  warehouseName: string;
+  status: DocumentStatus;
+  totalQuantity: number;
+  postedStockQuantity: number;
+};
+
+export type StockEntryLine = {
+  code: string;
+  name: string;
+  barcode: string;
+  quantity: number;
+  unitCost: number;
+};
+
+export type StockEntryDetail = {
+  id: number;
+  documentNo: string;
+  documentDate: string;
+  warehouseName: string;
+  description?: string | null;
+  status: DocumentStatus;
+  lines: StockEntryLine[];
+};
+
+export type OpeningStockImportRow = {
+  rowNumber: number;
+  barcode: string;
+  isValid: boolean;
+  error?: string | null;
+};
+
+export type OpeningStockImport = {
+  documentId?: number | null;
+  documentNo?: string | null;
+  rows: OpeningStockImportRow[];
+};
+
+export type ProductLookupItem = {
+  id: number;
+  code: string;
+  name: string;
+  barcode?: string | null;
+  categoryId: number;
+  categoryName: string;
+  productType: string;
+  isBundle: boolean;
+  parentProductId?: number | null;
+  effectiveUnitCost: number;
+};
+
+export type ChannelPriceRow = {
+  channel: SalesChannel;
+  salePrice: number;
+  vatRate: number;
+  commissionRate: number;
+  outgoingShippingCost: number;
+  returnShippingCost: number;
+  extraLogisticsFee: number;
+  packagingCost: number;
+  platformServiceFee: number;
+  withholdingTaxRate: number;
+  adCostRate: number;
+  estimatedReturnRate: number;
+  damageLossRate: number;
+  isActive: boolean;
+  commissionAmount: number;
+  serviceVat: number;
+  withholding: number;
+  adCost: number;
+  channelDeduction: number;
+  returnRisk: number;
+  returnCostCredit: number;
+  damageCost: number;
+  netVat: number;
+  netProfit: number;
+  marginPercent: number;
+};
+
+export type ChannelPriceList = {
+  stockCardId: number;
+  name: string;
+  isBundle: boolean;
+  unitCost: number;
+  channels: ChannelPriceRow[];
+};
+
+export type StockLedgerItem = {
+  lineId: number;
+  documentId: number;
+  documentNo: string;
+  documentDate: string;
+  documentType: StockDocumentType;
+  channel?: SalesChannel | null;
+  warehouseId: number;
+  warehouseName: string;
+  stockCardId: number;
+  code: string;
+  name: string;
+  barcode?: string | null;
+  quantity: number;
+  direction: number;
+  signedQuantity: number;
+  unitCost: number;
+  unitPrice: number;
+  channelDeduction: number;
+  netProfit: number;
+};
+
+export type StockLedgerPage = {
+  items: StockLedgerItem[];
+  page: number;
+  pageSize: number;
+  totalCount: number;
+};
+
+export type StockMovementResult = {
+  documentId?: number | null;
+  documentNo?: string | null;
+  documentType?: StockDocumentType | null;
+  availableQuantity: number;
+  unitCost: number;
+  rowVersion: number;
+};
+
 export function getStockEntryLookups() {
-  return http<any>('/api/StockEntries/lookups');
+  return http<StockEntryLookups>('/api/StockEntries/lookups');
 }
 
 export function listStockEntries(documentType: string) {
-  return http<any[]>(`/api/StockEntries?documentType=${documentType}`);
+  return http<StockEntryListItem[]>(`/api/StockEntries?documentType=${documentType}`);
 }
 
 export function getStockEntry(id: number) {
-  return http<any>(`/api/StockEntries/${id}`);
+  return http<StockEntryDetail>(`/api/StockEntries/${id}`);
 }
 
 export function attachStockCardBarcode(stockCardId: number, barcode: string) {
@@ -39,7 +192,7 @@ export async function downloadOpeningTemplate() {
 export function importOpeningStock(file: File, warehouseId: number, documentDate: string, dryRun: boolean) {
   const body = new FormData();
   body.append('file', file);
-  return http<any>(`/api/StockEntries/opening-import?warehouseId=${warehouseId}&documentDate=${documentDate}&dryRun=${dryRun}`, { method: 'POST', body });
+  return http<OpeningStockImport>(`/api/StockEntries/opening-import?warehouseId=${warehouseId}&documentDate=${documentDate}&dryRun=${dryRun}`, { method: 'POST', body });
 }
 
 export type StockCardType = 'Commercial' | 'RawMaterial' | 'SemiFinished' | 'Finished';
@@ -255,15 +408,15 @@ export function setProductCover(productId: number, imageId: number) {
 }
 
 export function listPriceCategories() {
-  return http<any[]>('/api/categories');
+  return http<StockCategoryItem[]>('/api/categories');
 }
 
 export function lookupProducts(query: string) {
-  return http<any[]>(`/api/products/lookup?${query}`);
+  return http<ProductLookupItem[]>(`/api/products/lookup?${query}`);
 }
 
 export function getChannelPrices(stockCardId: number) {
-  return http<any>(`/api/products/${stockCardId}/channel-prices`);
+  return http<ChannelPriceList>(`/api/products/${stockCardId}/channel-prices`);
 }
 
 export function saveChannelPrices(stockCardId: number, body: unknown) {
@@ -271,23 +424,23 @@ export function saveChannelPrices(stockCardId: number, body: unknown) {
 }
 
 export function getStockLedger(query: string) {
-  return http<any>(`/api/StockLedger?${query}`);
+  return http<StockLedgerPage>(`/api/StockLedger?${query}`);
 }
 
 export function recordWaste(body: unknown) {
-  return http<any>('/api/StockAdjustments/waste', { method: 'POST', body: JSON.stringify(body) });
+  return http<StockMovementResult>('/api/StockAdjustments/waste', { method: 'POST', body: JSON.stringify(body) });
 }
 
 export function recordReturn(body: unknown) {
-  return http<any>('/api/StockAdjustments/returns', { method: 'POST', body: JSON.stringify(body) });
+  return http<StockMovementResult>('/api/StockAdjustments/returns', { method: 'POST', body: JSON.stringify(body) });
 }
 
 export function recordCount(body: unknown) {
-  return http<any>('/api/StockAdjustments/counts', { method: 'POST', body: JSON.stringify(body) });
+  return http<StockMovementResult>('/api/StockAdjustments/counts', { method: 'POST', body: JSON.stringify(body) });
 }
 
 export function recordCountBatch(body: unknown) {
-  return http<any[]>('/api/StockAdjustments/counts/batch', { method: 'POST', body: JSON.stringify(body) });
+  return http<StockMovementResult[]>('/api/StockAdjustments/counts/batch', { method: 'POST', body: JSON.stringify(body) });
 }
 
 export type Warehouse = { id: number; code: string; name: string };

@@ -1,32 +1,34 @@
 import { http } from '../shared/api/httpClient';
-import { readMigratedLocalStorage } from '../shared/utils/localStorageMigrate';
+import { isBoolean, isNumber, isString, readPreference, readRawPreference, removePreference, writePreference } from '../shared/storage/preferences';
 
-const groupsKey = 'tasko-menu-open';
-const collapsedKey = 'tasko-menu-collapsed';
-const seenLogsKey = 'tasko-log-seen';
+const groupsKey = 'menu.openGroup';
+const collapsedKey = 'menu.collapsed';
+const seenLogsKey = 'logs.seen';
 
 export function readOpenGroup(): string | null {
-  const value = readMigratedLocalStorage(groupsKey);
+  const value = readPreference(groupsKey, '', isString);
   return value || null;
 }
 
 export function writeOpenGroup(id: string | null) {
-  if (id) localStorage.setItem(groupsKey, id);
-  else localStorage.removeItem(groupsKey);
+  if (id) writePreference(groupsKey, id);
+  else removePreference(groupsKey);
 }
 
 export function readCollapsed(): boolean {
-  return readMigratedLocalStorage(collapsedKey) === '1';
+  const value = readRawPreference(collapsedKey);
+  // Eski anahtar '1'/'0' tutuyordu; taşınınca sayı olarak okunur.
+  return isBoolean(value) ? value : value === 1 || value === '1';
 }
 
 export function writeCollapsed(collapsed: boolean) {
-  localStorage.setItem(collapsedKey, collapsed ? '1' : '0');
+  writePreference(collapsedKey, collapsed);
 }
 
 export function markLogsSeen(ids: number[]) {
-  const current = Number(readMigratedLocalStorage(seenLogsKey) || 0);
+  const current = readPreference(seenLogsKey, 0, isNumber);
   const next = ids.reduce((max, id) => Math.max(max, id), current);
-  localStorage.setItem(seenLogsKey, String(next));
+  writePreference(seenLogsKey, next);
   window.dispatchEvent(new CustomEvent('tasko-menu-badges'));
 }
 
@@ -35,7 +37,7 @@ export async function loadMenuBadges() {
     http<Array<{ id: number }>>('/api/MarketplaceOrders?status=New'),
     http<Array<{ id: number }>>('/api/integration-logs?succeeded=false&take=50'),
   ]);
-  const seen = Number(readMigratedLocalStorage(seenLogsKey) || 0);
+  const seen = readPreference(seenLogsKey, 0, isNumber);
   return {
     siparisler: orders.length,
     loglar: logs.filter(log => log.id > seen).length,

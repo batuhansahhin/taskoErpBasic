@@ -18,23 +18,17 @@ import {
   CTableHeaderCell,
   CTableRow,
 } from '@coreui/react';
-import { Building2 } from 'lucide-react';
+import { Building2, Maximize2, PanelRight } from 'lucide-react';
 import { ErpPageHeader } from '../../shared/components/coreui';
+import { useUiPreferences } from '../../components/UiPreferencesContext';
 import { panelPath } from '../../app/surfaces';
 import { errorText } from '../../shared/api/httpClient';
-import { getCompanyProfile, saveCompanyProfile } from './api/companyApi';
+import { type CompanyProfile, type CompanySeries, getCompanyProfile, saveCompanyProfile } from './api/companyApi';
 
-type Series = { key: string; title: string; prefix: string; digits: number; nextNumber: string };
-
-type CompanyProfileResponse = {
-  name?: string;
-  taxNumber?: string;
-  quantityPrecision?: number;
-  pricePrecision?: number;
-  series?: Series[];
-};
+type Series = CompanySeries;
 
 export function CompanyProfilePage() {
+  const { formDisplayMode, setFormDisplayMode } = useUiPreferences();
   const [name, setName] = useState('');
   const [taxNumber, setTaxNumber] = useState('');
   const [quantityPrecision, setQuantityPrecision] = useState('0');
@@ -44,7 +38,7 @@ export function CompanyProfilePage() {
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
-  const apply = (profile: CompanyProfileResponse) => {
+  const apply = (profile: CompanyProfile) => {
     setName(profile.name ?? '');
     setTaxNumber(profile.taxNumber ?? '');
     setQuantityPrecision(String(profile.quantityPrecision ?? 0));
@@ -103,19 +97,19 @@ export function CompanyProfilePage() {
             <CRow className="g-3">
               <CCol md={6}>
                 <CFormLabel htmlFor="company-name">Şirket Adı</CFormLabel>
-                <CFormInput id="company-name" value={name} maxLength={200} onChange={event => setName(event.target.value)} required />
+                <CFormInput size="sm" id="company-name" value={name} maxLength={200} onChange={event => setName(event.target.value)} required />
               </CCol>
               <CCol md={6}>
                 <CFormLabel htmlFor="company-tax">VKN</CFormLabel>
-                <CFormInput id="company-tax" value={taxNumber} maxLength={11} onChange={event => setTaxNumber(event.target.value)} />
+                <CFormInput size="sm" id="company-tax" value={taxNumber} maxLength={11} onChange={event => setTaxNumber(event.target.value)} />
               </CCol>
               <CCol md={6}>
                 <CFormLabel htmlFor="company-quantity-precision">Miktar Hassasiyeti</CFormLabel>
-                <CFormInput id="company-quantity-precision" type="number" min="0" max="5" value={quantityPrecision} onChange={event => setQuantityPrecision(event.target.value)} required />
+                <CFormInput size="sm" id="company-quantity-precision" type="number" min="0" max="5" value={quantityPrecision} onChange={event => setQuantityPrecision(event.target.value)} required />
               </CCol>
               <CCol md={6}>
                 <CFormLabel htmlFor="company-price-precision">Birim Fiyat Hassasiyeti</CFormLabel>
-                <CFormInput id="company-price-precision" type="number" min="0" max="5" value={pricePrecision} onChange={event => setPricePrecision(event.target.value)} required />
+                <CFormInput size="sm" id="company-price-precision" type="number" min="0" max="5" value={pricePrecision} onChange={event => setPricePrecision(event.target.value)} required />
               </CCol>
               <CCol xs={12}>
                 <small className="text-body-secondary">
@@ -158,12 +152,50 @@ export function CompanyProfilePage() {
             </CTable>
           </CCardBody>
           <CCardFooter className="bg-transparent d-flex justify-content-end px-4 py-3">
-            <CButton id="company-save" type="submit" color="primary" disabled={saving}>
+            <CButton id="company-save" type="submit" size="sm" color="primary" disabled={saving}>
               {saving ? 'Kaydediliyor...' : 'Kaydet'}
             </CButton>
           </CCardFooter>
         </CCard>
       </form>
+
+      <CCard className="tasko-cui-card">
+        <CCardHeader className="bg-transparent">
+          <h3 className="h6 fw-bold mb-0">Arayüz Tercihleri</h3>
+        </CCardHeader>
+        <CCardBody>
+          <div className="d-flex flex-wrap align-items-center justify-content-between gap-3">
+            <div>
+              <div className="fw-semibold">Form Açılış Modu</div>
+              <small className="text-body-secondary">
+                "+ Yeni" ve "İncele / Değiştir" formlarının tam sayfa mı yoksa sağdan açılan yandan panel (drawer) içinde mi açılacağını belirler.
+              </small>
+            </div>
+            <div className="d-inline-flex gap-2" role="group" aria-label="Form açılış modu">
+              <CButton
+                type="button"
+                size="sm"
+                color={formDisplayMode === 'page' ? 'primary' : 'light'}
+                className={formDisplayMode === 'page' ? undefined : 'tasko-btn-outline'}
+                onClick={() => setFormDisplayMode('page')}
+              >
+                <Maximize2 size={14} className="me-1" aria-hidden="true" />
+                Tam Sayfa
+              </CButton>
+              <CButton
+                type="button"
+                size="sm"
+                color={formDisplayMode === 'drawer' ? 'primary' : 'light'}
+                className={formDisplayMode === 'drawer' ? undefined : 'tasko-btn-outline'}
+                onClick={() => setFormDisplayMode('drawer')}
+              >
+                <PanelRight size={14} className="me-1" aria-hidden="true" />
+                Yandan Panel
+              </CButton>
+            </div>
+          </div>
+        </CCardBody>
+      </CCard>
     </div>
   );
 }

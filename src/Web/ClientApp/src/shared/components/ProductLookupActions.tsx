@@ -1,9 +1,19 @@
-import { useEffect, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { type FormEvent, useState } from 'react';
+import { CAlert, CButton, CFormInput, CFormLabel, CFormSelect } from '@coreui/react';
 import { List, Pencil, Plus } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { panelPath } from '../../app/surfaces';
+import { InsetIconButton } from './AdornedSelect';
+import { ErpQuickModal } from './coreui/ErpQuickModal';
 import { errorText } from '../api/httpClient';
-import { createStockCard, getStockCard, getStockCardForm, listStockCards } from '../../features/inventory/api/inventoryApi';
+import {
+  type StockCardFormCategory,
+  type StockCardListItem,
+  createStockCard,
+  getStockCard,
+  getStockCardForm,
+  listStockCards,
+} from '../../features/inventory/api/inventoryApi';
 import { EntityLookupModal, productLookupColumns } from './EntityLookupModal';
 
 export type QuickProduct = {
@@ -24,22 +34,14 @@ export function ProductLookupActions({ id, value, selectedId, onCreated }: Produ
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
-  const [cards, setCards] = useState<any[]>([]);
+  const [cards, setCards] = useState<StockCardListItem[]>([]);
   const [pickerQuery, setPickerQuery] = useState('');
-  const [categories, setCategories] = useState<any[]>([]);
+  const [categories, setCategories] = useState<StockCardFormCategory[]>([]);
   const [categoryId, setCategoryId] = useState('');
   const [name, setName] = useState('');
   const [barcode, setBarcode] = useState('');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
-  const [host, setHost] = useState<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    const node = document.createElement('div');
-    document.body.appendChild(node);
-    setHost(node);
-    return () => node.remove();
-  }, []);
 
   const term = value.trim();
 
@@ -55,7 +57,7 @@ export function ProductLookupActions({ id, value, selectedId, onCreated }: Produ
     }
   };
 
-  const choose = (card: any) => {
+  const choose = (card: StockCardListItem) => {
     setPickerOpen(false);
     onCreated?.({
       id: card.id,
@@ -73,7 +75,7 @@ export function ProductLookupActions({ id, value, selectedId, onCreated }: Produ
     try {
       const form = await getStockCardForm();
       const list = form.categories ?? [];
-      const first = list.find((item: any) => item.code === '000') ?? list[0];
+      const first = list.find(item => item.code === '000') ?? list[0];
       setCategories(list);
       setCategoryId(String(first?.id ?? ''));
       setOpen(true);
@@ -82,7 +84,7 @@ export function ProductLookupActions({ id, value, selectedId, onCreated }: Produ
     }
   };
 
-  const save = async (event: React.FormEvent) => {
+  const save = async (event: FormEvent) => {
     event.preventDefault();
     const category = categories.find(item => String(item.id) === categoryId);
     if (!category || !name.trim()) return;
@@ -113,19 +115,19 @@ export function ProductLookupActions({ id, value, selectedId, onCreated }: Produ
   };
 
   return (
-    <span className="lookup-actions-wrap">
-      <button id={`${id}-list`} type="button" className="inset-icon" title="Ürün Listesinden Seç" aria-label="Ürün Listesinden Seç" onClick={() => openList()}>
-        <List size={16} />
-      </button>
+    <>
+      <InsetIconButton id={`${id}-list`} label="Ürün Listesinden Seç" onClick={() => openList()}>
+        <List size={15} aria-hidden="true" />
+      </InsetIconButton>
       {onCreated && (
-        <button id={`${id}-new`} type="button" className="inset-icon" title="Hızlı Yeni Ürün Ekle" aria-label="Hızlı Yeni Ürün Ekle" onClick={openNew}>
-          <Plus size={16} />
-        </button>
+        <InsetIconButton id={`${id}-new`} label="Hızlı Yeni Ürün Ekle" onClick={openNew}>
+          <Plus size={15} aria-hidden="true" />
+        </InsetIconButton>
       )}
       {selectedId ? (
-        <button id={`${id}-open`} type="button" className="inset-icon" title="Seçili Kayda Git" aria-label="Seçili Kayda Git" onClick={() => navigate(`/stok/kartlar?kart=${selectedId}`)}>
-          <Pencil size={16} />
-        </button>
+        <InsetIconButton id={`${id}-open`} label="Seçili Kayda Git" onClick={() => navigate(`${panelPath('/stok/kartlar')}?kart=${selectedId}`)}>
+          <Pencil size={15} aria-hidden="true" />
+        </InsetIconButton>
       ) : null}
       {error && !open && !pickerOpen && <span className="lookup-notice" role="alert">{error}</span>}
       {pickerOpen && (
@@ -144,34 +146,36 @@ export function ProductLookupActions({ id, value, selectedId, onCreated }: Produ
           onConfirm={choose}
         />
       )}
-      {open && host && createPortal(
-        <>
-          <button type="button" className="drawer-backdrop modal-backdrop" aria-label="Kapat" onClick={() => setOpen(false)} />
-          <form className="modal-card" id={`${id}-dialog`} role="dialog" aria-labelledby={`${id}-dialog-title`} onSubmit={save}>
-            <h2 id={`${id}-dialog-title`}>Yeni ürün</h2>
-            {error && <p role="alert">{error}</p>}
-            <label>
-              Kategori
-              <select id={`${id}-category`} value={categoryId} onChange={event => setCategoryId(event.target.value)} required>
-                {categories.map(item => <option key={item.id} value={item.id}>{item.code} — {item.name}</option>)}
-              </select>
-            </label>
-            <label>
-              Ad
-              <input id={`${id}-name`} value={name} maxLength={200} onChange={event => setName(event.target.value)} required />
-            </label>
-            <label>
-              Barkod
-              <input id={`${id}-barcode`} value={barcode} maxLength={32} onChange={event => setBarcode(event.target.value)} />
-            </label>
-            <div className="drawer-actions">
-              <button id={`${id}-save`} type="submit" disabled={saving}>Kaydet</button>
-              <button type="button" className="secondary" onClick={() => setOpen(false)}>Vazgeç</button>
-            </div>
-          </form>
-        </>,
-        host,
-      )}
-    </span>
+      <ErpQuickModal
+        visible={open}
+        size="sm"
+        title="Hızlı Yeni Ürün"
+        onClose={() => setOpen(false)}
+        footer={(
+          <>
+            <CButton type="button" size="sm" color="light" className="tasko-btn-outline" onClick={() => setOpen(false)}>Vazgeç</CButton>
+            <CButton id={`${id}-save`} type="submit" form={`${id}-dialog`} size="sm" color="primary" disabled={saving || !name.trim()}>Kaydet</CButton>
+          </>
+        )}
+      >
+        <form id={`${id}-dialog`} className="d-flex flex-column gap-3 tasko-calm-form" onSubmit={save}>
+          {error && <CAlert color="danger" className="mb-0 py-2 small">{error}</CAlert>}
+          <div>
+            <CFormLabel htmlFor={`${id}-category`}>Kategori</CFormLabel>
+            <CFormSelect id={`${id}-category`} size="sm" value={categoryId} onChange={event => setCategoryId(event.target.value)} required>
+              {categories.map(item => <option key={item.id} value={item.id}>{item.code} — {item.name}</option>)}
+            </CFormSelect>
+          </div>
+          <div>
+            <CFormLabel htmlFor={`${id}-name`}>Ad</CFormLabel>
+            <CFormInput id={`${id}-name`} size="sm" value={name} maxLength={200} onChange={event => setName(event.target.value)} required />
+          </div>
+          <div>
+            <CFormLabel htmlFor={`${id}-barcode`}>Barkod</CFormLabel>
+            <CFormInput id={`${id}-barcode`} size="sm" value={barcode} maxLength={32} onChange={event => setBarcode(event.target.value)} />
+          </div>
+        </form>
+      </ErpQuickModal>
+    </>
   );
 }

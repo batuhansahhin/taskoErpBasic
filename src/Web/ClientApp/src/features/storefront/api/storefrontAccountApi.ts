@@ -1,7 +1,7 @@
 import { http } from '../../../shared/api/httpClient';
-import { readMigratedLocalStorage } from '../../../shared/utils/localStorageMigrate';
+import { readRawPreference, removePreference, writePreference } from '../../../shared/storage/preferences';
 
-const storageKey = 'tasko-b2c-customer';
+const preferenceName = 'storefront.session';
 
 export type StorefrontSession = {
   accessToken: string;
@@ -70,37 +70,42 @@ export type StorefrontAccountOrder = {
   lines: StorefrontAccountOrderLine[];
 };
 
+function isStorefrontSession(value: unknown): value is StorefrontSession {
+  return typeof value === 'object' && value !== null && typeof (value as { accessToken?: unknown }).accessToken === 'string';
+}
+
 export function readStorefrontSession(): StorefrontSession | null {
-  try {
-    const raw = readMigratedLocalStorage(storageKey);
-    return raw ? JSON.parse(raw) as StorefrontSession : null;
-  } catch {
-    return null;
-  }
+  const value = readRawPreference(preferenceName);
+  return isStorefrontSession(value) ? value : null;
 }
 
 export function saveStorefrontSession(session: StorefrontSession) {
-  localStorage.setItem(storageKey, JSON.stringify(session));
+  writePreference(preferenceName, session);
   window.dispatchEvent(new Event('tasko-b2c-customer'));
 }
 
 export function clearStorefrontSession() {
-  localStorage.removeItem(storageKey);
+  removePreference(preferenceName);
   window.dispatchEvent(new Event('tasko-b2c-customer'));
 }
 
-function authHeaders() {
+function authHeaders(): Record<string, string> {
   const session = readStorefrontSession();
   return session?.accessToken ? { Authorization: `Bearer ${session.accessToken}` } : {};
+}
+
+function withAuth(extra?: HeadersInit) {
+  const headers = new Headers(extra);
+  for (const [name, value] of Object.entries(authHeaders())) {
+    if (!headers.has(name)) headers.set(name, value);
+  }
+  return headers;
 }
 
 function authHttp<T>(path: string, options: RequestInit = {}) {
   return http<T>(path, {
     ...options,
-    headers: {
-      ...authHeaders(),
-      ...(options.headers || {}),
-    },
+    headers: withAuth(options.headers),
   });
 }
 
@@ -188,6 +193,6 @@ export function requestStorefrontReturn(id: number, note?: string) {
   });
 }
 
-export function storefrontCheckoutAuthHeaders() {
+export function storefrontCheckoutAuthHeaders(): Record<string, string> {
   return authHeaders();
 }
