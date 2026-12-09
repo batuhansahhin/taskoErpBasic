@@ -246,7 +246,7 @@ export function SideMenu({ narrow = false, visible = true, onVisibleChange, onEx
           </span>
           <span className="tasko-brand-text">
             <strong>Tasko</strong>
-            <small>ERP Paneli</small>
+            <small>ERP Basic</small>
           </span>
         </CSidebarBrand>
       </CSidebarHeader>
