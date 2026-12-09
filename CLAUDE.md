@@ -1,6 +1,6 @@
 # Tasko ERP — Çalışma Kuralları (Karar Tablosu)
 
-Hediyelik eşya, toptan bayi (B2B), e-ticaret vitrini (B2C) ve pazaryeri için Lite ERP.
+Hediyelik eşya, toptan bayi (B2B), e-ticaret vitrini (B2C) ve pazaryeri için kanal ürünü + Basic ERP çekirdeği.
 .NET 10 Clean Architecture (Minimal API, MediatR, EF Core, FluentValidation) + React 19 + Vite + TypeScript + CoreUI.
 
 Katman kuralları yalnızca ilgili dosyalarda çalışırken yüklenir:
@@ -20,6 +20,7 @@ Katman kuralları yalnızca ilgili dosyalarda çalışırken yüklenir:
 | 3'ü 1 arada | B2C, B2B ve pazaryeri ayrı muhasebe tutmaz; tümü tek çekirdeğe (Stok, Cari, Banka/Kasa, Masraf) standart hareket üretir |
 | Para birimi | Yalnızca TL (tek para birimi) |
 | Kapsam önceliği | `.cursor/rules/cleanup-and-scope.mdc` > `erp-po.md` / `logo-lite-logic.mdc` > BMAD çıktıları |
+| Paket | Satılan ürün B2B + B2C + pazaryeri; ERP **Basic** (stok, müşteri, tedarikçi, kasa, banka, havale, masraf, cari ekstre). **Lite** ayrı üründür; görevleri `docs/SPRINT-ROADMAP.md` "Lite" bölümünde `[L]` ile bekler, yapılmaz |
 | Ekranlar | Yalnızca 14 çekirdek ekran + temel tanımlar (stok kartı, müşteri, tedarikçi). Ölü link, "Yakında" sayfası, boş rota yok |
 | Fatura | Ayrı fatura ekranı açılmaz; mal kabul ve kanal satışı içinde, e-arşiv havuzuna bağlı ele alınır |
 | Kapsam dışı | Yazar kasa/POS, döviz/kur farkı, çek/senet, teminat, ÖTV, tevkifat, konaklama, seri/lot, alternatif birim/birim çevrimi, ithalat/ihracat, fason, konsinye |

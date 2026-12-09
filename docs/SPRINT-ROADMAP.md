@@ -4,7 +4,17 @@ Esas: `CLAUDE.md`, `.claude/rules/backend.md`, `.claude/rules/frontend.md`, `.cl
 Kapsam kilidi: yalnızca TL. POS/yazar kasa, çek/senet, döviz/kur, ÖTV/konaklama/tevkifat, seri/lot, alternatif birim yoktur.
 Varsayım: ayrı fatura ekranı açılmaz; alış belgesi mal kabul içinde, satış belgesi kanal satışı içinde ele alınır ve e-arşiv havuzuna bağlanır.
 
-İşaretleme: `[ ]` bekliyor, `[x]` tamamlandı. Her görev dikey dilim sırasına uyar (Domain + Migration → Application + Endpoint + Functional test → Frontend). Her sprint sonunda doğrulama: backend `dotnet build` + ilgili `dotnet test`, frontend `npx tsc --noEmit` + `npm run build`.
+## Ürün paketleri
+
+Satılan ürün B2B + B2C + pazaryeri kanal katmanıdır. Bu roadmap **Basic** ERP'yi kurar: kanalları besleyen ve tahsilatı kayda alan çekirdek (stok, müşteri, tedarikçi, kasa, banka, havale, masraf, cari ekstre). **Lite** daha derin muhasebe işlevleri olan ayrı bir üründür; görevleri sondaki "Lite (ayrı ürün)" bölümünde bekler ve bu roadmap'te yapılmaz. Kanal katmanı yalnızca Tasko Basic ile çalışır; dış ERP bağlantısı ayrı ürün kararıdır.
+
+| Paket | Entegrasyon varlıkları (B2B/B2C entegrasyon listesine göre) |
+|---|---|
+| Basic | İşyeri, Depo, Müşteri, Müşteri Adresi, Ülke/İl/İlçe, Malzeme (varyant = `ParentProductId` ile ayrı barkodlu kart), Malzeme Barkodları, Malzeme Resmi, Kategori (+ resim, ürün ve alt kategori ilişkisi), Stok Miktarı, Malzeme Fiyatı (bayi fiyatı = B2B kanal fiyatı), Müşteri Risk Bilgileri, Sipariş Başlık/Detay, ERP Siparişleri, Ödeme Yöntemi (+ müşteri ilişkisi), Teslimat Şekli, Taşıyıcı Firma, Kasa, Banka Kartları/Hesapları, Masraf Kartı, Cari Hesap Ekstresi (+ detay), Fatura Listesi (ödeme, iade), Kullanıcılar, Kampanya (B2C) |
+| Lite | Ticari İşlem Grubu, Fiyat Tipi, Müşteri Fiyat Grubu, Satış Temsilcisi ve ilişkileri, Malzeme Özellik Setleri, Özel Kodlar, Bölüm, Şube, Bölge, Proje, Bağlantı/Koşul ve ilişkileri, Talep, Borç Kapama, Malzeme Bileşen, Alternatif Ürün, Müşteri–Ambar ilişkisi, Uygun Olmayan Teslim Tarihleri, Müşteri Fırsat Ürünler, İndirim Kartı, Ödeme Planı / Geri Ödeme Planları |
+| Kapsam dışı | Döviz, Döviz Kurları, Sipariş Kur Parametreleri, Birim Setleri, Malzeme Birim Çevrimi, Seri/Lot, Asorti, Karma Koli, Müşteri DBS Limitleri, çeviriler |
+
+İşaretleme: `[ ]` bekliyor, `[x]` tamamlandı, `[L]` Lite ürününe taşındı (numara korunur). Her görev dikey dilim sırasına uyar (Domain + Migration → Application + Endpoint + Functional test → Frontend). Her sprint sonunda doğrulama: backend `dotnet build` + ilgili `dotnet test`, frontend `npx tsc --noEmit` + `npm run build`.
 
 | Sprint | Ad | Bağımlılık |
 |---|---|---|
@@ -13,7 +23,7 @@ Varsayım: ayrı fatura ekranı açılmaz; alış belgesi mal kabul içinde, sat
 | 3 | Frontend Clean Code ve Sabit UI Standardı | S1 (S2 ile paralel olabilir) |
 | 4 | Stok ve Tanım Çekirdeği | S2, S3 |
 | 5 | Finans Çekirdeği I — Kartlar ve Finans Fişi Motoru | S2, S3, S4.1 |
-| 6 | Finans Çekirdeği II — Cari Kapama, Ekstre, Alış Akışı | S5 |
+| 6 | Finans Çekirdeği II — Cari Ekstre ve Alış Akışı | S5 |
 | 7 | 3'ü 1 Arada Kanal Akışı ve Ödeme (PayTR) | S2, S5, S6 |
 | 8 | Pazaryeri Mutabakatı, İade ve e-Arşiv | S7 |
 | 9 | Test, Performans ve Canlıya Geçiş | S1–S8 |
@@ -84,16 +94,16 @@ Varsayım: ayrı fatura ekranı açılmaz; alış belgesi mal kabul içinde, sat
 
 | | No | Görev | Katman | Kabul kriteri |
 |---|---|---|---|---|
-| [ ] | 4.1 | Hiyerarşik kategori (ana → alt) ve ön değer mirası: stok (kart tipi, birim, satılabilir, satınalınabilir, alış/satış KDV), müşteri/tedarikçi (cari tipi); varsayılan `000-Kategorisiz Kartlar` | Fullstack | Kategori seçilince ön değerler forma gelir; testli |
+| [ ] | 4.1 | Hiyerarşik kategori (ana → alt), varsayılan `000-Kategorisiz Kartlar`; kategori resmi ve alt kategori ilişkisi B2C/B2B kataloğuna gider. Ön değer mirası Lite (4.1-L) | Fullstack | Kart kategori seçer; kategori ağacı vitrin ve bayi kataloğunda görünür; testli |
 | [ ] | 4.2 | Kart kodu üretimi: stok `<kategori>-0001`; kodsuz kartlar `0000000001`, ilk kod değiştirilebilir, sonrakiler +1 | Fullstack | Eşzamanlı oluşturmada çakışma yok (concurrency testi) |
 | [ ] | 4.3 | Hareket görmüş kartta kilit: kart tipi değişmez, kart silinmez; bağlı belgeler silinince kilit açılır | Fullstack | Kilitli kartta değişiklik 409/validation hatası; UI alanı pasif |
-| [ ] | 4.4 | Hareket serileri ekranı: Grup + Tip + Alt tür, varsayılan seri, son numara; belge no seri içinde tekil, önek gömülmez | Fullstack | Tüm stok fişleri numarayı seriden alır; tekillik DB index'i ile korunur |
-| [ ] | 4.5 | Firma çalışma bilgileri: miktar/fiyat hassasiyeti 0–5, KDV dahil/hariç ön değeri, negatif stok, maliyet yöntemi (tarih aralıklı) | Fullstack | Negatif stok kapalıyken eksiye düşüren çıkış reddedilir; hassasiyet tüm ekranlarda uygulanır |
-| [ ] | 4.6 | Sayım sonuç fişi: fark → giriş/çıkış; giriş envanter maliyetiyle, çıkış maliyet yönteminden; sayım kilidi | Backend | Sayım tarihi ve öncesine sayılan depoya hareket yazılamaz; testli |
-| [ ] | 4.7 | Devir girişi Excel aktarımı ve depo/bölüm transferi (kaynak azalır, hedef artar); ilk firmada Merkez Depo + Merkez Bölüm | Fullstack | Hatalı Excel satırı raporlanır, geçerliler işlenmez (tümü ya da hiçbiri) |
-| [ ] | 4.8 | Fiyat listeleri: alış/satış ayrı, güncelle, kopyala; belgede seçilir; kanal fiyatı `ProductChannelPrice` ile birlikte çalışır | Fullstack | Kopyalanan liste bağımsız güncellenir; testli |
-| [ ] | 4.9 | Hizmet kartları: nakliye/işçilik gibi stok maliyetine giren kalem; miktar takibi yok | Fullstack | Hizmet satırı maliyete eklenir, stok miktarını etkilemez |
-| [ ] | 4.10 | Stok kartı sekmeleri: alış/satış fiyatı, temin yeri, satış yeri; `Kaydet` / `Kaydet ve Devam Et` davranışı | Frontend | Sabit şablona uygun; sekme geçişi testli |
+| [L] | 4.4 | Hareket serileri ekranı: Grup + Tip + Alt tür, varsayılan seri, son numara; belge no seri içinde tekil, önek gömülmez | Fullstack | Tüm stok fişleri numarayı seriden alır; tekillik DB index'i ile korunur |
+| [ ] | 4.5 | Firma çalışma bilgileri: KDV dahil/hariç ön değeri, negatif stok. Hassasiyet 0–5 ve tarih aralıklı maliyet yöntemi Lite (4.5-L) | Fullstack | Negatif stok kapalıyken eksiye düşüren çıkış reddedilir; KDV ön değeri belgeye gelir |
+| [ ] | 4.6 | Sayım sonuç fişi: fark → giriş/çıkış; giriş envanter maliyetiyle. Sayım kilidi Lite (4.6-L) | Backend | Fark kadar giriş/çıkış satırı üretilir; stok miktarı testli |
+| [ ] | 4.7 | Devir girişi Excel aktarımı ve depo transferi (kaynak depo azalır, hedef depo artar); ilk firmada Merkez Depo. Bölüm bazlı transfer Lite (4.7-L) | Fullstack | Hatalı Excel satırı raporlanır, geçerliler işlenmez (tümü ya da hiçbiri) |
+| [ ] | 4.8 | Satış fiyat listesi: belgede seçilir, güncellenir; bayi fiyatı B2B kanal fiyatıdır (`ProductChannelPrice`). Alış fiyat listesi ve kopyalama Lite (4.8-L) | Fullstack | Kanal fiyatı yoksa liste fiyatı gelir; testli |
+| [L] | 4.9 | Hizmet kartları: nakliye/işçilik gibi stok maliyetine giren kalem; miktar takibi yok | Fullstack | Hizmet satırı maliyete eklenir, stok miktarını etkilemez |
+| [ ] | 4.10 | Stok kartı sekmeleri: alış/satış fiyatı, ürün resimleri ve barkodlar; `Kaydet` / `Kaydet ve Devam Et`. Temin yeri / satış yeri Lite (4.10-L) | Frontend | Sabit şablona uygun; sekme geçişi testli |
 | [x] | 4.11 | Müşteri/tedarikçi kartı tamamlama (Logo Cloud Lite kart yapısı, TL tek para birimi): kategori `120.01` / `320.01`, cari tipi Şirket (VKN 10 hane) / Kişi (TCKN 11 hane, ad + soyad), vergi dairesi, ünvan, faturada kullanılır, online mutabakat, e-fatura / e-irsaliye mükellefi; adresler (tip başına bir birincil, belgeye otomatik gelir; ülke, il, ilçe, mahalle, cadde, dış/iç kapı, serbest adres, posta kodu); iletişim listesi (cep, telefon, e-posta); yetkili kişiler; çalışma koşulları (vade gün, ödeme şekli, cari iskonto, satış/alış fiyat listesi); banka bilgileri (IBAN); bilgi notları. Kart sekmeleri `ErpFormShell` özel sekmeleriyle | Fullstack | Kart ekranı `ErpFormShell`; VKN/TCKN cari tipine göre zorunlu ve formatı doğrulanır; birincil adres mal kabul ve satış belgesine gelir |
 | [x] | 4.12 | Cari kart Excel aktarımı (`Müşteri Kartı Aktarım Şablonu` kolonları): Kod, Kategori, Ad, Ünvan, Ad, Soyad, Para Birimi (yalnız `TRY` kabul), Müşteri Tipi, Vergi Dairesi (ilk kelimeyle eşleşir), VKN, TC Kimlik No, Online Mutabakat, Faturada Kullanılır, Adres Tipi (yalnız Fatura Adresi), Ülke, İl, İlçe, Mahalle/Semt, Cadde/Sokak, Dış Kapı No, İç Kapı No, Serbest Adres, Posta Kodu, Temel İletişim Tipi + Bilgisi, Vade Gün, Yetkili Kişi, E-Fatura, E-İrsaliye. Listede `Excel'den Aktar` + `Şablonu İndir`; tedarikçi için aynı şablon | Fullstack | Satır numaralı hata raporu; tümü ya da hiçbiri; boş kod `0000000001` serisinden; Evet/Hayır ve Şirket/Kişi dışı değer reddedilir; functional testli |
 
@@ -105,30 +115,30 @@ Varsayım: ayrı fatura ekranı açılmaz; alış belgesi mal kabul içinde, sat
 | | No | Görev | Katman | Kabul kriteri |
 |---|---|---|---|---|
 | [ ] | 5.1 | Kasa kartı (nakit, şirket kredi kartı), kategori `100.01`, hareket kilidi | Fullstack | Sabit şablon; hareketli kasa tipi değişmez |
-| [ ] | 5.2 | Banka kartı (vadesiz, vadeli, kredi), kategori `102.01`, IBAN zorunlu ve firma içinde tekil, e-belge bayrağı | Fullstack | Aynı IBAN ikinci kez kaydedilemez (DB unique + validation) |
+| [ ] | 5.2 | Banka kartı (vadesiz), kategori `102.01`, IBAN zorunlu ve firma içinde tekil, e-belge bayrağı. Vadeli ve kredi hesap Lite (5.2-L) | Fullstack | Aynı IBAN ikinci kez kaydedilemez (DB unique + validation) |
 | [ ] | 5.3 | Tek `FinanceDocument` + `FinanceDocumentLine` + `FinancePostingRules` (stok fişi kalıbı); taslak → `Post` | Backend | Fiş tipi başına tablo yok; `Post` dengesiz fişi reddeder |
-| [ ] | 5.4 | Fiş tipleri: tahsilat/tediye makbuzu, gelen/gönderilen havale, virman, alacak/borç dekontu, cari devir (yönler `erp-po.md` §6) | Backend | Her tip için başlık/detay borç-alacak yönü testli |
+| [ ] | 5.4 | Fiş tipleri: tahsilat/tediye makbuzu, gelen/gönderilen havale, virman, cari devir (yönler `erp-po.md` §6). Alacak/borç dekontu Lite (5.4-L) | Backend | Her tip için başlık/detay borç-alacak yönü testli |
 | [ ] | 5.5 | Mevcut `RecordCustomerCollection`, `RecordSupplierPayment`, açılış bakiyesi command'ları finans motoruna taşınır | Backend | Eski doğrudan yazım kalmaz; veri migration'ı mevcut kayıtları korur |
-| [ ] | 5.6 | Gelir/gider kartları (`760/770/780`): gelir çalışır, gider çalışır, gider analizi, alış/satış KDV, gelir tablosu alanı | Fullstack | Gider kartı yalnız gider fişlerinde seçilebilir |
+| [ ] | 5.6 | Masraf kartları (`770`): kod/ad, gider çalışır, alış KDV; pazaryeri komisyonu ve kargo için. Gelir kartı, gider analizi ve gelir tablosu alanı Lite (5.6-L) | Fullstack | Masraf kartı yalnız masraf fişlerinde seçilebilir |
 | [ ] | 5.7 | Masraf fişi (detayda KDV): başlık alacak, detay borç | Fullstack | KDV matrah ve tutarı doğru; testli |
 | [ ] | 5.8 | Finans fişleri UI: tek liste + tip filtresi, `+ Yeni [Fiş]`, `...` menüsünde Onayla/Post | Frontend | Sabit şablon; post edilmiş fiş değiştirilemez |
 | [ ] | 5.9 | Kasa/banka bakiye ve hareket listesi | Fullstack | Bakiye = post edilmiş hareketlerin toplamı (test) |
 
-## Sprint 6 — Finans Çekirdeği II: Cari Kapama, Ekstre, Alış Akışı
+## Sprint 6 — Finans Çekirdeği II: Cari Ekstre ve Alış Akışı
 
-**Hedef:** Cari hesaplar eşleştirilebilir, raporlanabilir; mal kabul tedarikçi borcu üretir.
+**Hedef:** Cari hesaplar ekstre ile raporlanabilir; mal kabul tedarikçi borcu üretir. Kapama ve yaşlandırma Lite'tadır (`[L]`).
 **Bağımlılık:** S5.
 
 | | No | Görev | Katman | Kabul kriteri |
 |---|---|---|---|---|
-| [ ] | 6.1 | Cari bakiye kapama domain modeli (eşleşme kaydı: borç hareketi, alacak hareketi, tutar, tarih, tür) | Backend | Bir hareket birden çok kısmi eşleşmeye girebilir; toplam hareket tutarını aşamaz |
-| [ ] | 6.2 | Manuel kapama: belirli borç ↔ belirli alacak | Fullstack | Müşteri ve tedarikçi için ayrı ayrı çalışır |
-| [ ] | 6.3 | Otomatik FIFO kapama + kısmi kapama | Backend | Lansman örneği (10.000 + 8.000 borç; 10.000 + 5.000 alacak → 3.000 açık) testte birebir |
-| [ ] | 6.4 | Kapama iptali (manuel ve otomatik) | Fullstack | İptal sonrası hareketler yeniden açık görünür |
-| [ ] | 6.5 | Cari ekstre (açık/kapalı hareket ayrımı), borç/alacak özet raporu. Ara teslim: Cari Hareket Listesi (`/panel/finans/cari-hareketler`, iki defter tek listede) ve kart içi özet raporlar hazır; açık/kapalı ayrımı 6.1–6.4 sonrası | Fullstack | Ekstre bakiyesi defter toplamına eşit; Excel dışa aktarım |
-| [ ] | 6.6 | Yaşlandırma raporu (belge tarihi ve vade tarihi bazlı) | Fullstack | Kapama verisinden üretilir; testli |
+| [L] | 6.1 | Cari bakiye kapama domain modeli (eşleşme kaydı: borç hareketi, alacak hareketi, tutar, tarih, tür) | Backend | Bir hareket birden çok kısmi eşleşmeye girebilir; toplam hareket tutarını aşamaz |
+| [L] | 6.2 | Manuel kapama: belirli borç ↔ belirli alacak | Fullstack | Müşteri ve tedarikçi için ayrı ayrı çalışır |
+| [L] | 6.3 | Otomatik FIFO kapama + kısmi kapama | Backend | Lansman örneği (10.000 + 8.000 borç; 10.000 + 5.000 alacak → 3.000 açık) testte birebir |
+| [L] | 6.4 | Kapama iptali (manuel ve otomatik) | Fullstack | İptal sonrası hareketler yeniden açık görünür |
+| [ ] | 6.5 | Cari ekstre (tüm hareketler, yürüyen bakiye) ve borç/alacak özet raporu; bayi portalında kendi ekstresi. Ara teslim: Cari Hareket Listesi (`/panel/finans/cari-hareketler`, iki defter tek listede) ve kart içi özet raporlar hazır. Açık/kapalı ayrımı Lite (6.5-L) | Fullstack | Ekstre bakiyesi defter toplamına eşit; Excel dışa aktarım |
+| [L] | 6.6 | Yaşlandırma raporu (belge tarihi ve vade tarihi bazlı) | Fullstack | Kapama verisinden üretilir; testli |
 | [ ] | 6.7 | Mal kabul → tedarikçi borcu (alış belgesi bilgisi mal kabulde: tedarikçi, belge no, KDV) | Fullstack | Post edilen mal kabul stok + tedarikçi cari üretir; ayrı fatura ekranı yok |
-| [ ] | 6.8 | Cari kart tamamlama 4.11'e taşındı; burada yalnız ekstre/kapama ekranlarında yeni alanların (vade gün, birincil adres) kullanımı | Fullstack | Vade gün yaşlandırma raporunda vade tarihini üretir |
+| [ ] | 6.8 | Cari kart tamamlama 4.11'e taşındı; burada yalnız ekstre ekranında yeni alanların (vade gün, birincil adres) kullanımı | Fullstack | Ekstrede hareketin vade tarihi vade günden üretilir |
 
 ## Sprint 7 — 3'ü 1 Arada Kanal Akışı ve Ödeme (PayTR)
 
@@ -146,6 +156,9 @@ Varsayım: ayrı fatura ekranı açılmaz; alış belgesi mal kabul içinde, sat
 | [ ] | 7.7 | B2B bayi siparişi: kanal fiyatı, veresiye → müşteri cari, risk/limit kontrolü (varsa) | Fullstack | Bayi yalnız kendi cari ekstresini görür |
 | [ ] | 7.8 | Pazaryeri sipariş çekme → ortak satış akışı; stok kuyruğu (`MarketplaceStockSync`) bozulmaz | Backend | Trendyol/Hepsiburada/Çiçeksepeti mock akışı testli |
 | [ ] | 7.9 | Tüm siparişler ve paketleme ekranı (pazaryeri, B2C, B2B tek havuz) | Frontend | Sabit şablon; kanal filtresi chip olarak |
+| [ ] | 7.10 | Teslimat şekli ve taşıyıcı firma tanımı (B2C Vitrin & B2B Bayi yönetimi içinde); müşteriye varsayılan teslimat şekli; siparişte seçilir, paketleme ekranında görünür | Fullstack | Siparişin teslimat şekli ve taşıyıcısı paketleme listesinde filtrelenir; testli |
+| [ ] | 7.11 | Ödeme yöntemi ve müşteri ilişkisi: bayi/müşteri başına izinli yöntemler (kart, havale, veresiye) | Fullstack | İzinsiz yöntemle sipariş reddedilir; testli |
+| [ ] | 7.12 | Katalog beslemesi: ürün resmi, barkod, kategori ağacı ve resmi, stok miktarı ve kanal fiyatı vitrin ve bayi kataloğuna tek sorgudan gelir | Backend | Pasif veya satılamaz ürün katalogda görünmez; testli |
 
 ## Sprint 8 — Pazaryeri Mutabakatı, İade ve e-Arşiv
 
@@ -177,3 +190,31 @@ Varsayım: ayrı fatura ekranı açılmaz; alış belgesi mal kabul içinde, sat
 | [ ] | 9.7 | Üretim hazırlığı: ortam yapılandırması, HTTPS/HSTS, güvenlik başlıkları, rate limiting (giriş, callback), log/izleme, yedekleme ve geri dönüş planı | Backend | Güvenlik başlıkları denetimi geçer; yedekten geri yükleme provası yapılır |
 | [ ] | 9.8 | Canlı veri geçişi: firma kurulumu, devir girişleri (stok, cari, kasa/banka), kullanıcı ve rol atamaları | Fullstack | Kurulum sırası (`erp-po.md` §1) ile prova ortamında uçtan uca geçiş |
 | [ ] | 9.9 | Kullanıcı dokümantasyonu ve kabul (UAT) | Doküman | UAT kontrol listesi imzalı |
+
+---
+
+## Lite (ayrı ürün) — bu roadmap'te yapılmaz
+
+Basic tamamlandıktan sonra ayrı ürün olarak planlanır. Satırlar yukarıdaki `[L]` görevleri ve bölünen görevlerin Lite kalanlarıdır; kurallar `erp-po.md` içinde `[Lite]` olarak işaretlidir.
+
+| No | Görev | Kaynak |
+|---|---|---|
+| 4.1-L | Kategori ön değer mirası (stok: kart tipi, birim, satılabilir, satınalınabilir, KDV; cari: cari tipi) | 4.1 |
+| 4.4 | Hareket serileri ekranı (Grup + Tip + Alt tür, varsayılan seri). Basic'te belge no belge türü başına otomatik artar, tekildir, önek gömülmez | 4.4 |
+| 4.5-L | Miktar/fiyat hassasiyeti 0–5 ve tarih aralıklı maliyet yöntemi | 4.5 |
+| 4.6-L | Sayım kilidi | 4.6 |
+| 4.7-L | Bölüm bazlı transfer | 4.7 |
+| 4.8-L | Alış fiyat listesi, liste kopyalama | 4.8 |
+| 4.9 | Hizmet kartları | 4.9 |
+| 4.10-L | Stok kartında temin yeri / satış yeri | 4.10 |
+| 5.2-L | Vadeli ve kredi banka hesapları | 5.2 |
+| 5.4-L | Alacak / borç dekontu | 5.4 |
+| 5.6-L | Gelir kartı, gider analizi, gelir tablosu alanı | 5.6 |
+| 6.1–6.4 | Cari bakiye kapama (manuel, FIFO, kısmi, iptal) | 6.1–6.4 |
+| 6.5-L | Ekstrede açık/kapalı hareket ayrımı | 6.5 |
+| 6.6 | Yaşlandırma raporu | 6.6 |
+| L.1 | Ticari işlem grubu, fiyat tipi, müşteri fiyat grubu, özel kodlar | Entegrasyon listesi |
+| L.2 | Satış temsilcisi, bölge, şube ve müşteri ilişkileri | Entegrasyon listesi |
+| L.3 | Bağlantı / koşul / proje (4.11 cari kart sözleşmeleri ön adımdır), talep | Entegrasyon listesi |
+| L.4 | Malzeme özellik setleri, malzeme bileşen, alternatif ürün, müşteriye özel ürün ve fırsat ürünleri, indirim kartı | Entegrasyon listesi |
+| L.5 | Ödeme planı / geri ödeme planı, müşteri–ambar ilişkisi, uygun olmayan teslim tarihleri | Entegrasyon listesi |

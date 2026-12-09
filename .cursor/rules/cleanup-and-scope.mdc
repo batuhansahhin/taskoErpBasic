@@ -1,11 +1,11 @@
 ---
-description: Lite ERP kapsam kilidi. Yalnızca 14 çekirdek ekran ve temel cari tanımları.
+description: Basic ERP kapsam kilidi. Yalnızca 14 çekirdek ekran ve temel cari tanımları.
 alwaysApply: true
 ---
 
 # Kapsam kilidi: 14 çekirdek ekran
 
-Bu proje hediyelik eşya, toptan bayi (B2B), e-ticaret vitrini (B2C) ve pazaryeri (Trendyol, Hepsiburada, Çiçeksepeti) için odaklı bir Lite ERP'dir.
+Bu proje hediyelik eşya, toptan bayi (B2B), e-ticaret vitrini (B2C) ve pazaryeri (Trendyol, Hepsiburada, Çiçeksepeti) için kanal ürünü ve onu besleyen odaklı bir Basic ERP'dir. Lite ayrı üründür; aşağıdaki yapıların bir kısmı orada değerlendirilir (`docs/SPRINT-ROADMAP.md` Lite bölümü), bu projede üretilmez.
 
 ## Üretilmeyecek yapılar
 
