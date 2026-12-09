@@ -44,7 +44,7 @@ const blank: BankAccountInput = {
 function matches(row: BankAccount, term: string) {
   if (!term) return true;
   const needle = term.toLocaleLowerCase('tr-TR');
-  return [row.code, row.name, row.bankName, row.swiftCode, row.iban]
+  return [row.code, row.name, row.bankName, row.swiftCode ?? '', row.iban]
     .some(value => value.toLocaleLowerCase('tr-TR').includes(needle));
 }
 
@@ -171,8 +171,8 @@ export function BankAccountsPage() {
     {
       key: 'swift',
       label: 'SWIFT',
-      render: row => <span className="font-monospace">{row.swiftCode}</span>,
-      sortValue: row => row.swiftCode,
+      render: row => (row.swiftCode ? <span className="font-monospace">{row.swiftCode}</span> : '—'),
+      sortValue: row => row.swiftCode ?? '',
     },
     {
       key: 'iban',

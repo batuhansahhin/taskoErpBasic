@@ -413,7 +413,8 @@ export type Bank = {
   id: number;
   code: string;
   name: string;
-  swiftCode: string;
+  /** İsteğe bağlı; girilirse geçerli BIC. */
+  swiftCode: string | null;
   cardCategoryId: number;
   categoryCode: string;
   categoryName: string;
@@ -429,7 +430,7 @@ export type BankInput = {
   /** Yeni kartta boş; kod banka kartı serisinden gelir. */
   code: string | null;
   name: string;
-  swiftCode: string;
+  swiftCode: string | null;
   cardCategoryId: number | null;
   isActive: boolean;
 };
@@ -440,6 +441,13 @@ export function listBanks() {
 
 export function getBankForm() {
   return http<BankForm>('/api/Banks/form');
+}
+
+export type ImportBanksResult = { imported: number; skipped: number };
+
+/** Başlangıç banka listesini ekler; kayıtlı olanlara dokunmaz. */
+export function importDefaultBanks() {
+  return http<ImportBanksResult>('/api/Banks/import-defaults', { method: 'POST' });
 }
 
 export function createBank(input: BankInput) {
@@ -461,7 +469,7 @@ export type BankAccount = {
   name: string;
   bankId: number;
   bankName: string;
-  swiftCode: string;
+  swiftCode: string | null;
   branchName: string | null;
   iban: string;
   accountType: BankAccountType;
@@ -478,7 +486,7 @@ export type BankAccount = {
 export type BankOption = {
   id: number;
   name: string;
-  swiftCode: string;
+  swiftCode: string | null;
   categoryCode: string;
   /** Bu bankada açılacak hesabın kodu (kategori kodu + sıra). */
   nextAccountCode: string;

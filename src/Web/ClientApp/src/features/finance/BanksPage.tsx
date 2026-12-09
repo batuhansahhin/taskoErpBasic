@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { CBadge, CButton, CCol, CFormInput, CFormLabel, CFormSwitch, CRow } from '@coreui/react';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { Download, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useUiPreferences } from '../../components/UiPreferencesContext';
 import { AdornedSelect } from '../../shared/components/AdornedSelect';
 import { EntityLookupModal, categoryLookupColumns } from '../../shared/components/EntityLookupModal';
@@ -18,6 +18,7 @@ import {
   createBank,
   deleteBank,
   getBankForm,
+  importDefaultBanks,
   listBanks,
   updateBank,
 } from './api/financeApi';
@@ -25,7 +26,7 @@ import {
 const blank: BankInput = {
   code: null,
   name: '',
-  swiftCode: '',
+  swiftCode: null,
   cardCategoryId: null,
   isActive: true,
 };
@@ -33,7 +34,7 @@ const blank: BankInput = {
 function matches(row: Bank, term: string) {
   if (!term) return true;
   const needle = term.toLocaleLowerCase('tr-TR');
-  return [row.code, row.name, row.swiftCode, row.categoryCode, row.categoryName]
+  return [row.code, row.name, row.swiftCode ?? '', row.categoryCode, row.categoryName]
     .some(value => value.toLocaleLowerCase('tr-TR').includes(needle));
 }
 
@@ -125,6 +126,18 @@ export function BanksPage() {
     }
   };
 
+  const importDefaults = async () => {
+    setError('');
+    setMessage('');
+    try {
+      const result = await importDefaultBanks();
+      setMessage(`${result.imported} banka eklendi, ${result.skipped} banka zaten kayıtlıydı. SWIFT kodu boş olanları kartlardan girebilirsiniz.`);
+      await load();
+    } catch (reason) {
+      setError(errorText(reason));
+    }
+  };
+
   const remove = async (row: Bank) => {
     if (!window.confirm(`${row.code} — ${row.name} banka kartını silmek istiyor musunuz?`)) return;
     setError('');
@@ -159,9 +172,9 @@ export function BanksPage() {
     {
       key: 'swift',
       label: 'SWIFT',
-      render: row => <span className="font-monospace">{row.swiftCode}</span>,
-      sortValue: row => row.swiftCode,
-      filter: { type: 'text', value: row => row.swiftCode },
+      render: row => (row.swiftCode ? <span className="font-monospace">{row.swiftCode}</span> : '—'),
+      sortValue: row => row.swiftCode ?? '',
+      filter: { type: 'text', value: row => row.swiftCode ?? '' },
     },
     {
       key: 'category',
@@ -221,10 +234,16 @@ export function BanksPage() {
           searchPlaceholder="Kod, banka adı, SWIFT veya kategori ara..."
           onSearchChange={setSearch}
           headerActions={(
-            <CButton id="bank-new" type="button" size="sm" color="primary" onClick={openNew}>
-              <Plus size={14} aria-hidden="true" />
-              <span>Yeni Banka</span>
-            </CButton>
+            <>
+              <CButton id="bank-import" type="button" size="sm" color="secondary" variant="outline" onClick={importDefaults}>
+                <Download size={14} aria-hidden="true" />
+                <span>Bankaları İçe Aktar</span>
+              </CButton>
+              <CButton id="bank-new" type="button" size="sm" color="primary" onClick={openNew}>
+                <Plus size={14} aria-hidden="true" />
+                <span>Yeni Banka</span>
+              </CButton>
+            </>
           )}
           columns={columns}
           rows={visibleRows}
@@ -310,10 +329,12 @@ export function BanksPage() {
                 id="bank-swift"
                 size="sm"
                 maxLength={11}
-                required
-                placeholder="TGBATRIS"
-                value={draft.swiftCode}
-                onChange={event => setDraft(current => ({ ...current, swiftCode: event.target.value.toUpperCase() }))}
+                placeholder="TGBATRIS (isteğe bağlı)"
+                value={draft.swiftCode ?? ''}
+                onChange={event => setDraft(current => ({
+                  ...current,
+                  swiftCode: event.target.value === '' ? null : event.target.value.toUpperCase(),
+                }))}
               />
             </CCol>
             <CCol md={6} className="d-flex align-items-end">
