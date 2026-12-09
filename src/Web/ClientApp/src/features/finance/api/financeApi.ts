@@ -250,3 +250,36 @@ export function listCashCloseHistory(from: string, to: string) {
 export function closeCashDay(body: unknown) {
   return http<CashClose>('/api/cash-closes', { method: 'PUT', body: JSON.stringify(body) });
 }
+
+export type PartyCardImportRow = {
+  rowNumber: number;
+  code?: string | null;
+  name: string;
+  isValid: boolean;
+  errors: string[];
+};
+
+export type PartyCardImportResult = {
+  imported: boolean;
+  validCount: number;
+  errorCount: number;
+  rows: PartyCardImportRow[];
+};
+
+export async function downloadPartyTemplate(resource: PartyResource) {
+  const response = await fetch(`/api/${resource}/import-template`, { credentials: 'include' });
+  if (!response.ok) throw new Error('Şablon indirilemedi.');
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = resource === 'Customers' ? 'musteri-karti-aktarim-sablonu.xlsx' : 'tedarikci-karti-aktarim-sablonu.xlsx';
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+export function importPartyCards(resource: PartyResource, file: File, dryRun: boolean) {
+  const body = new FormData();
+  body.append('file', file);
+  return http<PartyCardImportResult>(`/api/${resource}/import?dryRun=${dryRun}`, { method: 'POST', body });
+}

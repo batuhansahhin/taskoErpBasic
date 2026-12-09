@@ -12,7 +12,7 @@ import {
   CTableHeaderCell,
   CTableRow,
 } from '@coreui/react';
-import { Banknote, Contact, Eye, FileText, HandCoins, KeyRound, MapPin, Pencil, Plus, ScrollText, Trash2, Truck, Users, WalletCards } from 'lucide-react';
+import { Banknote, Contact, Eye, FileSpreadsheet, FileText, HandCoins, KeyRound, MapPin, Pencil, Plus, ScrollText, Trash2, Truck, Users, WalletCards } from 'lucide-react';
 import { useUiPreferences } from '../../components/UiPreferencesContext';
 import { errorText } from '../../shared/api/httpClient';
 import type { CustomerLedgerEntryType, PaymentMethod, SupplierLedgerEntryType } from '../../shared/api/enums';
@@ -39,6 +39,7 @@ import {
   type PriceListOption,
   TermsSection,
 } from './components/PartyCardSections';
+import { PartyCardImportModal } from './components/PartyCardImportModal';
 import {
   type CustomerDetail,
   type LedgerItem,
@@ -200,6 +201,7 @@ export function PartyCardsPage({ title, resource }: { title: string; resource: P
   const [salesLists, setSalesLists] = useState<PriceListOption[]>([]);
   const [purchaseLists, setPurchaseLists] = useState<PriceListOption[]>([]);
   const [dialog, setDialog] = useState<MoneyDialog | null>(null);
+  const [importOpen, setImportOpen] = useState(false);
   const [amount, setAmount] = useState('');
   const [method, setMethod] = useState<PaymentMethod>('Cash');
   const [dialogNote, setDialogNote] = useState('');
@@ -549,10 +551,16 @@ export function PartyCardsPage({ title, resource }: { title: string; resource: P
           activeFilters={activeFilters}
           onResetFilters={resetStatusFilter}
           headerActions={(
-            <CButton id="party-card-new" type="button" size="sm" color="primary" onClick={openNew}>
-              <Plus size={14} aria-hidden="true" />
-              <span>Yeni {noun}</span>
-            </CButton>
+            <>
+              <CButton id="party-card-import" type="button" size="sm" color="light" className="tasko-btn-outline" onClick={() => setImportOpen(true)}>
+                <FileSpreadsheet size={14} aria-hidden="true" />
+                <span>Excel'den Aktar</span>
+              </CButton>
+              <CButton id="party-card-new" type="button" size="sm" color="primary" onClick={openNew}>
+                <Plus size={14} aria-hidden="true" />
+                <span>Yeni {noun}</span>
+              </CButton>
+            </>
           )}
           columns={columns}
           rows={visibleRows}
@@ -593,6 +601,17 @@ export function PartyCardsPage({ title, resource }: { title: string; resource: P
         saving={saving}
         extraActions={extraActions}
       />
+
+      {importOpen && (
+        <PartyCardImportModal
+          resource={resource}
+          onClose={() => setImportOpen(false)}
+          onImported={count => {
+            setMessage(`${count} kart Excel'den aktarıldı.`);
+            load().catch(reason => setError(errorText(reason)));
+          }}
+        />
+      )}
 
       <ErpQuickModal
         visible={dialog !== null}
