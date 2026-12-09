@@ -84,6 +84,7 @@ export function navigation(_isDev: boolean): NavItem[] {
       children: [
         { id: 'musteriler', title: 'Müşteriler', to: panelPath('/finans/musteriler'), roles: ['Administrator', 'Finance'] },
         { id: 'tedarikciler', title: 'Tedarikçiler', to: panelPath('/finans/tedarikciler'), roles: ['Administrator', 'Finance'] },
+        { id: 'cari-hareketler', title: 'Cari Hareket Listesi', to: panelPath('/finans/cari-hareketler'), roles: ['Administrator', 'Finance'] },
       ],
     },
     {

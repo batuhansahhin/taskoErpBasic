@@ -357,3 +357,26 @@ export function importPartyCards(resource: PartyResource, file: File, dryRun: bo
   body.append('file', file);
   return http<PartyCardImportResult>(`/api/${resource}/import?dryRun=${dryRun}`, { method: 'POST', body });
 }
+
+export type PartyTransactionParty = 'Customer' | 'Supplier';
+
+export type PartyTransaction = {
+  key: string;
+  transactionDate: string;
+  party: PartyTransactionParty;
+  partyId: number;
+  partyCode: string;
+  partyName: string;
+  category: string;
+  documentNo?: string | null;
+  paymentMethod?: PaymentMethod | null;
+  debit: number;
+  credit: number;
+  note?: string | null;
+};
+
+export function listPartyTransactions(filter: { dateFrom: string; dateTo: string; party?: PartyTransactionParty }) {
+  const params = new URLSearchParams({ dateFrom: filter.dateFrom, dateTo: filter.dateTo });
+  if (filter.party) params.set('party', filter.party);
+  return http<PartyTransaction[]>(`/api/PartyTransactions?${params.toString()}`);
+}

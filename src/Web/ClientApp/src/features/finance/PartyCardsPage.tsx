@@ -1,4 +1,5 @@
 import { type FormEvent, useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   CButton,
   CFormCheck,
@@ -237,6 +238,19 @@ export function PartyCardsPage({ title, resource }: { title: string; resource: P
     setSearch('');
     load().catch(reason => setError(errorText(reason)));
   }, [resource]);
+
+  // Cari Hareket Listesi'nden "Cari Kartı Aç": ?kart=<id> kartı Özet & Raporlar sekmesinde açar.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const linkedCardId = Number(searchParams.get('kart'));
+  useEffect(() => {
+    if (!Number.isInteger(linkedCardId) || linkedCardId <= 0) return;
+    setSearchParams(current => {
+      const next = new URLSearchParams(current);
+      next.delete('kart');
+      return next;
+    }, { replace: true });
+    void openDetail(linkedCardId, 'statement');
+  }, [linkedCardId, resource]);
 
   useEffect(() => {
     const toOptions = (lists: { id: number; code: string; name: string; isActive: boolean }[]) =>
