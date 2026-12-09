@@ -223,7 +223,7 @@ export function BanksPage() {
 
       <ErpFormShell
         visible={editor !== null}
-        breadcrumb={['Sistem ve Ayarlar', 'Banka Tanımları']}
+        breadcrumb={['Temel Veriler & Ayarlar', 'Banka Tanımları']}
         title={editor === 'new' ? 'Yeni Banka' : editor?.name ?? 'Banka'}
         subtitle={editor === 'new' ? 'Kod banka serisinden otomatik gelir.' : 'Banka bilgilerini güncelleyin.'}
         codeBadge={editor && editor !== 'new' ? editor.code : undefined}

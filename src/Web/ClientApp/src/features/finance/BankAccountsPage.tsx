@@ -330,7 +330,7 @@ export function BankAccountsPage() {
                 {options.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
               </CFormSelect>
               {options.length === 0 && (
-                <div className="form-text">Önce Sistem ve Ayarlar → Banka Tanımları ekranından banka ekleyin.</div>
+                <div className="form-text">Önce Temel Veriler & Ayarlar → Banka Tanımları ekranından banka ekleyin.</div>
               )}
             </CCol>
             <CCol md={6}>

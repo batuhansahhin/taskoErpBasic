@@ -8,7 +8,7 @@ Hedef kullanıcı: mağaza sahibi veya çalışanı. Ekranlar günlük iş sıra
 
 ### 1.1 İlkeler
 
-1. **Sıra günün işine göre:** Satış → Stok → Cari → Kasa ve Banka → Raporlar → Ayarlar.
+1. **Sıra günün işine göre:** Satış → Stok → Cari → Kasa ve Banka → Raporlar → Temel Veriler & Ayarlar.
 2. **En fazla iki seviye:** grup → ekran. Üçüncü seviye ve iç içe alt gruplar yoktur.
 3. **Her ekran tek yerde:** aynı ekran iki grupta görünmez.
 4. **İş dili:** "Tahsilat", "Tediye", "Gelen Havale". Teknik ad yalnız ekran başlığının altında küçük yazılır.
@@ -48,11 +48,11 @@ Referans liste (Logo menüsü) eleyerek oluşturuldu. Basic kapsamı dışındak
 | Raporlar | Stok Envanteri ve Maliyet | 6 |
 | Raporlar | Cari Hareket Listesi | 6 |
 | Raporlar | Borç/Alacak Özeti | 6 |
-| Ayarlar | Firma Bilgileri | 1 |
-| Ayarlar | Kullanıcılar ve Yetkiler | 1 |
-| Ayarlar | Banka Tanımları (banka kurumları ve SWIFT) | 2 |
-| Ayarlar | Vitrin Ayarları | 7 |
-| Ayarlar | Ödeme Ayarları | 7 |
+| Temel Veriler & Ayarlar | Firma Tanımları | 1 |
+| Temel Veriler & Ayarlar | Personel & Yetkiler | 1 |
+| Temel Veriler & Ayarlar | Banka Tanımları (banka kurumları ve SWIFT) | 2 |
+| Temel Veriler & Ayarlar | Vitrin Ayarları | 7 |
+| Temel Veriler & Ayarlar | Ödeme Ayarları | 7 |
 
 Finans fişi tipleri (tahsilat, tediye, gelen ve gönderilen havale, virman, cari devir, masraf fişi) ayrı menü öğesi olarak değil, Finans Fişleri ekranında tip filtresiyle ve "+ Yeni" menüsünden açılır.
 

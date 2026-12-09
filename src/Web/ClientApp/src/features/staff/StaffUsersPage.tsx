@@ -143,7 +143,7 @@ export function StaffUsersPage() {
           searchId="staff-users-search"
           icon={<Users size={20} strokeWidth={2.1} />}
           title="Personel & Yetkiler"
-          subtitle="Stok, finans ve satış kanalı menüleri kullanıcı rollerine göre kısıtlanır"
+          subtitle="Kullanıcı hesapları ve rol bazlı erişim yetkileri"
           error={error}
           message={message}
           searchValue={search}
@@ -161,7 +161,7 @@ export function StaffUsersPage() {
       <ErpFormShell
         visible={editing !== null}
         icon={<ShieldCheck size={18} aria-hidden="true" />}
-        breadcrumb={['Sistem & Ayarlar', 'Personel & Yetkiler']}
+        breadcrumb={['Temel Veriler & Ayarlar', 'Personel & Yetkiler']}
         title={editing?.email ?? 'Personel Yetkileri'}
         subtitle="Kullanıcının erişebileceği ERP modül rollerini seçin."
         formId="staff-role-form"

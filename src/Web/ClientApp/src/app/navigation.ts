@@ -172,12 +172,12 @@ export function navigation(isDev: boolean): NavItem[] {
     },
     {
       id: 'sistem-ayarlar',
-      title: 'Sistem ve Ayarlar',
+      title: 'Temel Veriler & Ayarlar',
       icon: 'Building2',
       roles: finance,
       children: [
         { id: 'firma', title: 'Firma Tanımları', to: panelPath('/firma'), roles: admin },
-        { id: 'kullanicilar', title: 'Personel ve Yetkiler', to: panelPath('/ayarlar/kullanicilar'), roles: admin },
+        { id: 'kullanicilar', title: 'Personel & Yetkiler', to: panelPath('/ayarlar/kullanicilar'), roles: admin },
         { id: 'banka-tanimlari', title: 'Banka Tanımları', to: panelPath('/finans/banka-kartlari'), roles: finance },
       ],
     },
