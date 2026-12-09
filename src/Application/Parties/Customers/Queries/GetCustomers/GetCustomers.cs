@@ -31,6 +31,11 @@ public class GetCustomersQueryHandler : IRequestHandler<GetCustomersQuery, IRead
                 Id = card.Id,
                 Code = card.Code,
                 Name = card.Name,
+                PartyKind = card.PartyKind,
+                AccountCategory = card.AccountCategory,
+                TaxNumber = card.TaxNumber,
+                IsEInvoiceTaxpayer = card.IsEInvoiceTaxpayer,
+                IsEDespatchTaxpayer = card.IsEDespatchTaxpayer,
                 Phone = card.Contacts.Where(contact => contact.ContactType == PartyContactType.Mobile || contact.ContactType == PartyContactType.Phone).Select(contact => contact.Value).FirstOrDefault(),
                 CreditLimit = card.CreditLimit,
                 IsActive = card.IsActive

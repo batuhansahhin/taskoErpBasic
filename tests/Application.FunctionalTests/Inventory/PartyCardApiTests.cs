@@ -191,6 +191,37 @@ public class PartyCardApiTests
         document.PartyAddress.ShouldBe("Yeni depo, İzmir");
     }
 
+    [Test]
+    public async Task ListsCarryKindCategoryAndEDocumentFlagsForColumnFilters()
+    {
+        using var client = await _factory.LoginAsAsync(Roles.Administrator);
+        (await client.PostAsJsonAsync("/api/Customers", Company() with { IsEInvoiceTaxpayer = true, Contacts = [new PartyContactDto { ContactType = PartyContactType.Mobile, Value = "5550001122" }] }))
+            .StatusCode.ShouldBe(HttpStatusCode.Created);
+        (await client.PostAsJsonAsync("/api/Suppliers", new CreateSupplierCommand
+        {
+            PartyKind = PartyKind.Person,
+            Name = "Ali Veli",
+            FirstName = "Ali",
+            LastName = "Veli",
+            TaxNumber = "10000000146",
+            IsEDespatchTaxpayer = true
+        })).StatusCode.ShouldBe(HttpStatusCode.Created);
+
+        var customer = (await client.GetFromJsonAsync<List<CustomerListItemDto>>("/api/Customers"))!.Single(row => row.Name == "Deneme A.Ş.");
+        customer.PartyKind.ShouldBe(PartyKind.Company);
+        customer.AccountCategory.ShouldBe("120.01");
+        customer.TaxNumber.ShouldBe(ValidVkn);
+        customer.IsEInvoiceTaxpayer.ShouldBeTrue();
+        customer.IsEDespatchTaxpayer.ShouldBeFalse();
+        customer.Phone.ShouldBe("5550001122");
+
+        var supplier = (await client.GetFromJsonAsync<List<SupplierListItemDto>>("/api/Suppliers"))!.Single(row => row.Name == "Ali Veli");
+        supplier.PartyKind.ShouldBe(PartyKind.Person);
+        supplier.AccountCategory.ShouldBe("320.01");
+        supplier.IsEDespatchTaxpayer.ShouldBeTrue();
+        supplier.IsActive.ShouldBeTrue();
+    }
+
     private static CreateCustomerCommand Company() => new()
     {
         PartyKind = PartyKind.Company,

@@ -1,3 +1,4 @@
+using Tasko.Domain.Enums;
 using Tasko.Application.Common;
 using Tasko.Application.Common.Interfaces;
 using Tasko.Application.Parties;
@@ -25,7 +26,19 @@ public class GetSuppliersQueryHandler : IRequestHandler<GetSuppliersQuery, IRead
             .AsNoTracking()
             .Where(card => card.CompanyId == companyId)
             .OrderBy(card => card.Code)
-            .Select(card => new SupplierListItemDto { Id = card.Id, Code = card.Code, Name = card.Name })
+            .Select(card => new SupplierListItemDto
+            {
+                Id = card.Id,
+                Code = card.Code,
+                Name = card.Name,
+                PartyKind = card.PartyKind,
+                AccountCategory = card.AccountCategory,
+                TaxNumber = card.TaxNumber,
+                IsEInvoiceTaxpayer = card.IsEInvoiceTaxpayer,
+                IsEDespatchTaxpayer = card.IsEDespatchTaxpayer,
+                IsActive = card.IsActive,
+                Phone = card.Contacts.Where(contact => contact.ContactType == PartyContactType.Mobile || contact.ContactType == PartyContactType.Phone).Select(contact => contact.Value).FirstOrDefault()
+            })
             .ToListAsync(cancellationToken);
 
         var balances = await _context.SupplierLedgerEntries
