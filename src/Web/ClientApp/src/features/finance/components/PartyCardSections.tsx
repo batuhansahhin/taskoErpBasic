@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { CButton, CCard, CCardBody, CFormCheck, CFormInput, CFormLabel, CFormSelect, CFormTextarea } from '@coreui/react';
+import { CButton, CButtonGroup, CCard, CCardBody, CFormCheck, CFormInput, CFormLabel, CFormSelect, CFormTextarea } from '@coreui/react';
 import { Plus, Trash2 } from 'lucide-react';
 import type { PartyAddressType, PartyContactType, PartyKind, PaymentMethod } from '../../../shared/api/enums';
 import type { PartyAddress, PartyBankAccount, PartyContact, PartyContactPerson } from '../api/financeApi';
@@ -84,58 +84,94 @@ function RemoveButton({ label, onClick }: { label: string; onClick: () => void }
   );
 }
 
-export function IdentitySection({ draft, patch, codeReadOnly, codeHint, showActive }: SectionProps & {
+/** Referans karttaki Evet/Hayır (ya da Aktif/Pasif) düğme çifti. */
+export function ChoiceToggle({ id, label, value, onChange, yes = 'Evet', no = 'Hayır' }: {
+  id: string;
+  label: string;
+  value: boolean;
+  onChange: (value: boolean) => void;
+  yes?: string;
+  no?: string;
+}) {
+  return (
+    <div>
+      <CFormLabel id={`${id}-label`}>{label}</CFormLabel>
+      <div>
+        <CButtonGroup id={id} size="sm" role="radiogroup" aria-labelledby={`${id}-label`} className="tasko-choice-toggle">
+          <CButton type="button" role="radio" aria-checked={value} color={value ? 'primary' : 'light'} className={value ? undefined : 'tasko-btn-outline'} onClick={() => onChange(true)}>{yes}</CButton>
+          <CButton type="button" role="radio" aria-checked={!value} color={!value ? 'primary' : 'light'} className={!value ? undefined : 'tasko-btn-outline'} onClick={() => onChange(false)}>{no}</CButton>
+        </CButtonGroup>
+      </div>
+    </div>
+  );
+}
+
+const quarter = 'col-lg-3 col-sm-6';
+
+const addressTextKeys: (keyof PartyAddress)[] = ['city', 'district', 'neighbourhood', 'street', 'buildingNo', 'doorNo', 'freeText', 'postalCode'];
+
+export function IdentitySection({ draft, patch, codeReadOnly, codeHint, showActive, kindLabel }: SectionProps & {
   codeReadOnly: boolean;
   codeHint?: string;
   showActive: boolean;
+  kindLabel: string;
 }) {
   const isPerson = draft.partyKind === 'Person';
   return (
-    <div className="d-flex flex-column gap-3">
+    <div className="d-flex flex-column gap-4">
       <div className="row g-3">
-        <div className="col-sm-6">
+        <div className={quarter}>
           <Field id="party-card-code" label="Kod" hint={codeHint}>
             <CFormInput id="party-card-code" size="sm" value={draft.code} readOnly={codeReadOnly} onChange={event => patch({ code: event.target.value })} />
           </Field>
         </div>
-        <div className="col-sm-6">
+        <div className={quarter}>
           <Field id="party-card-category" label="Kategori">
             <CFormInput id="party-card-category" size="sm" maxLength={16} value={draft.accountCategory} onChange={event => patch({ accountCategory: event.target.value })} />
           </Field>
         </div>
-      </div>
-      <Field id="party-card-kind" label="Cari tipi">
-        <CFormSelect id="party-card-kind" size="sm" value={draft.partyKind} onChange={event => patch({ partyKind: event.target.value === 'Person' ? 'Person' : 'Company' })}>
-          <option value="Company">Şirket</option>
-          <option value="Person">Kişi</option>
-        </CFormSelect>
-      </Field>
-      {isPerson ? (
-        <div className="row g-3">
-          <div className="col-sm-6">
-            <Field id="party-card-first-name" label="Ad">
-              <CFormInput id="party-card-first-name" size="sm" maxLength={80} required value={draft.firstName} onChange={event => patch({ firstName: event.target.value })} />
-            </Field>
-          </div>
-          <div className="col-sm-6">
-            <Field id="party-card-last-name" label="Soyad">
-              <CFormInput id="party-card-last-name" size="sm" maxLength={80} required value={draft.lastName} onChange={event => patch({ lastName: event.target.value })} />
-            </Field>
-          </div>
+        <div className={quarter}>
+          <Field id="party-card-kind" label={kindLabel}>
+            <CFormSelect id="party-card-kind" size="sm" value={draft.partyKind} onChange={event => patch({ partyKind: event.target.value === 'Person' ? 'Person' : 'Company' })}>
+              <option value="Company">Şirket</option>
+              <option value="Person">Kişi</option>
+            </CFormSelect>
+          </Field>
         </div>
-      ) : (
-        <Field id="party-card-title" label="Ünvan">
-          <CFormInput id="party-card-title" size="sm" maxLength={200} required value={draft.title} onChange={event => patch({ title: event.target.value })} />
-        </Field>
-      )}
-      <div className="row g-3">
-        <div className="col-sm-6">
-          <Field id="party-card-tax-office" label="Vergi dairesi">
+        {showActive && (
+          <div className={quarter}>
+            <ChoiceToggle id="party-card-active" label="Durum" yes="Aktif" no="Pasif" value={draft.isActive} onChange={isActive => patch({ isActive })} />
+          </div>
+        )}
+
+        {isPerson ? (
+          <>
+            <div className="col-sm-6">
+              <Field id="party-card-first-name" label="Ad">
+                <CFormInput id="party-card-first-name" size="sm" maxLength={80} required value={draft.firstName} onChange={event => patch({ firstName: event.target.value })} />
+              </Field>
+            </div>
+            <div className="col-sm-6">
+              <Field id="party-card-last-name" label="Soyad">
+                <CFormInput id="party-card-last-name" size="sm" maxLength={80} required value={draft.lastName} onChange={event => patch({ lastName: event.target.value })} />
+              </Field>
+            </div>
+          </>
+        ) : (
+          <div className="col-12">
+            <Field id="party-card-title" label="Ünvan">
+              <CFormInput id="party-card-title" size="sm" maxLength={200} required value={draft.title} onChange={event => patch({ title: event.target.value })} />
+            </Field>
+          </div>
+        )}
+
+        <div className={quarter}>
+          <Field id="party-card-tax-office" label="Vergi Dairesi">
             <CFormInput id="party-card-tax-office" size="sm" maxLength={80} value={draft.taxOffice} onChange={event => patch({ taxOffice: event.target.value })} />
           </Field>
         </div>
-        <div className="col-sm-6">
-          <Field id="party-card-tax-number" label={isPerson ? 'TC kimlik no' : 'VKN'} hint={isPerson ? '11 hane' : '10 hane'}>
+        <div className={quarter}>
+          <Field id="party-card-tax-number" label={isPerson ? 'TC Kimlik No' : 'VKN'} hint={isPerson ? '11 hane' : '10 hane'}>
             <CFormInput
               id="party-card-tax-number"
               size="sm"
@@ -148,15 +184,62 @@ export function IdentitySection({ draft, patch, codeReadOnly, codeHint, showActi
             />
           </Field>
         </div>
+        <div className={quarter}>
+          <ChoiceToggle id="party-card-online-reconciliation" label="Online Mutabakat" value={draft.onlineReconciliation} onChange={onlineReconciliation => patch({ onlineReconciliation })} />
+        </div>
+        <div className={quarter}>
+          <ChoiceToggle id="party-card-used-on-invoice" label="Faturada Kullanılır" value={draft.usedOnInvoice} onChange={usedOnInvoice => patch({ usedOnInvoice })} />
+        </div>
+        <div className={quarter}>
+          <ChoiceToggle id="party-card-e-invoice" label="E-Fatura" value={draft.isEInvoiceTaxpayer} onChange={isEInvoiceTaxpayer => patch({ isEInvoiceTaxpayer })} />
+        </div>
+        <div className={quarter}>
+          <ChoiceToggle id="party-card-e-despatch" label="E-İrsaliye" value={draft.isEDespatchTaxpayer} onChange={isEDespatchTaxpayer => patch({ isEDespatchTaxpayer })} />
+        </div>
       </div>
-      <div className="d-flex flex-wrap gap-3">
-        <CFormCheck id="party-card-used-on-invoice" label="Faturada kullanılır" checked={draft.usedOnInvoice} onChange={event => patch({ usedOnInvoice: event.target.checked })} />
-        <CFormCheck id="party-card-online-reconciliation" label="Online mutabakat" checked={draft.onlineReconciliation} onChange={event => patch({ onlineReconciliation: event.target.checked })} />
-        <CFormCheck id="party-card-e-invoice" label="E-fatura mükellefi" checked={draft.isEInvoiceTaxpayer} onChange={event => patch({ isEInvoiceTaxpayer: event.target.checked })} />
-        <CFormCheck id="party-card-e-despatch" label="E-irsaliye mükellefi" checked={draft.isEDespatchTaxpayer} onChange={event => patch({ isEDespatchTaxpayer: event.target.checked })} />
-        {showActive && (
-          <CFormCheck id="party-card-active" label="Aktif" checked={draft.isActive} onChange={event => patch({ isActive: event.target.checked })} />
-        )}
+
+      <PrimaryInvoiceAddress draft={draft} patch={patch} />
+    </div>
+  );
+}
+
+/** Genel Bilgiler'de birincil fatura adresi; diğer adresler Adresler sekmesinde. */
+function PrimaryInvoiceAddress({ draft, patch }: SectionProps) {
+  const index = draft.addresses.findIndex(item => item.addressType === 'Invoice' && item.isPrimary);
+  const address = index >= 0 ? draft.addresses[index] : null;
+  const text = (key: keyof PartyAddress) => (address ? (address[key] as string | null | undefined) ?? '' : key === 'country' ? 'Türkiye' : '');
+  const change = (key: keyof PartyAddress, value: string) => {
+    if (index >= 0) {
+      const next = { ...draft.addresses[index], [key]: value };
+      const empty = addressTextKeys.every(name => !((next[name] as string | null | undefined) ?? '').trim());
+      // Boşaltılan genel sekme adresi kaydı "il ya da serbest adres zorunlu" hatasına düşürmesin.
+      patch({ addresses: empty ? removeAt(draft.addresses, index) : replaceAt(draft.addresses, index, { [key]: value }) });
+    } else {
+      patch({ addresses: [...draft.addresses, { ...blankAddress('Invoice', true), [key]: value }] });
+    }
+  };
+  const input = (key: keyof PartyAddress, label: string, maxLength: number, col = quarter) => (
+    <div className={col}>
+      <Field id={`party-invoice-${key}`} label={label}>
+        <CFormInput id={`party-invoice-${key}`} size="sm" maxLength={maxLength} value={text(key)} onChange={event => change(key, event.target.value)} />
+      </Field>
+    </div>
+  );
+
+  return (
+    <div className="d-flex flex-column gap-2">
+      <h3 className="h6 mb-0">Fatura Adresi</h3>
+      <small className="text-body-secondary">Birincil fatura adresi; sevk ve ek adresler Adresler sekmesinde.</small>
+      <div className="row g-3">
+        {input('country', 'Ülke', 60)}
+        {input('city', 'İl', 80)}
+        {input('district', 'İlçe', 80)}
+        {input('neighbourhood', 'Mahalle / Semt', 120)}
+        {input('street', 'Cadde / Sokak', 160, 'col-lg-6')}
+        {input('buildingNo', 'Dış Kapı No', 20)}
+        {input('doorNo', 'İç Kapı No', 20)}
+        {input('freeText', 'Serbest Adres', 500, 'col-lg-9')}
+        {input('postalCode', 'Posta Kodu', 10)}
       </div>
     </div>
   );

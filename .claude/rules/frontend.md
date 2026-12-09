@@ -24,6 +24,7 @@ Referans: **Stok Kartları Listesi** (`features/inventory/StockCardsPage.tsx`). 
 | Üst başlık barı | Solda ikon + başlık + tek satır açıklama. Sağda tek hizada: `Filtrele / Kolonlar`, `Dışa Aktar` (varsa), `+ Yeni [Kayıt]`, Favori yıldızı. Favori asla başlığın üstünde ayrı satırda durmaz |
 | Filtre / kolon | Sağdan açılan `ErpFilterColumnDrawer` (CoreUI `COffcanvas placement="end"`). Görünür kolonlar `localStorage`'da kalıcı. Aktif filtreler tablo üstünde silinebilir chip |
 | Tablo | Beyaz `CCard` içinde arama kutusu, dinamik kolonlu tıklanabilir `CTable`, altta `ErpPaginationBar` |
+| Kolon sıralama / filtre | `ErpListColumn.sortValue` verilen kolon başlığa tıklayınca sıralanır (artan → azalan → kapalı); `filter` (`text` ya da `select`) başlığın altındaki filtre satırını açar. Referans: Müşteri / Tedarikçi listesi. Sunucu sayfalamalı listede kapalı |
 | Satır aksiyonu | Her satırın sağında yalnızca tek `...` menüsü (`ErpRowActions`: `İncele`, `Değiştir`, `Onayla/Post`, `Sil`). Ayrı `Düzenle` veya çöp kutusu butonu yok |
 | Satır içi form yasak | Tablonun üstüne `Kod / Ad / Ekle` gibi doğrudan form konmaz (eski `Depolar` ekranı örneği yasaktır) |
 | Yeni / düzenle | Tüm `+ Yeni [Kayıt]` ve `İncele / Değiştir` formları `shared/components/coreui/ErpFormShell` ile açılır. `UiPreferencesContext` (`formDisplayMode`: `'page' | 'drawer'`, `shared/storage/preferences` → `form.displayMode`) tercihine göre tam sayfa veya sağdan `720px` `COffcanvas` olarak render edilir. Form ile geçmiş belgeler tablosu asla aynı ekranda alt alta durmaz |
