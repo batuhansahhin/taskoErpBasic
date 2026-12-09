@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using FluentValidation.Results;
 using Tasko.Application.Common;
 using Tasko.Application.Common.Interfaces;
@@ -8,6 +9,7 @@ using ValidationException = Tasko.Application.Common.Exceptions.ValidationExcept
 namespace Tasko.Application.Parties.Transactions;
 
 /// <summary>Cari Hareket Listesi'nde hangi defterin okunacağı.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum PartyTransactionParty
 {
     Customer = 1,

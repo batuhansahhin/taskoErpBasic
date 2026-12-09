@@ -72,6 +72,9 @@ public class PartyTransactionsApiTests
         suppliersOnly.ShouldNotBeEmpty();
         suppliersOnly.ShouldAllBe(row => row.Party == PartyTransactionParty.Supplier);
 
+        var raw = await client.GetStringAsync("/api/PartyTransactions?party=Supplier");
+        raw.ShouldContain("\"party\":\"Supplier\"");
+
         var lastYear = DateOnly.FromDateTime(DateTime.UtcNow).Year - 1;
         var past = (await client.GetFromJsonAsync<List<PartyTransactionDto>>($"/api/PartyTransactions?dateFrom={lastYear}-01-01&dateTo={lastYear}-12-31"))!;
         past.ShouldBeEmpty();
