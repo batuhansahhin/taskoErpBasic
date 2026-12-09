@@ -645,7 +645,7 @@ export function PartyCardsPage({ title, resource }: { title: string; resource: P
           searchId="party-card-search"
           icon={<Icon size={20} strokeWidth={2.1} />}
           title={title}
-          subtitle={isCustomer ? 'Veresiye müşteri ve B2B bayi kartları, borç ve tahsilat' : 'Tedarikçi kartları, alım borcu ve ödemeler'}
+          subtitle={isCustomer ? 'Müşteri ve B2B bayi tanımları, risk ve bakiye takibi' : 'Tedarikçi tanımları, alım ve ödeme takibi'}
           error={error}
           message={message}
           searchValue={search}
@@ -698,7 +698,7 @@ export function PartyCardsPage({ title, resource }: { title: string; resource: P
       <ErpFormShell
         visible={editor !== null}
         icon={<Icon size={18} aria-hidden="true" />}
-        breadcrumb={['Finans Yönetimi', title]}
+        breadcrumb={['Finans Yönetimi', 'Finans Kartları', title]}
         title={existing ? existing.name : `Yeni ${noun}`}
         subtitle={existing ? `Güncel borç ${money(existing.balance)} TL` : `Yeni ${noun.toLocaleLowerCase('tr-TR')} kartı oluşturun.`}
         codeBadge={existing?.code}

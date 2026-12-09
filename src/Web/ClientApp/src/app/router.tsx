@@ -101,8 +101,8 @@ export function AppRouter() {
       <Route path={panelPath('/stok/transfer')} element={<Navigate to={panelPath('/stok/mal-kabul')} replace />} />
       <Route path={panelPath('/stok/fire')} element={<Navigate to={panelPath('/stok/mal-kabul')} replace />} />
       <Route path={panelPath('/stok/sayim')} element={<Navigate to={panelPath('/stok/mal-kabul')} replace />} />
-      <Route path={panelPath('/finans/musteriler')} element={guard(<PartyCardsPage title="Müşteriler" resource="Customers" />)} />
-      <Route path={panelPath('/finans/tedarikciler')} element={guard(<PartyCardsPage title="Tedarikçiler" resource="Suppliers" />)} />
+      <Route path={panelPath('/finans/musteriler')} element={guard(<PartyCardsPage title="Müşteri Kartları" resource="Customers" />)} />
+      <Route path={panelPath('/finans/tedarikciler')} element={guard(<PartyCardsPage title="Tedarikçi Kartları" resource="Suppliers" />)} />
       <Route path={panelPath('/finans/cari-hareketler')} element={guard(<PartyTransactionsPage />)} />
       <Route path={panelPath('/finans/kasalar')} element={guard(<CashAccountsPage />)} />
       <Route path={panelPath('/finans/banka-kartlari')} element={guard(<BanksPage />)} />

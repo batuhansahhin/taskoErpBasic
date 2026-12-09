@@ -41,7 +41,7 @@ Referans liste (Logo menüsü) eleyerek oluşturuldu. Basic kapsamı dışındak
 | Cari Hesaplar | Tedarikçi Kartları | 2 |
 | Cari Hesaplar | Cari Ekstre | 6 |
 | Kasa ve Banka | Kasa Kartları | 2 |
-| Kasa ve Banka | Banka Kartları | 2 |
+| Kasa ve Banka | Banka Hesapları | 2 |
 | Kasa ve Banka | Masraf Kartları | 4 |
 | Kasa ve Banka | Finans Fişleri | 4 |
 | Raporlar | Stok Hareket Listesi | 6 |
@@ -50,6 +50,7 @@ Referans liste (Logo menüsü) eleyerek oluşturuldu. Basic kapsamı dışındak
 | Raporlar | Borç/Alacak Özeti | 6 |
 | Ayarlar | Firma Bilgileri | 1 |
 | Ayarlar | Kullanıcılar ve Yetkiler | 1 |
+| Ayarlar | Banka Tanımları (banka kurumları ve SWIFT) | 2 |
 | Ayarlar | Vitrin Ayarları | 7 |
 | Ayarlar | Ödeme Ayarları | 7 |
 

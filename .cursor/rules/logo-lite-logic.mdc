@@ -64,8 +64,8 @@ Basic: belge no belge türü başına otomatik bir artar, tekildir, önek gömü
 | Cari tipi | Şirket (VKN) veya Kişi (TCKN); ön değer Şirket |
 | Adres | Her adres tipinde bir birincil adres; belgeye otomatik gelir |
 | Kasa tipi | Nakit veya şirket kredi kartı; zorunlu seçim, yalnız TL, kategori `100.01`. Hareket görmüş kasanın tipi değişmez ve kasa silinmez. Kart ile tahsilat banka kartına yazılır (POS kasası yok). |
-| Banka kartı | Bankanın kendisi: ad, SWIFT/BIC (8 veya 11 karakter, firma içinde tekil), kategori. Kategori kart kategorileri listesinden popup ile seçilir (ön değer `102.01`). Hesabı olan banka kartı silinmez. |
-| Banka hesabı | IBAN'lı hesap bir banka kartına bağlanır; kod ERP üretir: bankanın kategori kodu + sıra (`102.01-0001`). Tip: Vadesiz, Vadeli (vade bitiş tarihi isteğe bağlı), Kredili Mevduat (limit zorunlu). Hareket görmüş hesabın tipi, IBAN'ı ve bankası değişmez, hesap silinmez (kasa ile aynı kilit). |
+| Banka tanımı | Banka kurumu: ad ve isteğe bağlı SWIFT/BIC (8 veya 11 karakter, firma içinde tekil). Başlangıç listesi içe aktarılır; tekrar içe aktarma yalnız boş SWIFT'i doldurur. Hesabı olan banka silinmez. |
+| Banka hesabı | IBAN'lı hesap bir bankaya bağlanır; SWIFT bankadan gelir. Kategori (`102`, `102.01`, `102.02`) hesapta popup ile seçilir veya boş bırakılır (ön değer `102.01`). Kod ERP üretir: kategori kodu + sıra (`102.01-0001`); kategori boşsa `102.01` sırası. Tip: Vadesiz, Vadeli (vade bitiş tarihi isteğe bağlı), Kredili Mevduat (limit zorunlu). Hareket görmüş hesabın tipi, IBAN'ı ve bankası değişmez, hesap silinmez (kasa ile aynı kilit). |
 | IBAN | Zorunlu ve firma içinde tekil |
 | E-belge bayrağı | Banka hesabı `E-Belge = Evet` ise banka bilgisi e-arşiv çıktısına eklenir |
 | Mağaza satışı | Satış fişi: stok ve hizmet kartı satırları, fiyat karttan. Ödeme Nakit → nakit kasa, Kart → banka, Veresiye → müşteri cari. Yazar kasa / POS entegrasyonu yoktur; gün sonu kasa kapanışı yoktur |

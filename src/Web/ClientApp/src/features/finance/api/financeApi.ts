@@ -405,33 +405,29 @@ export function deleteCashAccount(id: number) {
   return http<void>(`/api/CashAccounts/${id}`, { method: 'DELETE' });
 }
 
-/** Banka kartı kategorisi (örn. 102.01 Vadesiz). Kategori listesi banka formundan gelir. */
+/** Banka hesabı kategorisi (örn. 102.01 Vadesiz). Liste banka hesabı formundan gelir. */
 export type CardCategory = { id: number; code: string; name: string };
 
-/** Banka kartı: bankanın kendisi (ad, SWIFT, kategori). Hesaplar buna bağlanır. */
+/** Banka tanımı: banka kurumu (ad, SWIFT). Hesaplar buna bağlanır. */
 export type Bank = {
   id: number;
   code: string;
   name: string;
   /** İsteğe bağlı; girilirse geçerli BIC. */
   swiftCode: string | null;
-  cardCategoryId: number;
-  categoryCode: string;
-  categoryName: string;
   isActive: boolean;
   accountCount: number;
-  /** Hesabı olan banka kartı silinemez. */
+  /** Hesabı olan banka silinemez. */
   isLocked: boolean;
 };
 
-export type BankForm = { nextCode: string; defaultCategoryId: number; categories: CardCategory[] };
+export type BankForm = { nextCode: string };
 
 export type BankInput = {
   /** Yeni kartta boş; kod banka kartı serisinden gelir. */
   code: string | null;
   name: string;
   swiftCode: string | null;
-  cardCategoryId: number | null;
   isActive: boolean;
 };
 
@@ -443,7 +439,7 @@ export function getBankForm() {
   return http<BankForm>('/api/Banks/form');
 }
 
-export type ImportBanksResult = { imported: number; skipped: number };
+export type ImportBanksResult = { imported: number; updated: number; skipped: number };
 
 /** Başlangıç banka listesini ekler; kayıtlı olanlara dokunmaz. */
 export function importDefaultBanks() {
@@ -475,7 +471,9 @@ export type BankAccount = {
   accountType: BankAccountType;
   maturityDate: string | null;
   overdraftLimit: number | null;
-  accountCategory: string;
+  cardCategoryId: number | null;
+  categoryCode: string | null;
+  categoryName: string | null;
   isEDocument: boolean;
   description: string | null;
   isActive: boolean;
@@ -487,18 +485,26 @@ export type BankOption = {
   id: number;
   name: string;
   swiftCode: string | null;
-  categoryCode: string;
-  /** Bu bankada açılacak hesabın kodu (kategori kodu + sıra). */
-  nextAccountCode: string;
 };
 
-export type BankAccountForm = { banks: BankOption[] };
+/** Hesap kategorisi seçeneği ve bu kategoride açılacak hesabın kodu. */
+export type AccountCategoryOption = CardCategory & { nextAccountCode: string };
+
+export type BankAccountForm = {
+  banks: BankOption[];
+  categories: AccountCategoryOption[];
+  /** Yeni hesapta ön seçili kategori (102.01); kullanıcı boşaltabilir. */
+  defaultCategoryId: number | null;
+  /** Kategori boşsa üretilecek kod. */
+  uncategorizedNextCode: string;
+};
 
 export type BankAccountInput = {
   /** Yeni hesapta boş; kod bankanın kategorisinden üretilir. */
   code: string | null;
   name: string;
   bankId: number | null;
+  cardCategoryId: number | null;
   branchName: string | null;
   iban: string;
   accountType: BankAccountType | null;

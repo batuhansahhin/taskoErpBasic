@@ -1,7 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { CBadge, CButton, CCol, CFormInput, CFormLabel, CFormSelect, CFormSwitch, CFormTextarea, CRow } from '@coreui/react';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { Landmark, Pencil, Plus, Trash2 } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { panelPath } from '../../app/surfaces';
 import { useUiPreferences } from '../../components/UiPreferencesContext';
+import { AdornedSelect } from '../../shared/components/AdornedSelect';
+import { EntityLookupModal, categoryLookupColumns } from '../../shared/components/EntityLookupModal';
 import {
   type ErpFormExtraAction,
   ErpFormShell,
@@ -11,6 +15,7 @@ import {
 import { errorText } from '../../shared/api/httpClient';
 import type { BankAccountType } from '../../shared/api/enums';
 import {
+  type AccountCategoryOption,
   type BankAccount,
   type BankAccountInput,
   type BankOption,
@@ -31,6 +36,7 @@ const blank: BankAccountInput = {
   code: null,
   name: '',
   bankId: null,
+  cardCategoryId: null,
   branchName: null,
   iban: '',
   accountType: null,
@@ -50,8 +56,12 @@ function matches(row: BankAccount, term: string) {
 
 export function BankAccountsPage() {
   const { formDisplayMode } = useUiPreferences();
+  const navigate = useNavigate();
   const [rows, setRows] = useState<BankAccount[]>([]);
   const [banks, setBanks] = useState<BankOption[]>([]);
+  const [categories, setCategories] = useState<AccountCategoryOption[]>([]);
+  const [uncategorizedNextCode, setUncategorizedNextCode] = useState('');
+  const [categoryLookup, setCategoryLookup] = useState(false);
   const [search, setSearch] = useState('');
   const [editor, setEditor] = useState<'new' | BankAccount | null>(null);
   const [draft, setDraft] = useState<BankAccountInput>(blank);
@@ -66,11 +76,16 @@ export function BankAccountsPage() {
     load();
   }, []);
 
-  const loadBanks = async () => {
+  const loadForm = async () => {
     try {
-      setBanks((await getBankAccountForm()).banks);
+      const form = await getBankAccountForm();
+      setBanks(form.banks);
+      setCategories(form.categories);
+      setUncategorizedNextCode(form.uncategorizedNextCode);
+      return form;
     } catch (reason) {
       setFormError(errorText(reason));
+      return null;
     }
   };
 
@@ -79,7 +94,8 @@ export function BankAccountsPage() {
     setFormError('');
     setMessage('');
     setEditor('new');
-    await loadBanks();
+    const form = await loadForm();
+    if (form) setDraft(current => ({ ...current, cardCategoryId: form.defaultCategoryId }));
   };
 
   const openEdit = async (row: BankAccount) => {
@@ -87,6 +103,7 @@ export function BankAccountsPage() {
       code: row.code,
       name: row.name,
       bankId: row.bankId,
+      cardCategoryId: row.cardCategoryId,
       branchName: row.branchName,
       iban: row.iban,
       accountType: row.accountType,
@@ -99,13 +116,14 @@ export function BankAccountsPage() {
     setFormError('');
     setMessage('');
     setEditor(row);
-    await loadBanks();
+    await loadForm();
   };
 
   const close = () => {
     setEditor(null);
     setDraft(blank);
     setFormError('');
+    setCategoryLookup(false);
   };
 
   const save = async (event: FormEvent) => {
@@ -175,6 +193,13 @@ export function BankAccountsPage() {
       sortValue: row => row.swiftCode ?? '',
     },
     {
+      key: 'category',
+      label: 'Kategori',
+      render: row => (row.categoryCode ? `${row.categoryCode} — ${row.categoryName ?? ''}` : '—'),
+      sortValue: row => row.categoryCode ?? '',
+      filter: { type: 'text', value: row => `${row.categoryCode ?? ''} ${row.categoryName ?? ''}` },
+    },
+    {
       key: 'iban',
       label: 'IBAN',
       render: row => <span className="font-monospace">{row.iban}</span>,
@@ -205,10 +230,15 @@ export function BankAccountsPage() {
 
   // Düzenlenen hesabın bankası pasifse aktif liste onu içermez; seçili kalsın diye eklenir.
   const options: BankOption[] = editor !== null && editor !== 'new' && !banks.some(item => item.id === editor.bankId)
-    ? [...banks, { id: editor.bankId, name: editor.bankName, swiftCode: editor.swiftCode, categoryCode: editor.accountCategory, nextAccountCode: '' }]
+    ? [...banks, { id: editor.bankId, name: editor.bankName, swiftCode: editor.swiftCode }]
     : banks;
   const selectedBank = options.find(item => item.id === draft.bankId);
-  const codeValue = editor === 'new' ? selectedBank?.nextAccountCode ?? '' : draft.code ?? '';
+  const selectedCategory = categories.find(item => item.id === draft.cardCategoryId);
+  const codeValue = editor === 'new'
+    ? selectedCategory?.nextAccountCode ?? uncategorizedNextCode
+    : draft.code ?? '';
+  const changeCategory = (value: string) =>
+    setDraft(current => ({ ...current, cardCategoryId: value === '' ? null : Number(value) }));
 
   const extraActions: ErpFormExtraAction[] = editor && editor !== 'new'
     ? [
@@ -231,17 +261,30 @@ export function BankAccountsPage() {
           searchId="bank-account-search"
           icon={null}
           title="Banka Hesapları"
-          subtitle="Bankalara bağlı IBAN'lı hesaplar (vadesiz, vadeli, kredili mevduat; TL)"
+          subtitle="Vadesiz, vadeli ve kredili mevduat hesapları"
           error={error}
           message={message}
           searchValue={search}
           searchPlaceholder="Kod, hesap adı, banka, SWIFT veya IBAN ara..."
           onSearchChange={setSearch}
           headerActions={(
-            <CButton id="bank-account-new" type="button" size="sm" color="primary" onClick={openNew}>
-              <Plus size={14} aria-hidden="true" />
-              <span>Yeni Hesap</span>
-            </CButton>
+            <>
+              <CButton
+                id="bank-account-banks"
+                type="button"
+                size="sm"
+                color="secondary"
+                variant="outline"
+                onClick={() => navigate(panelPath('/finans/banka-kartlari'))}
+              >
+                <Landmark size={14} aria-hidden="true" />
+                <span>Banka Tanımları</span>
+              </CButton>
+              <CButton id="bank-account-new" type="button" size="sm" color="primary" onClick={openNew}>
+                <Plus size={14} aria-hidden="true" />
+                <span>Yeni Hesap</span>
+              </CButton>
+            </>
           )}
           columns={columns}
           rows={visibleRows}
@@ -259,7 +302,7 @@ export function BankAccountsPage() {
         visible={editor !== null}
         breadcrumb={['Finans Yönetimi', 'Finans Kartları', 'Banka Hesapları']}
         title={editor === 'new' ? 'Yeni Banka Hesabı' : editor?.name ?? 'Banka Hesabı'}
-        subtitle={editor === 'new' ? 'Önce bankayı seçin; hesap kodu bankanın kategorisinden otomatik gelir.' : 'Banka hesabı bilgilerini güncelleyin.'}
+        subtitle={editor === 'new' ? 'Hesap kodu seçilen kategoriden otomatik gelir.' : 'Banka hesabı bilgilerini güncelleyin.'}
         codeBadge={editor && editor !== 'new' ? editor.code : undefined}
         formId="bank-account-form"
         saveButtonId="bank-account-save"
@@ -287,12 +330,39 @@ export function BankAccountsPage() {
                 {options.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
               </CFormSelect>
               {options.length === 0 && (
-                <div className="form-text">Önce Banka Kartları ekranından bir banka ekleyin.</div>
+                <div className="form-text">Önce Sistem ve Ayarlar → Banka Tanımları ekranından banka ekleyin.</div>
               )}
             </CCol>
             <CCol md={6}>
               <CFormLabel htmlFor="bank-account-swift">SWIFT / BIC</CFormLabel>
               <CFormInput id="bank-account-swift" size="sm" disabled value={selectedBank?.swiftCode ?? ''} />
+            </CCol>
+            <CCol md={6}>
+              <CFormLabel htmlFor="bank-account-category">Kategori</CFormLabel>
+              <AdornedSelect
+                id="bank-account-category"
+                value={draft.cardCategoryId === null ? '' : String(draft.cardCategoryId)}
+                onChange={changeCategory}
+                onBrowse={() => setCategoryLookup(true)}
+                browseLabel="Kategori Seç"
+              >
+                <option value="">Kategorisiz</option>
+                {categories.map(item => (
+                  <option key={item.id} value={item.id}>{item.code} — {item.name}</option>
+                ))}
+              </AdornedSelect>
+              {categoryLookup && (
+                <EntityLookupModal
+                  title="Kategori Seçiniz"
+                  dialogId="bank-account-category-picker"
+                  rows={categories}
+                  columns={categoryLookupColumns}
+                  rowKey={row => row.id}
+                  searchText={row => `${row.code} ${row.name}`}
+                  onClose={() => setCategoryLookup(false)}
+                  onConfirm={row => { changeCategory(String(row.id)); setCategoryLookup(false); }}
+                />
+              )}
             </CCol>
             <CCol md={6}>
               <CFormLabel htmlFor="bank-account-code">Hesap Kodu</CFormLabel>
@@ -428,7 +498,7 @@ export function BankAccountsPage() {
               />
             </div>
             <p className="small text-body-secondary mb-0">
-              Hesap kodu bankanın kategori koduna göre üretilir (örn. 102.01-0001). Hareket görmüş hesabın tipi, IBAN'ı ve
+              Hesap kodu seçilen kategorinin koduna göre üretilir (örn. 102.01-0001); kategori boşsa 102.01 sırası kullanılır. Hareket görmüş hesabın tipi, IBAN'ı ve
               bankası değiştirilemez; hesap silinemez. Bağlı hareketler silinince kilit açılır.
             </p>
           </div>
