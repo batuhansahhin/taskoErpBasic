@@ -2784,10 +2784,6 @@ table.clickable-table tbody tr.clickable-row {
   font-size: 0.85rem;
 }
 
-#b2c-orders tr.is-return-request {
-  background: #fff7e8;
-}
-
 .store-account-form {
   display: grid;
   gap: 0.75rem;
@@ -3137,40 +3133,12 @@ table.clickable-table tbody tr.clickable-row {
   }
 }
 
-.b2c-catalog-header,
-.b2c-catalog-tabs,
-.b2c-catalog-filters,
-.b2c-catalog-pager,
-.b2c-catalog-actions,
-.b2c-customer-summary {
+.b2c-catalog-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
   align-items: center;
   margin-bottom: 1rem;
-}
-
-.b2c-catalog-header {
-  justify-content: space-between;
-}
-
-.b2c-bulk-bar {
-  position: sticky;
-  bottom: 0.75rem;
-  z-index: 20;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.6rem;
-  align-items: end;
-  padding: 0.85rem 1rem;
-  margin-top: 1rem;
-  border: 1px solid var(--pico-muted-border-color, #ccc);
-  background: var(--pico-background-color, #fff);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
-}
-
-.b2c-bulk-bar label {
-  margin: 0;
 }
 
 .b2c-param-list {

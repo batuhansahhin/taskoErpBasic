@@ -1,6 +1,17 @@
-import { Check, Star } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { type FormEvent, useEffect, useState } from 'react';
+import { CBadge, CButton, CFormCheck, CFormInput, CFormLabel, CFormSelect } from '@coreui/react';
+import { CheckSquare, Download, Eye, EyeOff, Layers, Pencil, ShoppingBag, Square, Star, Upload } from 'lucide-react';
+import { useUiPreferences } from '../../components/UiPreferencesContext';
 import { errorText } from '../../shared/api/httpClient';
+import {
+  ErpFormShell,
+  ErpListView,
+  ErpQuickModal,
+  ErpStatusBadge,
+  type ErpActiveFilterChip,
+  type ErpListColumn,
+} from '../../shared/components/coreui';
+import { isString, oneOf, usePreference } from '../../shared/storage/preferences';
 import { listStockCategories } from '../inventory/api/inventoryApi';
 import {
   bulkUpdateB2CCatalog,
@@ -14,352 +25,440 @@ import {
 } from './api/b2cAdminApi';
 
 type CategoryOption = { id: number; code: string; name: string };
-type TabKey = 'all' | 'published' | 'unpublished' | 'warnings';
+type StateFilter = 'all' | 'published' | 'unpublished' | 'warnings';
+type StockFilter = 'all' | 'in' | 'out';
+const isStateFilter = oneOf<StateFilter>('all', 'published', 'unpublished', 'warnings');
+const isStockFilter = oneOf<StockFilter>('all', 'in', 'out');
+
+const stateLabels: Record<StateFilter, string> = {
+  all: 'Tümü',
+  published: 'Vitrinde',
+  unpublished: 'Yayında değil',
+  warnings: 'Sorunlu / uyarılı',
+};
+
+function money(value: number) {
+  return Number(value || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
 
 export function B2CCatalogPage() {
+  const { formDisplayMode } = useUiPreferences();
+  const [state, setState, resetState] = usePreference<StateFilter>('filters.b2cCatalog.state', 'all', isStateFilter);
+  const [categoryFilter, setCategoryFilter, resetCategoryFilter] = usePreference('filters.b2cCatalog.category', '', isString);
+  const [stockFilter, setStockFilter, resetStockFilter] = usePreference<StockFilter>('filters.b2cCatalog.stock', 'all', isStockFilter);
   const [rows, setRows] = useState<B2CCatalogItem[]>([]);
   const [categories, setCategories] = useState<CategoryOption[]>([]);
-  const [error, setError] = useState('');
-  const [message, setMessage] = useState('');
-  const [tab, setTab] = useState<TabKey>('all');
   const [search, setSearch] = useState('');
-  const [categoryFilter, setCategoryFilter] = useState('');
-  const [stockFilter, setStockFilter] = useState<'all' | 'in' | 'out'>('all');
-  const [pageSize, setPageSize] = useState(50);
-  const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<number[]>([]);
-  const [savedIds, setSavedIds] = useState<Record<number, number>>({});
+  const [editor, setEditor] = useState<B2CCatalogItem | null>(null);
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
+  const [importFile, setImportFile] = useState<File | null>(null);
   const [bulkCategoryId, setBulkCategoryId] = useState('');
   const [priceMode, setPriceMode] = useState<B2CPriceMode>('PercentageAdjust');
   const [percentage, setPercentage] = useState('-15');
   const [fixedPrice, setFixedPrice] = useState('');
-  const fileRef = useRef<HTMLInputElement>(null);
+  const [error, setError] = useState('');
+  const [formError, setFormError] = useState('');
+  const [modalError, setModalError] = useState('');
+  const [message, setMessage] = useState('');
+  const [saving, setSaving] = useState(false);
 
   const load = async () => {
     const [catalog, categoryRows] = await Promise.all([listB2CCatalog(), listStockCategories()]);
     setRows(catalog);
-    setCategories(categoryRows.map((item: CategoryOption) => ({ id: item.id, code: item.code, name: item.name })));
+    setCategories(categoryRows.map(item => ({ id: item.id, code: item.code, name: item.name })));
   };
 
   useEffect(() => {
     load().catch(reason => setError(errorText(reason)));
   }, []);
 
-  const filtered = useMemo(() => {
-    const needle = search.trim().toLocaleLowerCase('tr-TR');
-    return rows.filter(row => {
-      if (tab === 'published' && !row.isPublished) return false;
-      if (tab === 'unpublished' && row.isPublished) return false;
-      if (tab === 'warnings' && !(row.visibilityWarnings?.length > 0)) return false;
-      if (categoryFilter && String(row.categoryId) !== categoryFilter) return false;
-      if (stockFilter === 'in' && row.storefrontQuantity <= 0) return false;
-      if (stockFilter === 'out' && row.storefrontQuantity > 0) return false;
-      if (!needle) return true;
-      return `${row.code} ${row.name}`.toLocaleLowerCase('tr-TR').includes(needle);
+  const persist = async (row: B2CCatalogItem) => {
+    await saveB2CCatalogItem(row.stockCardId, {
+      categoryId: Number(row.categoryId),
+      isPublished: Boolean(row.isPublished),
+      salePrice: Number(row.salePrice || 0),
+      isFeatured: Boolean(row.isFeatured),
+      displayOrder: Number(row.displayOrder ?? 100),
     });
-  }, [rows, tab, search, categoryFilter, stockFilter]);
-
-  const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
-  const currentPage = Math.min(page, pageCount);
-  const pageRows = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
-
-  useEffect(() => {
-    setPage(1);
-  }, [tab, search, categoryFilter, stockFilter, pageSize]);
-
-  const markSaved = (id: number) => {
-    setSavedIds(current => ({ ...current, [id]: Date.now() }));
+    await load();
   };
 
-  const patch = (id: number, next: Partial<B2CCatalogItem>) => {
-    setRows(current => current.map(row => row.stockCardId === id ? { ...row, ...next } : row));
-  };
-
-  const autosave = async (row: B2CCatalogItem, next: Partial<B2CCatalogItem>) => {
-    const merged = { ...row, ...next };
-    patch(row.stockCardId, next);
+  const quickUpdate = async (row: B2CCatalogItem, next: Partial<B2CCatalogItem>, text: string) => {
     setError('');
+    setMessage('');
     try {
-      await saveB2CCatalogItem(row.stockCardId, {
-        categoryId: Number(merged.categoryId),
-        isPublished: Boolean(merged.isPublished),
-        salePrice: Number(merged.salePrice || 0),
-        isFeatured: Boolean(merged.isFeatured),
-        displayOrder: Number(merged.displayOrder ?? 100),
-      });
-      markSaved(row.stockCardId);
+      await persist({ ...row, ...next });
+      setMessage(text);
     } catch (reason) {
       setError(errorText(reason));
-      await load().catch(() => undefined);
     }
   };
 
-  const toggleSelect = (id: number) => {
-    setSelected(current => current.includes(id) ? current.filter(item => item !== id) : [...current, id]);
-  };
-
-  const toggleSelectPage = () => {
-    const ids = pageRows.map(row => row.stockCardId);
-    const allSelected = ids.every(id => selected.includes(id));
-    setSelected(current => allSelected
-      ? current.filter(id => !ids.includes(id))
-      : Array.from(new Set([...current, ...ids])));
+  const save = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!editor) return;
+    setSaving(true);
+    setFormError('');
+    setMessage('');
+    try {
+      await persist(editor);
+      setMessage(`${editor.name} kaydedildi.`);
+      setEditor(null);
+    } catch (reason) {
+      setFormError(errorText(reason));
+    } finally {
+      setSaving(false);
+    }
   };
 
   const runBulk = async (action: B2CBulkAction, extra: Record<string, unknown> = {}) => {
     if (selected.length === 0) return;
-    setError('');
+    setSaving(true);
+    setModalError('');
     setMessage('');
     try {
-      const result = await bulkUpdateB2CCatalog({
-        action,
-        stockCardIds: selected,
-        ...extra,
-      });
+      const result = await bulkUpdateB2CCatalog({ action, stockCardIds: selected, ...extra });
       setMessage(`${result.updatedCount} ürün güncellendi.`);
       setSelected([]);
+      setBulkOpen(false);
       await load();
     } catch (reason) {
-      setError(errorText(reason));
+      setModalError(errorText(reason));
+    } finally {
+      setSaving(false);
     }
   };
 
-  const counts = {
+  const runImport = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!importFile) return;
+    setSaving(true);
+    setModalError('');
+    setMessage('');
+    try {
+      const result = await importB2CCatalogExcel(importFile);
+      setMessage(`${result.updatedCount} ürün Excel ile güncellendi.${result.errors?.length ? ` Uyarı: ${result.errors.join(' ')}` : ''}`);
+      setImportOpen(false);
+      setImportFile(null);
+      await load();
+    } catch (reason) {
+      setModalError(errorText(reason));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const toggle = (id: number) => {
+    setSelected(current => current.includes(id) ? current.filter(item => item !== id) : [...current, id]);
+  };
+
+  const needle = search.trim().toLocaleLowerCase('tr-TR');
+  const visibleRows = rows.filter(row => {
+    if (state === 'published' && !row.isPublished) return false;
+    if (state === 'unpublished' && row.isPublished) return false;
+    if (state === 'warnings' && !(row.visibilityWarnings?.length > 0)) return false;
+    if (categoryFilter && String(row.categoryId) !== categoryFilter) return false;
+    if (stockFilter === 'in' && row.storefrontQuantity <= 0) return false;
+    if (stockFilter === 'out' && row.storefrontQuantity > 0) return false;
+    return !needle || `${row.code} ${row.name}`.toLocaleLowerCase('tr-TR').includes(needle);
+  });
+  const allSelected = visibleRows.length > 0 && visibleRows.every(row => selected.includes(row.stockCardId));
+
+  const counts: Record<StateFilter, number> = {
     all: rows.length,
     published: rows.filter(row => row.isPublished).length,
     unpublished: rows.filter(row => !row.isPublished).length,
     warnings: rows.filter(row => (row.visibilityWarnings?.length ?? 0) > 0).length,
   };
 
+  const categoryName = (id: string) => categories.find(item => String(item.id) === id)?.name ?? id;
+
+  const resetAll = () => {
+    resetState();
+    resetCategoryFilter();
+    resetStockFilter();
+  };
+
+  const activeFilters: ErpActiveFilterChip[] = [
+    ...(state !== 'all' ? [{ key: 'state', label: `Durum: ${stateLabels[state]}`, onRemove: resetState }] : []),
+    ...(categoryFilter ? [{ key: 'category', label: `Kategori: ${categoryName(categoryFilter)}`, onRemove: resetCategoryFilter }] : []),
+    ...(stockFilter !== 'all' ? [{ key: 'stock', label: stockFilter === 'in' ? 'Vitrin stoğu var' : 'Vitrin stoğu yok', onRemove: resetStockFilter }] : []),
+  ];
+
+  const columns: ErpListColumn<B2CCatalogItem>[] = [
+    {
+      key: 'select',
+      label: 'Seç',
+      locked: true,
+      render: row => (
+        <span onClick={event => event.stopPropagation()}>
+          <CFormCheck aria-label={`${row.name} seç`} checked={selected.includes(row.stockCardId)} onChange={() => toggle(row.stockCardId)} />
+        </span>
+      ),
+    },
+    { key: 'code', label: 'Kod', locked: true, render: row => <span className="tasko-code-link">{row.code}</span> },
+    { key: 'name', label: 'Ürün', locked: true, render: row => <strong>{row.name}</strong> },
+    { key: 'category', label: 'Kategori', render: row => row.categoryName },
+    { key: 'onHand', label: 'Stok', align: 'end', render: row => row.onHand },
+    { key: 'storefront', label: 'Vitrin Stoğu', align: 'end', render: row => row.storefrontQuantity },
+    {
+      key: 'warnings',
+      label: 'Uyarı',
+      render: row => ((row.visibilityWarnings ?? []).length === 0
+        ? '—'
+        : (
+          <span className="d-inline-flex flex-wrap gap-1">
+            {row.visibilityWarnings.map(warning => <CBadge key={warning} color="warning" className="fw-normal">{warning}</CBadge>)}
+          </span>
+        )),
+    },
+    {
+      key: 'published',
+      label: 'Yayında',
+      render: row => (row.isPublished ? <ErpStatusBadge tone="success" label="Vitrinde" /> : <ErpStatusBadge tone="secondary" label="Yayında değil" />),
+    },
+    { key: 'price', label: 'B2C Fiyat', align: 'end', render: row => `${money(row.salePrice)} TL` },
+    {
+      key: 'featured',
+      label: 'Öne Çıkan',
+      render: row => (row.isFeatured ? <Star size={15} fill="currentColor" className="text-warning" aria-label="Öne çıkan" /> : '—'),
+    },
+    { key: 'order', label: 'Sıra', align: 'end', defaultHidden: true, render: row => row.displayOrder ?? 100 },
+  ];
+
+  const showList = editor === null || formDisplayMode === 'drawer';
+
   return (
-    <div className="b2c-catalog-page">
-      <div className="b2c-catalog-header">
-        <h2>Vitrin Ürün Kataloğu</h2>
-        <div className="b2c-catalog-actions">
-          <button type="button" className="outline" onClick={() => exportB2CCatalogExcel().catch(reason => setError(errorText(reason)))}>
-            Excel İndir
-          </button>
-          <button type="button" onClick={() => fileRef.current?.click()}>Excel İle Toplu Güncelle</button>
-          <input
-            ref={fileRef}
-            type="file"
-            accept=".xlsx"
-            hidden
-            onChange={async event => {
-              const file = event.target.files?.[0];
-              event.target.value = '';
-              if (!file) return;
-              setError('');
-              setMessage('');
-              try {
-                const result = await importB2CCatalogExcel(file);
-                setMessage(`${result.updatedCount} ürün Excel ile güncellendi.${result.errors?.length ? ` Uyarı: ${result.errors.join(' ')}` : ''}`);
-                await load();
-              } catch (reason) {
-                setError(errorText(reason));
-              }
-            }}
-          />
-        </div>
-      </div>
-      {error && <p role="alert">{error}</p>}
-      {message && <p>{message}</p>}
-
-      <div className="b2c-catalog-tabs" role="tablist">
-        {([
-          ['all', `Tümü (${counts.all})`],
-          ['published', `Vitrinde (${counts.published})`],
-          ['unpublished', `Yayında Değil (${counts.unpublished})`],
-          ['warnings', `Sorunlu / Uyarılı (${counts.warnings})`],
-        ] as const).map(([key, label]) => (
-          <button key={key} type="button" role="tab" aria-selected={tab === key} className={tab === key ? '' : 'outline'} onClick={() => setTab(key)}>
-            {label}
-          </button>
-        ))}
-      </div>
-
-      <div className="b2c-catalog-filters">
-        <input aria-label="Ara" placeholder="Kod veya ürün adı" value={search} onChange={event => setSearch(event.target.value)} />
-        <select aria-label="Kategori filtresi" value={categoryFilter} onChange={event => setCategoryFilter(event.target.value)}>
-          <option value="">Tüm kategoriler</option>
-          {categories.map(category => <option key={category.id} value={category.id}>{category.code} — {category.name}</option>)}
-        </select>
-        <select aria-label="Stok filtresi" value={stockFilter} onChange={event => setStockFilter(event.target.value as 'all' | 'in' | 'out')}>
-          <option value="all">Tüm stok</option>
-          <option value="in">Vitrin stoğu var</option>
-          <option value="out">Vitrin stoğu yok</option>
-        </select>
-        <select aria-label="Sayfa boyutu" value={pageSize} onChange={event => setPageSize(Number(event.target.value))}>
-          <option value={25}>25</option>
-          <option value={50}>50</option>
-          <option value={100}>100</option>
-        </select>
-      </div>
-
-      <div className="table-scroll">
-        <table id="b2c-catalog">
-          <thead>
-            <tr>
-              <th>
-                <input
-                  type="checkbox"
-                  aria-label="Sayfadaki ürünleri seç"
-                  checked={pageRows.length > 0 && pageRows.every(row => selected.includes(row.stockCardId))}
-                  onChange={toggleSelectPage}
-                />
-              </th>
-              <th>Ürün</th>
-              <th>Kategori</th>
-              <th>Stok</th>
-              <th>Vitrin stoğu</th>
-              <th>Uyarı</th>
-              <th>Yayında</th>
-              <th>B2C fiyat</th>
-              <th>Öne çıkar</th>
-              <th>Sıra no</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            {pageRows.length === 0 && <tr><td colSpan={11}>Kayıt yok.</td></tr>}
-            {pageRows.map(row => (
-              <tr key={row.stockCardId}>
-                <td>
-                  <input
-                    type="checkbox"
-                    aria-label={`${row.name} seç`}
-                    checked={selected.includes(row.stockCardId)}
-                    onChange={() => toggleSelect(row.stockCardId)}
-                  />
-                </td>
-                <td>{row.code} {row.name}</td>
-                <td>
-                  <select
-                    aria-label={`${row.name} kategori`}
-                    value={row.categoryId}
-                    onChange={event => autosave(row, { categoryId: Number(event.target.value) })}
-                  >
-                    {categories.map(category => (
-                      <option key={category.id} value={category.id}>{category.code} — {category.name}</option>
-                    ))}
-                  </select>
-                </td>
-                <td>{row.onHand}</td>
-                <td>{row.storefrontQuantity}</td>
-                <td>
-                  {(row.visibilityWarnings ?? []).map(warning => (
-                    <span key={warning} className="badge warning" style={{ marginRight: '0.35rem' }}>{warning}</span>
+    <>
+      {showList && (
+        <ErpListView
+          storageKey="b2cCatalog"
+          tableId="b2c-catalog"
+          searchId="b2c-catalog-search"
+          icon={<ShoppingBag size={20} strokeWidth={2.1} />}
+          title="Vitrin Ürün Kataloğu"
+          subtitle={`${counts.published} vitrinde · ${counts.unpublished} yayında değil · ${counts.warnings} uyarılı`}
+          error={error}
+          message={message}
+          searchValue={search}
+          searchPlaceholder="Kod veya ürün adı ara..."
+          onSearchChange={setSearch}
+          drawerFilters={(
+            <>
+              <div>
+                <CFormLabel htmlFor="b2c-catalog-state">Durum</CFormLabel>
+                <CFormSelect id="b2c-catalog-state" size="sm" value={state} onChange={event => setState(event.target.value as StateFilter)}>
+                  {(Object.keys(stateLabels) as StateFilter[]).map(key => (
+                    <option key={key} value={key}>{stateLabels[key]} ({counts[key]})</option>
                   ))}
-                </td>
-                <td>
-                  <label>
-                    <input
-                      aria-label={`${row.name} yayında`}
-                      type="checkbox"
-                      role="switch"
-                      checked={row.isPublished}
-                      onChange={event => autosave(row, { isPublished: event.target.checked, isFeatured: event.target.checked ? row.isFeatured : false })}
-                    />
-                    Vitrinde
-                  </label>
-                </td>
-                <td>
-                  <input
-                    aria-label={`${row.name} fiyat`}
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    value={row.salePrice}
-                    onChange={event => patch(row.stockCardId, { salePrice: Number(event.target.value || 0) })}
-                    onBlur={event => autosave(row, { salePrice: Number(event.target.value || 0) })}
-                  />
-                </td>
-                <td>
-                  <button
-                    type="button"
-                    aria-label={`${row.name} öne çıkar`}
-                    aria-pressed={row.isFeatured}
-                    className={row.isFeatured ? 'contrast' : 'outline'}
-                    onClick={() => autosave(row, { isFeatured: !row.isFeatured, isPublished: !row.isFeatured ? true : row.isPublished })}
-                  >
-                    <Star size={16} fill={row.isFeatured ? 'currentColor' : 'none'} />
-                  </button>
-                </td>
-                <td>
-                  <input
-                    aria-label={`${row.name} sıra`}
-                    type="number"
-                    min="0"
-                    step="1"
-                    value={row.displayOrder ?? 100}
-                    onChange={event => patch(row.stockCardId, { displayOrder: Number(event.target.value || 0) })}
-                    onBlur={event => autosave(row, { displayOrder: Number(event.target.value || 0) })}
-                  />
-                </td>
-                <td aria-live="polite">
-                  {savedIds[row.stockCardId] ? <Check size={16} color="#1a7f37" aria-label="Kaydedildi" /> : null}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      <div className="b2c-catalog-pager">
-        <button type="button" className="outline" disabled={currentPage <= 1} onClick={() => setPage(value => value - 1)}>Önceki</button>
-        <span>Sayfa {currentPage} / {pageCount} · {filtered.length} ürün</span>
-        <button type="button" className="outline" disabled={currentPage >= pageCount} onClick={() => setPage(value => value + 1)}>Sonraki</button>
-      </div>
-
-      {selected.length > 0 && (
-        <div className="b2c-bulk-bar" role="region" aria-label="Toplu işlemler">
-          <strong>{selected.length} seçili</strong>
-          <button type="button" onClick={() => runBulk('Publish')}>Toplu Yayınla</button>
-          <button type="button" className="outline" onClick={() => runBulk('Unpublish')}>Yayından Kaldır</button>
-          <button type="button" className="outline" onClick={() => runBulk('SetFeatured')}>Öne Çıkar</button>
-          <label>
-            Kategori
-            <select value={bulkCategoryId} onChange={event => setBulkCategoryId(event.target.value)}>
-              <option value="">Seç</option>
-              {categories.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}
-            </select>
-          </label>
-          <button
-            type="button"
-            disabled={!bulkCategoryId}
-            onClick={() => runBulk('SetCategory', { categoryId: Number(bulkCategoryId) })}
-          >
-            Kategori Ata
-          </button>
-          <label>
-            Fiyat
-            <select value={priceMode} onChange={event => setPriceMode(event.target.value as B2CPriceMode)}>
-              <option value="CopyStorePrice">Mağaza fiyatını kopyala</option>
-              <option value="PercentageAdjust">% indirim/zam</option>
-              <option value="FixedPrice">Sabit fiyat</option>
-            </select>
-          </label>
-          {priceMode === 'PercentageAdjust' && (
-            <input aria-label="Yüzde" type="number" value={percentage} onChange={event => setPercentage(event.target.value)} />
+                </CFormSelect>
+              </div>
+              <div>
+                <CFormLabel htmlFor="b2c-catalog-category">Kategori</CFormLabel>
+                <CFormSelect id="b2c-catalog-category" size="sm" value={categoryFilter} onChange={event => setCategoryFilter(event.target.value)}>
+                  <option value="">Tüm kategoriler</option>
+                  {categories.map(category => <option key={category.id} value={String(category.id)}>{category.code} — {category.name}</option>)}
+                </CFormSelect>
+              </div>
+              <div>
+                <CFormLabel htmlFor="b2c-catalog-stock">Vitrin stoğu</CFormLabel>
+                <CFormSelect id="b2c-catalog-stock" size="sm" value={stockFilter} onChange={event => setStockFilter(event.target.value as StockFilter)}>
+                  <option value="all">Tüm stok</option>
+                  <option value="in">Vitrin stoğu var</option>
+                  <option value="out">Vitrin stoğu yok</option>
+                </CFormSelect>
+              </div>
+            </>
           )}
-          {priceMode === 'FixedPrice' && (
-            <input aria-label="Sabit fiyat" type="number" min="0" step="0.01" value={fixedPrice} onChange={event => setFixedPrice(event.target.value)} />
+          activeFilters={activeFilters}
+          onResetFilters={resetAll}
+          headerActions={(
+            <>
+              <CButton type="button" size="sm" color="light" className="tasko-btn-outline" onClick={() => exportB2CCatalogExcel().catch(reason => setError(errorText(reason)))}>
+                <Download size={14} aria-hidden="true" />
+                <span>Dışa Aktar</span>
+              </CButton>
+              <CButton id="b2c-catalog-import" type="button" size="sm" color="light" className="tasko-btn-outline" onClick={() => { setModalError(''); setImportOpen(true); }}>
+                <Upload size={14} aria-hidden="true" />
+                <span>Excel ile Güncelle</span>
+              </CButton>
+            </>
           )}
-          <button
-            type="button"
-            onClick={() => runBulk('UpdatePrice', {
-              priceMode,
-              percentage: priceMode === 'PercentageAdjust' ? Number(percentage || 0) : undefined,
-              fixedPrice: priceMode === 'FixedPrice' ? Number(fixedPrice || 0) : undefined,
-            })}
-          >
-            Toplu Fiyat Sihirbazı
-          </button>
-          <button type="button" className="outline" onClick={() => runBulk('AutoOrder', { autoOrderStart: 10, autoOrderStep: 10 })}>
-            Sıra 10,20,30…
-          </button>
-        </div>
+          toolbar={(
+            <>
+              <CButton type="button" size="sm" color="light" className="tasko-btn-outline" disabled={visibleRows.length === 0}
+                onClick={() => setSelected(allSelected ? [] : visibleRows.map(row => row.stockCardId))}>
+                {allSelected ? <Square size={14} aria-hidden="true" /> : <CheckSquare size={14} aria-hidden="true" />}
+                <span>{allSelected ? 'Seçimi Kaldır' : 'Tümünü Seç'}</span>
+              </CButton>
+              <CButton id="b2c-bulk-open" type="button" size="sm" color="primary" disabled={selected.length === 0} onClick={() => { setModalError(''); setBulkOpen(true); }}>
+                <Layers size={14} aria-hidden="true" />
+                <span>Toplu İşlem ({selected.length})</span>
+              </CButton>
+            </>
+          )}
+          columns={columns}
+          rows={visibleRows}
+          rowKey={row => row.stockCardId}
+          onRowClick={row => { setFormError(''); setEditor(row); }}
+          emptyText="Kayıt yok."
+          rowActions={row => [
+            { key: 'edit', label: 'Değiştir', icon: <Pencil size={14} aria-hidden="true" />, onClick: () => { setFormError(''); setEditor(row); } },
+            {
+              key: 'publish',
+              label: row.isPublished ? 'Yayından Kaldır' : 'Vitrinde Yayınla',
+              icon: row.isPublished ? <EyeOff size={14} aria-hidden="true" /> : <Eye size={14} aria-hidden="true" />,
+              onClick: () => quickUpdate(
+                row,
+                { isPublished: !row.isPublished, isFeatured: row.isPublished ? false : row.isFeatured },
+                `${row.name} ${row.isPublished ? 'yayından kaldırıldı' : 'vitrinde yayınlandı'}.`,
+              ),
+            },
+            {
+              key: 'feature',
+              label: row.isFeatured ? 'Öne Çıkarmayı Kaldır' : 'Öne Çıkar',
+              icon: <Star size={14} aria-hidden="true" />,
+              onClick: () => quickUpdate(
+                row,
+                { isFeatured: !row.isFeatured, isPublished: row.isFeatured ? row.isPublished : true },
+                `${row.name} ${row.isFeatured ? 'öne çıkanlardan çıkarıldı' : 'öne çıkarıldı'}.`,
+              ),
+            },
+          ]}
+        />
       )}
-    </div>
+
+      <ErpFormShell
+        visible={editor !== null}
+        icon={<ShoppingBag size={18} aria-hidden="true" />}
+        breadcrumb={['B2C Vitrin', 'Vitrin Ürün Kataloğu']}
+        title={editor?.name ?? 'Ürün'}
+        subtitle={editor ? `Stok ${editor.onHand} · Vitrin stoğu ${editor.storefrontQuantity}` : undefined}
+        codeBadge={editor?.code}
+        statusBadge={editor ? (editor.isPublished ? { tone: 'success', label: 'Vitrinde' } : { tone: 'secondary', label: 'Yayında değil' }) : undefined}
+        formId="b2c-catalog-form"
+        saveButtonId="b2c-catalog-save"
+        onClose={() => setEditor(null)}
+        onSubmit={save}
+        error={formError}
+        saving={saving}
+        generalTab={editor && (
+          <div className="d-flex flex-column gap-3">
+            <div>
+              <CFormLabel htmlFor="b2c-item-category">Kategori</CFormLabel>
+              <CFormSelect id="b2c-item-category" size="sm" value={editor.categoryId} onChange={event => setEditor({ ...editor, categoryId: Number(event.target.value) })}>
+                {categories.map(category => <option key={category.id} value={category.id}>{category.code} — {category.name}</option>)}
+              </CFormSelect>
+            </div>
+            <div>
+              <CFormLabel htmlFor="b2c-item-price">B2C fiyat (TL)</CFormLabel>
+              <CFormInput id="b2c-item-price" size="sm" type="number" min="0" step="0.01" value={editor.salePrice} onChange={event => setEditor({ ...editor, salePrice: Number(event.target.value || 0) })} />
+            </div>
+            <CFormCheck
+              id="b2c-item-published"
+              label="Vitrinde yayınla"
+              checked={editor.isPublished}
+              onChange={event => setEditor({ ...editor, isPublished: event.target.checked, isFeatured: event.target.checked ? editor.isFeatured : false })}
+            />
+          </div>
+        )}
+        detailTab={editor && (
+          <div className="d-flex flex-column gap-3">
+            <CFormCheck
+              id="b2c-item-featured"
+              label="Öne çıkan ürün"
+              checked={editor.isFeatured}
+              onChange={event => setEditor({ ...editor, isFeatured: event.target.checked, isPublished: event.target.checked ? true : editor.isPublished })}
+            />
+            <div>
+              <CFormLabel htmlFor="b2c-item-order">Sıra no</CFormLabel>
+              <CFormInput id="b2c-item-order" size="sm" type="number" min="0" step="1" value={editor.displayOrder ?? 100} onChange={event => setEditor({ ...editor, displayOrder: Number(event.target.value || 0) })} />
+            </div>
+            {(editor.visibilityWarnings ?? []).length > 0 && (
+              <div className="d-flex flex-wrap gap-1">
+                {editor.visibilityWarnings.map(warning => <CBadge key={warning} color="warning" className="fw-normal">{warning}</CBadge>)}
+              </div>
+            )}
+          </div>
+        )}
+      />
+
+      <ErpQuickModal
+        visible={bulkOpen}
+        title="Toplu İşlem"
+        subtitle={`${selected.length} ürün seçili`}
+        onClose={() => setBulkOpen(false)}
+      >
+        <div className="d-flex flex-column gap-3 tasko-calm-form">
+          {modalError && <div className="alert alert-danger mb-0 py-2 small" role="alert">{modalError}</div>}
+          <div className="d-flex flex-wrap gap-2">
+            <CButton type="button" size="sm" color="primary" disabled={saving} onClick={() => runBulk('Publish')}>Yayınla</CButton>
+            <CButton type="button" size="sm" color="light" className="tasko-btn-outline" disabled={saving} onClick={() => runBulk('Unpublish')}>Yayından Kaldır</CButton>
+            <CButton type="button" size="sm" color="light" className="tasko-btn-outline" disabled={saving} onClick={() => runBulk('SetFeatured')}>Öne Çıkar</CButton>
+            <CButton type="button" size="sm" color="light" className="tasko-btn-outline" disabled={saving} onClick={() => runBulk('AutoOrder', { autoOrderStart: 10, autoOrderStep: 10 })}>Sıra 10, 20, 30…</CButton>
+          </div>
+          <div className="d-flex align-items-end gap-2 border-top pt-3">
+            <div className="flex-grow-1">
+              <CFormLabel htmlFor="b2c-bulk-category">Kategori ata</CFormLabel>
+              <CFormSelect id="b2c-bulk-category" size="sm" value={bulkCategoryId} onChange={event => setBulkCategoryId(event.target.value)}>
+                <option value="">Seçiniz</option>
+                {categories.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}
+              </CFormSelect>
+            </div>
+            <CButton type="button" size="sm" color="light" className="tasko-btn-outline" disabled={!bulkCategoryId || saving}
+              onClick={() => runBulk('SetCategory', { categoryId: Number(bulkCategoryId) })}>
+              Ata
+            </CButton>
+          </div>
+          <div className="d-flex align-items-end gap-2 border-top pt-3">
+            <div className="flex-grow-1">
+              <CFormLabel htmlFor="b2c-bulk-price-mode">Fiyat sihirbazı</CFormLabel>
+              <CFormSelect id="b2c-bulk-price-mode" size="sm" value={priceMode} onChange={event => setPriceMode(event.target.value as B2CPriceMode)}>
+                <option value="CopyStorePrice">Mağaza fiyatını kopyala</option>
+                <option value="PercentageAdjust">% indirim / zam</option>
+                <option value="FixedPrice">Sabit fiyat</option>
+              </CFormSelect>
+            </div>
+            {priceMode === 'PercentageAdjust' && (
+              <CFormInput size="sm" aria-label="Yüzde" type="number" style={{ maxWidth: 110 }} value={percentage} onChange={event => setPercentage(event.target.value)} />
+            )}
+            {priceMode === 'FixedPrice' && (
+              <CFormInput size="sm" aria-label="Sabit fiyat" type="number" min="0" step="0.01" style={{ maxWidth: 130 }} value={fixedPrice} onChange={event => setFixedPrice(event.target.value)} />
+            )}
+            <CButton type="button" size="sm" color="light" className="tasko-btn-outline" disabled={saving}
+              onClick={() => runBulk('UpdatePrice', {
+                priceMode,
+                percentage: priceMode === 'PercentageAdjust' ? Number(percentage || 0) : undefined,
+                fixedPrice: priceMode === 'FixedPrice' ? Number(fixedPrice || 0) : undefined,
+              })}>
+              Uygula
+            </CButton>
+          </div>
+        </div>
+      </ErpQuickModal>
+
+      <ErpQuickModal
+        visible={importOpen}
+        title="Excel ile Toplu Güncelle"
+        subtitle="Dışa aktarılan katalog dosyasını düzenleyip yükleyin"
+        onClose={() => setImportOpen(false)}
+        footer={(
+          <>
+            <CButton type="button" size="sm" color="light" className="tasko-btn-outline" onClick={() => setImportOpen(false)}>Vazgeç</CButton>
+            <CButton type="submit" form="b2c-import-form" size="sm" color="primary" disabled={!importFile || saving}>Yükle</CButton>
+          </>
+        )}
+      >
+        <form id="b2c-import-form" className="d-flex flex-column gap-3" onSubmit={runImport}>
+          {modalError && <div className="alert alert-danger mb-0 py-2 small" role="alert">{modalError}</div>}
+          <div>
+            <CFormLabel htmlFor="b2c-import-file">Excel dosyası (.xlsx)</CFormLabel>
+            <CFormInput id="b2c-import-file" size="sm" type="file" accept=".xlsx" onChange={event => setImportFile(event.target.files?.[0] ?? null)} />
+          </div>
+        </form>
+      </ErpQuickModal>
+    </>
   );
 }
