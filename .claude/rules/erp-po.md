@@ -38,8 +38,8 @@ Kapsam dışı (kurala alınmaz): çek/senet, döviz/kur ve kur farkı dekontlar
 | Kaydet | `Kaydet` ilk sekmeyi kaydeder; `Kaydet ve Devam Et` sonraki sekmeye geçer |
 | Hareket kilidi | Hareket görmüş kartta kart tipi değiştirilemez ve kart silinemez; bağlı belgeler silinince kilit açılır |
 | Stok kartı sekmeleri | Alış fiyatı, satış fiyatı, resim, barkod. Temin yeri (tedarikçi + onun kodu) ve satış yeri (müşteri + onun kodu) `[Lite]` |
-| Hizmet kartı | `[Lite]` Genel hizmet değildir; nakliye ve işçilik gibi stok maliyetine giren kalemdir |
-| Fiyat listesi | Satış listesi belgede seçilir ve güncellenir; bayi fiyatı bayinin cari kartındaki satış listesinden, yoksa stok kartı toptan fiyatından gelir. Alış listesi ve kopyalama `[Lite]` |
+| Hizmet kartı | Satılan veya alınan hizmet (örn. göz muayenesi, cam montajı): stok kartı yapısında `Service` tipi; stok ve maliyet tutulmaz, fiyat ve KDV taşır, stok fişine eklenmez. Stok maliyetine giren hizmet (nakliye, işçilik) `[Lite]` |
+| Fiyat | Fiyat stok kartındadır: alış fiyatı, satış fiyatı (mağaza ve web sitesi), bayi fiyatı. Pazaryeri fiyatı kanal fiyat ekranında; boşsa kartın satış fiyatı. Fiyat listeleri `[Lite]` |
 
 ## 3. Belge serisi
 
@@ -54,6 +54,7 @@ Basic: belge no belge türü başına otomatik bir artar, tekildir, önek gömü
 | Tek belge | Tüm stok fişleri tek `StockDocument`; tip `StockDocumentType` ile ayrılır |
 | Giriş tipleri | Manuel giriş, devir giriş (Excel aktarımı kabul eder), sayım farkı giriş, iade giriş, diğer giriş |
 | Çıkış tipleri | Manuel çıkış, fire, işletme içi sarf, sayım farkı çıkış, diğer çıkış |
+| Basic ekranları | Yalnız devir giriş ve manuel giriş (tedarikçi seçilirse tedarikçi borcu). Diğer tipler arka planda kalır, menüde ekranı yoktur |
 | Muhasebe | Manuel giriş/çıkış depoyu günceller, cari satırı yazmaz |
 | Çıkış maliyeti | Çıkış fişlerinin birim fiyatı maliyet çalışınca güncellenir |
 | Depo transferi | Kaynak depoyu azaltır, hedef depoyu artırır. Bölüm bazlı transfer `[Lite]` |
@@ -71,6 +72,7 @@ Basic: belge no belge türü başına otomatik bir artar, tekildir, önek gömü
 | Banka hesap tipi | Vadesiz, kategori `102.01`, hareket kilidi kasa ile aynı. Vadeli ve kredi, web sitesi ve banka temsilcisi `[Lite]` |
 | IBAN | Zorunlu ve firma içinde tekil |
 | E-belge bayrağı | Banka kartı `E-Belge = Evet` ise banka bilgisi e-arşiv çıktısına eklenir |
+| Mağaza satışı | Satış fişi: stok ve hizmet kartı satırları, fiyat karttan. Ödeme Nakit → nakit kasa, Kart → banka, Veresiye → müşteri cari. Yazar kasa / POS entegrasyonu yoktur; gün sonu kasa kapanışı yoktur |
 | Cari ek bilgiler | `[Lite]` Mükellef sorgulama servisi; Mersis No, Harcama Birimi VKN, Satış Notu, E-Fatura URN |
 
 ## 6. Gelir / gider ve finans fişleri

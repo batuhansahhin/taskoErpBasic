@@ -1,7 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text;
-using Tasko.Application.Finance.CashCloses.Queries.GetCashClose;
 using Tasko.Application.Finance.EArchive.Queries.GetEArchivePool;
 using Tasko.Application.Inventory.StockEntries.Commands.CreateStockEntry;
 using Tasko.Application.Inventory.StockEntries.Queries.GetStockEntryLookups;
@@ -61,30 +60,6 @@ public class ShopOperationsApiTests
         label.City.ShouldBe("İstanbul");
         label.Lines.Single().Name.ShouldBe(card.Name);
         label.Lines.Single().Quantity.ShouldBe(1m);
-    }
-
-    [Test]
-    public async Task CashCloseComparesCountedCashWithCollections()
-    {
-        using var client = await LoginAsync();
-        var customer = await client.PostAsJsonAsync("/api/Customers", new { name = "Veresiye Müşteri", taxNumber = "1234567890", contacts = new[] { new { contactType = "Mobile", value = "5550001122" } } });
-        customer.StatusCode.ShouldBe(HttpStatusCode.Created);
-        var customerId = await customer.Content.ReadFromJsonAsync<int>();
-        (await client.PostAsJsonAsync($"/api/Customers/{customerId}/opening-balance", new { amount = 100m })).StatusCode.ShouldBe(HttpStatusCode.OK);
-        (await client.PostAsJsonAsync($"/api/Customers/{customerId}/collections", new { amount = 40m, paymentMethod = "Cash" })).StatusCode.ShouldBe(HttpStatusCode.OK);
-        (await client.PostAsJsonAsync($"/api/Customers/{customerId}/collections", new { amount = 25m, paymentMethod = "Card" })).StatusCode.ShouldBe(HttpStatusCode.OK);
-
-        var open = await client.GetFromJsonAsync<CashCloseDto>("/api/cash-closes");
-        open.ShouldNotBeNull();
-        open.CollectionCash.ShouldBe(40m);
-        open.ExpectedCash.ShouldBe(40m);
-        open.CardTotal.ShouldBe(25m);
-
-        var closed = await client.PutAsJsonAsync("/api/cash-closes", new { countedCash = 30m });
-        closed.StatusCode.ShouldBe(HttpStatusCode.OK);
-        var sheet = await closed.Content.ReadFromJsonAsync<CashCloseDto>();
-        sheet!.Difference.ShouldBe(-10m);
-        sheet.Closed.ShouldBeTrue();
     }
 
     [Test]

@@ -93,8 +93,6 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
 
     public DbSet<IntegrationLog> IntegrationLogs => Set<IntegrationLog>();
 
-    public DbSet<CashClose> CashCloses => Set<CashClose>();
-
     public DbSet<BankAccount> BankAccounts => Set<BankAccount>();
 
     public DbSet<BankTransaction> BankTransactions => Set<BankTransaction>();
