@@ -143,6 +143,7 @@ internal static class StockAdjustment
             description);
         document.MovementSign = movementSign;
         document.CustomerId = customer?.Id;
+        document.PartyAddressText = customer?.DocumentAddress(PartyAddressType.Delivery);
         document.AddLine(card.Id, quantity, unitCost, unitPrice, movementSign: movementSign is 1 or -1 ? movementSign : null);
         context.StockDocuments.Add(document);
         await context.SaveChangesAsync(cancellationToken);

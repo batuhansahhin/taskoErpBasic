@@ -25,6 +25,9 @@ public class StockDocument : BaseAuditableEntity
 
     public int? SupplierId { get; set; }
 
+    /// <summary>Belge oluşurken cari kartın birincil adresinden kopyalanır.</summary>
+    public string? PartyAddressText { get; set; }
+
     public DocumentStatus Status { get; private set; } = DocumentStatus.Draft;
 
     public DateTimeOffset? PostedAt { get; private set; }

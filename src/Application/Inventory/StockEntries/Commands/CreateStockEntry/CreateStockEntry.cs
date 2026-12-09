@@ -1,3 +1,4 @@
+using Tasko.Application.Parties;
 using Tasko.Application.Common;
 using Tasko.Application.Common.Interfaces;
 using Tasko.Application.Common.Security;
@@ -81,6 +82,8 @@ public class CreateStockEntryCommandHandler : IRequestHandler<CreateStockEntryCo
             request.Description);
         document.SupplierId = request.SupplierId is > 0 ? request.SupplierId : null;
         document.CustomerId = request.CustomerId is > 0 ? request.CustomerId : null;
+        document.PartyAddressText = await PartyDocumentAddress.ResolveAsync(
+            _context, companyId, document.CustomerId, document.SupplierId, cancellationToken);
         document.TargetWarehouseId = request.DocumentType == StockDocumentType.Transfer ? request.TargetWarehouseId : null;
         document.MovementSign = request.MovementSign;
 

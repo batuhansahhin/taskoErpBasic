@@ -19,37 +19,15 @@ public class CustomerListItemDto
     public decimal Balance { get; set; }
 }
 
-public class CustomerDetailDto
+public class CustomerDetailDto : PartyCardDetailDto
 {
-    public int Id { get; init; }
-
-    public string Code { get; init; } = string.Empty;
-
-    public string Name { get; init; } = string.Empty;
-
-    public string? Phone { get; init; }
-
     public decimal CreditLimit { get; init; }
-
-    public string? Note { get; init; }
 
     public bool IsB2BDealer { get; init; }
 
     public string? DealerLoginCode { get; init; }
 
     public bool HasDealerPassword { get; init; }
-
-    public bool IsActive { get; init; }
-
-    public bool CodeLocked { get; init; }
-
-    public PartyKind PartyKind { get; init; }
-
-    public string? InvoiceCity { get; init; }
-
-    public string? InvoiceDistrict { get; init; }
-
-    public string? InvoiceAddress { get; init; }
 
     public decimal Balance { get; init; }
 

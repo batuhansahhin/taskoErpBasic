@@ -1,24 +1,11 @@
-using Tasko.Domain.Enums;
-
 namespace Tasko.Domain.Entities;
 
-public class Supplier : BaseAuditableEntity
+public class Supplier : PartyCard
 {
-    public int CompanyId { get; set; }
+    public const string DefaultAccountCategory = "320.01";
 
-    public string Code { get; set; } = string.Empty;
-
-    public string Name { get; set; } = string.Empty;
-
-    public PartyKind PartyKind { get; set; } = PartyKind.Company;
-
-    public string? InvoiceCity { get; set; }
-
-    public string? InvoiceDistrict { get; set; }
-
-    public string? InvoiceAddress { get; set; }
-
-    public bool IsActive { get; set; } = true;
-
-    public Company Company { get; set; } = null!;
+    public Supplier()
+    {
+        AccountCategory = DefaultAccountCategory;
+    }
 }

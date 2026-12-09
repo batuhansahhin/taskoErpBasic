@@ -10,26 +10,8 @@ namespace Tasko.Application.Parties.Suppliers.Queries.GetSupplierDetail;
 [Authorize(Roles = RoleSets.PartiesRead)]
 public record GetSupplierDetailQuery(int Id) : IRequest<SupplierDetailDto>;
 
-public class SupplierDetailDto
+public class SupplierDetailDto : PartyCardDetailDto
 {
-    public int Id { get; init; }
-
-    public string Code { get; init; } = string.Empty;
-
-    public string Name { get; init; } = string.Empty;
-
-    public PartyKind PartyKind { get; init; }
-
-    public string? InvoiceCity { get; init; }
-
-    public string? InvoiceDistrict { get; init; }
-
-    public string? InvoiceAddress { get; init; }
-
-    public bool IsActive { get; init; }
-
-    public bool CodeLocked { get; init; }
-
     public decimal Balance { get; init; }
 
     public IReadOnlyList<SupplierLedgerItemDto> Entries { get; init; } = [];
@@ -69,19 +51,12 @@ public class GetSupplierDetailQueryHandler : IRequestHandler<GetSupplierDetailQu
             })
             .ToListAsync(cancellationToken);
 
-        return new SupplierDetailDto
+        var detail = PartyCardMapper.Fill(new SupplierDetailDto
         {
-            Id = supplier.Id,
-            Code = supplier.Code,
-            Name = supplier.Name,
-            PartyKind = supplier.PartyKind,
-            InvoiceCity = supplier.InvoiceCity,
-            InvoiceDistrict = supplier.InvoiceDistrict,
-            InvoiceAddress = supplier.InvoiceAddress,
-            IsActive = supplier.IsActive,
-            CodeLocked = await SupplierCardLock.HasMovementAsync(_context, companyId, supplier.Id, cancellationToken),
             Balance = entries.Sum(entry => entry.Amount),
             Entries = entries
-        };
+        }, supplier);
+        detail.CodeLocked = await SupplierCardLock.HasMovementAsync(_context, companyId, supplier.Id, cancellationToken);
+        return detail;
     }
 }

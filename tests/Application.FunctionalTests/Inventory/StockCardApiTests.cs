@@ -124,9 +124,9 @@ public class StockCardApiTests
         var supplierForm = await client.GetFromJsonAsync<PartyFormDto>("/api/Suppliers/form");
         supplierForm!.NextCode.ShouldBe("0000000002");
 
-        var createdCustomer = await client.PostAsJsonAsync("/api/Customers", new CreateCustomerCommand { Name = "Yeni Müşteri" });
+        var createdCustomer = await client.PostAsJsonAsync("/api/Customers", new CreateCustomerCommand { Name = "Yeni Müşteri", TaxNumber = "1234567890" });
         createdCustomer.StatusCode.ShouldBe(HttpStatusCode.Created);
-        var createdSupplier = await client.PostAsJsonAsync("/api/Suppliers", new CreateSupplierCommand { Name = "Yeni Tedarikçi" });
+        var createdSupplier = await client.PostAsJsonAsync("/api/Suppliers", new CreateSupplierCommand { Name = "Yeni Tedarikçi", TaxNumber = "1234567890" });
         createdSupplier.StatusCode.ShouldBe(HttpStatusCode.Created);
 
         var customers = (await client.GetFromJsonAsync<List<PartyCardDto>>("/api/Customers"))!;

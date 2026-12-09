@@ -138,19 +138,11 @@ public class CustomerConfiguration : IEntityTypeConfiguration<Customer>
 {
     public void Configure(EntityTypeBuilder<Customer> builder)
     {
-        builder.Property(c => c.Code).HasMaxLength(16).IsRequired();
-        builder.Property(c => c.Name).HasMaxLength(200).IsRequired();
-        builder.Property(c => c.Phone).HasMaxLength(32);
-        builder.Property(c => c.InvoiceCity).HasMaxLength(80);
-        builder.Property(c => c.InvoiceDistrict).HasMaxLength(80);
-        builder.Property(c => c.InvoiceAddress).HasMaxLength(500);
-        builder.Property(c => c.Note).HasMaxLength(500);
+        PartyCardConfiguration.Configure(builder, "Customer");
         builder.Property(c => c.CreditLimit).HasPrecision(18, 4);
         builder.Property(c => c.DealerLoginCode).HasMaxLength(50);
         builder.Property(c => c.DealerPasswordHash).HasMaxLength(200);
-        builder.HasIndex(c => new { c.CompanyId, c.Code }).IsUnique();
         builder.HasIndex(c => c.DealerLoginCode).IsUnique();
-        builder.HasOne(c => c.Company).WithMany().HasForeignKey(c => c.CompanyId).OnDelete(DeleteBehavior.Restrict);
     }
 }
 
@@ -172,13 +164,7 @@ public class SupplierConfiguration : IEntityTypeConfiguration<Supplier>
 {
     public void Configure(EntityTypeBuilder<Supplier> builder)
     {
-        builder.Property(s => s.Code).HasMaxLength(16).IsRequired();
-        builder.Property(s => s.Name).HasMaxLength(200).IsRequired();
-        builder.Property(s => s.InvoiceCity).HasMaxLength(80);
-        builder.Property(s => s.InvoiceDistrict).HasMaxLength(80);
-        builder.Property(s => s.InvoiceAddress).HasMaxLength(500);
-        builder.HasIndex(s => new { s.CompanyId, s.Code }).IsUnique();
-        builder.HasOne(s => s.Company).WithMany().HasForeignKey(s => s.CompanyId).OnDelete(DeleteBehavior.Restrict);
+        PartyCardConfiguration.Configure(builder, "Supplier");
     }
 }
 
@@ -258,6 +244,7 @@ public class StockDocumentConfiguration : IEntityTypeConfiguration<StockDocument
     {
         builder.Property(d => d.DocumentNo).HasMaxLength(32).IsRequired();
         builder.Property(d => d.Description).HasMaxLength(500);
+        builder.Property(d => d.PartyAddressText).HasMaxLength(600);
         builder.Property(d => d.InvoiceNo).HasMaxLength(32);
         builder.HasIndex(d => new { d.CompanyId, d.DocumentType, d.DocumentNo }).IsUnique();
         builder.HasOne(d => d.Company).WithMany().HasForeignKey(d => d.CompanyId).OnDelete(DeleteBehavior.Restrict);

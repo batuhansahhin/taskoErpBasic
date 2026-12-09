@@ -68,6 +68,7 @@ public class B2BPortalApiTests
         (await admin.PostAsJsonAsync("/api/Customers", new CreateCustomerCommand
         {
             Name = "Test Bayi",
+            TaxNumber = "1234567890",
             CreditLimit = 100m,
             IsB2BDealer = true,
             DealerLoginCode = "BAYI01",

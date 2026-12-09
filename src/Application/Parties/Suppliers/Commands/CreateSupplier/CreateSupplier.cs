@@ -3,23 +3,11 @@ using Tasko.Application.Common.Interfaces;
 using Tasko.Application.Parties;
 using Tasko.Application.Common.Security;
 using Tasko.Domain.Entities;
-using Tasko.Domain.Enums;
 
 namespace Tasko.Application.Parties.Suppliers.Commands.CreateSupplier;
 
 [Authorize(Roles = RoleSets.PartiesWrite)]
-public record CreateSupplierCommand : IRequest<int>
-{
-    public string Name { get; init; } = string.Empty;
-
-    public PartyKind PartyKind { get; init; } = PartyKind.Company;
-
-    public string? InvoiceCity { get; init; }
-
-    public string? InvoiceDistrict { get; init; }
-
-    public string? InvoiceAddress { get; init; }
-}
+public record CreateSupplierCommand : PartyCardInput, IRequest<int>;
 
 public class CreateSupplierCommandHandler : IRequestHandler<CreateSupplierCommand, int>
 {
@@ -36,13 +24,9 @@ public class CreateSupplierCommandHandler : IRequestHandler<CreateSupplierComman
         var supplier = new Supplier
         {
             CompanyId = companyId,
-            Code = await PartyNumbers.NextAsync(_context, companyId, "Supplier", cancellationToken),
-            Name = request.Name.Trim(),
-            PartyKind = request.PartyKind == 0 ? PartyKind.Company : request.PartyKind,
-            InvoiceCity = string.IsNullOrWhiteSpace(request.InvoiceCity) ? null : request.InvoiceCity.Trim(),
-            InvoiceDistrict = string.IsNullOrWhiteSpace(request.InvoiceDistrict) ? null : request.InvoiceDistrict.Trim(),
-            InvoiceAddress = string.IsNullOrWhiteSpace(request.InvoiceAddress) ? null : request.InvoiceAddress.Trim()
+            Code = await PartyNumbers.NextAsync(_context, companyId, "Supplier", cancellationToken)
         };
+        await PartyCardMapper.ApplyAsync(_context, companyId, supplier, request, Supplier.DefaultAccountCategory, cancellationToken);
 
         _context.Suppliers.Add(supplier);
         await _context.SaveChangesAsync(cancellationToken);

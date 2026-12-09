@@ -1,3 +1,4 @@
+using Tasko.Domain.Enums;
 using Tasko.Application.Common;
 using Tasko.Application.Common.Interfaces;
 using Tasko.Application.Common.Security;
@@ -30,7 +31,7 @@ public class GetCustomersQueryHandler : IRequestHandler<GetCustomersQuery, IRead
                 Id = card.Id,
                 Code = card.Code,
                 Name = card.Name,
-                Phone = card.Phone,
+                Phone = card.Contacts.Where(contact => contact.ContactType == PartyContactType.Mobile || contact.ContactType == PartyContactType.Phone).Select(contact => contact.Value).FirstOrDefault(),
                 CreditLimit = card.CreditLimit,
                 IsActive = card.IsActive
             })
