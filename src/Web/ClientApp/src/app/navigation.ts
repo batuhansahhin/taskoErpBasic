@@ -10,7 +10,23 @@ export type NavItem = {
   children?: NavItem[];
 };
 
-export function navigation(_isDev: boolean): NavItem[] {
+export function navigation(isDev: boolean): NavItem[] {
+  const stock = ['Administrator', 'StockClerk'];
+  const stockAndFinance = ['Administrator', 'StockClerk', 'Finance'];
+  const finance = ['Administrator', 'Finance'];
+  const channels = ['Administrator', 'B2CManager'];
+  const orders = ['Administrator', 'StockClerk', 'B2CManager'];
+  const admin = ['Administrator'];
+
+  const marketplace: NavItem[] = [
+    { id: 'magazalar', title: 'Mağaza Bağlantıları', to: panelPath('/pazaryeri/magazalar'), roles: channels },
+    { id: 'eslestirme', title: 'Ürünü Pazaryerine Bağla', to: panelPath('/pazaryeri/esleme'), roles: ['Administrator', 'StockClerk', 'B2CManager'] },
+    { id: 'loglar', title: 'İşlem Kayıtları', to: panelPath('/pazaryeri/servis-loglari'), roles: admin },
+  ];
+  if (isDev) {
+    marketplace.push({ id: 'simulator', title: 'Deneme Siparişi', to: panelPath('/pazaryeri/simulator'), roles: admin });
+  }
+
   return [
     {
       id: 'ana-sayfa',
@@ -24,73 +40,147 @@ export function navigation(_isDev: boolean): NavItem[] {
       id: 'stok-yonetimi',
       title: 'Stok Yönetimi',
       icon: 'Package',
-      roles: ['Administrator', 'StockClerk', 'Finance'],
+      roles: stockAndFinance,
       children: [
         {
-          id: 'stok-kartlari-grubu',
-          title: 'Stok Kartları ve Kategorileri',
-          roles: ['Administrator', 'StockClerk'],
+          id: 'stok-tanimlar',
+          title: 'Tanımlar',
+          roles: stock,
           children: [
-            { id: 'kartlar', title: 'Stok Kartları Listesi', to: panelPath('/stok/kartlar'), roles: ['Administrator', 'StockClerk'] },
-            { id: 'kategoriler', title: 'Stok Kartı Kategori Listesi', to: panelPath('/stok/kategoriler'), roles: ['Administrator', 'StockClerk'] },
+            { id: 'kartlar', title: 'Stok Kartları', to: panelPath('/stok/kartlar'), roles: stock },
+            { id: 'kategoriler', title: 'Stok Kartı Kategorileri', to: panelPath('/stok/kategoriler'), roles: stock },
+            { id: 'depolar', title: 'Depolar', to: panelPath('/stok/depolar'), roles: stock },
           ],
         },
-        { id: 'depolar', title: 'Depo Kartları Listesi', to: panelPath('/stok/depolar'), roles: ['Administrator', 'StockClerk'] },
         {
           id: 'stok-hareketleri-grubu',
           title: 'Stok Hareketleri',
-          roles: ['Administrator', 'StockClerk'],
+          roles: stock,
           children: [
-            { id: 'devir-giris', title: 'Devir Giriş Listesi', to: panelPath('/stok/devir-giris'), roles: ['Administrator', 'StockClerk'] },
-            { id: 'kabul', title: 'Manuel Giriş Listesi', to: panelPath('/stok/mal-kabul'), roles: ['Administrator', 'StockClerk'] },
-            { id: 'sayim', title: 'Sayım Yap', to: panelPath('/stok/sayim'), roles: ['Administrator', 'StockClerk'] },
-            { id: 'manuel-cikis', title: 'Manuel Çıkış Listesi', to: panelPath('/stok/manuel-cikis'), roles: ['Administrator', 'StockClerk'] },
-            { id: 'fire', title: 'Fire Çıkış Listesi', to: panelPath('/stok/fire'), roles: ['Administrator', 'StockClerk'] },
+            { id: 'devir-giris', title: 'Devir Girişi', to: panelPath('/stok/devir-giris'), roles: stock },
+            { id: 'kabul', title: 'Manuel Giriş', to: panelPath('/stok/mal-kabul'), roles: stock },
+            { id: 'manuel-cikis', title: 'Manuel Çıkış', to: panelPath('/stok/manuel-cikis'), roles: stock },
+            { id: 'fire', title: 'Fire Çıkışı', to: panelPath('/stok/fire'), roles: stock },
+            { id: 'sayim', title: 'Sayım', to: panelPath('/stok/sayim'), roles: stock },
+            { id: 'transfer', title: 'Depo Transferi', to: panelPath('/stok/transfer'), roles: stock },
           ],
         },
         {
           id: 'fiyat-listeleri-grubu',
           title: 'Fiyat Listeleri',
-          roles: ['Administrator', 'StockClerk', 'Finance'],
+          roles: stockAndFinance,
           children: [
-            { id: 'satinalma-fiyat', title: 'Satınalma Fiyat Listesi', to: panelPath('/stok/satinalma-fiyat-listesi'), roles: ['Administrator', 'StockClerk', 'Finance'] },
-            { id: 'satis-fiyat', title: 'Satış Fiyat Listesi', to: panelPath('/stok/satis-fiyat-listesi'), roles: ['Administrator', 'StockClerk', 'Finance'] },
+            { id: 'satis-fiyat', title: 'Satış Fiyat Listesi', to: panelPath('/stok/satis-fiyat-listesi'), roles: stockAndFinance },
+            { id: 'satinalma-fiyat', title: 'Satınalma Fiyat Listesi', to: panelPath('/stok/satinalma-fiyat-listesi'), roles: stockAndFinance },
           ],
         },
+      ],
+    },
+    {
+      id: 'satis-kanallari',
+      title: 'Satış Kanalları',
+      icon: 'Store',
+      roles: ['Administrator', 'StockClerk', 'Finance', 'B2CManager'],
+      children: [
+        {
+          id: 'siparis-sevkiyat',
+          title: 'Sipariş ve Sevkiyat',
+          roles: ['Administrator', 'StockClerk', 'Finance', 'B2CManager'],
+          children: [
+            { id: 'siparisler', title: 'Gelen Siparişler', to: panelPath('/pazaryeri/siparisler'), roles: orders },
+            { id: 'paketleme', title: 'Paketle ve Etiket Bas', to: panelPath('/pazaryeri/paketleme'), roles: orders },
+            { id: 'iade', title: 'İade İşlemleri', to: panelPath('/stok/iade'), roles: stock },
+            { id: 'earsiv', title: 'E-Faturalar', to: panelPath('/finans/earsiv'), roles: ['Administrator', 'Finance', 'B2CManager'] },
+          ],
+        },
+        {
+          id: 'kanal-fiyat-grubu',
+          title: 'Fiyat ve Kampanya',
+          roles: ['Administrator', 'StockClerk', 'Finance', 'B2CManager'],
+          children: [
+            { id: 'fiyat', title: 'Fiyatlar ve Kâr', to: panelPath('/stok/kanal-fiyatlari'), roles: stockAndFinance },
+            { id: 'kampanyalar', title: 'Kampanyalar', to: panelPath('/stok/kampanyalar'), roles: channels },
+          ],
+        },
+        {
+          id: 'b2c',
+          title: 'B2C Vitrin',
+          roles: channels,
+          children: [
+            { id: 'b2c-siparisler', title: 'B2C Siparişleri', to: panelPath('/b2c/siparisler'), roles: channels },
+            { id: 'b2c-katalog', title: 'Vitrin Ürün Kataloğu', to: panelPath('/b2c/katalog'), roles: channels },
+            { id: 'b2c-kategoriler', title: 'Vitrin Kategorileri', to: panelPath('/b2c/kategoriler'), roles: channels },
+            { id: 'b2c-kuponlar', title: 'Kuponlar', to: panelPath('/b2c/kuponlar'), roles: channels },
+            { id: 'b2c-musteriler', title: 'B2C Müşterileri', to: panelPath('/b2c/musteriler'), roles: channels },
+            { id: 'b2c-ayarlar', title: 'Vitrin Ayarları ve Tasarım', to: panelPath('/b2c/ayarlar'), roles: channels },
+            { id: 'b2c-parametreler', title: 'Sistem Parametreleri', to: panelPath('/b2c/parametreler'), roles: channels },
+            { id: 'b2c-entegrasyon', title: 'B2C Entegrasyon', to: panelPath('/b2c/entegrasyon'), roles: channels },
+            { id: 'b2c-sorgular', title: 'Entegrasyon Sorguları', to: panelPath('/b2c/sorgular'), roles: channels },
+          ],
+        },
+        {
+          id: 'pazaryeri',
+          title: 'Pazaryeri',
+          roles: ['Administrator', 'StockClerk', 'B2CManager'],
+          children: marketplace,
+        },
+        { id: 'b2b-portal', title: 'B2B Bayi Portalı', href: '/bayi', roles: channels },
       ],
     },
     {
       id: 'finans-yonetimi',
       title: 'Finans Yönetimi',
       icon: 'Wallet',
-      roles: ['Administrator', 'Finance'],
+      roles: finance,
       children: [
-        { id: 'musteriler', title: 'Müşteriler', to: panelPath('/finans/musteriler'), roles: ['Administrator', 'Finance'] },
-        { id: 'tedarikciler', title: 'Tedarikçiler', to: panelPath('/finans/tedarikciler'), roles: ['Administrator', 'Finance'] },
-        { id: 'cari-hareketler', title: 'Cari Hareket Listesi', to: panelPath('/finans/cari-hareketler'), roles: ['Administrator', 'Finance'] },
+        {
+          id: 'cari-hesaplar',
+          title: 'Cari Hesaplar',
+          roles: finance,
+          children: [
+            { id: 'musteriler', title: 'Müşteriler', to: panelPath('/finans/musteriler'), roles: finance },
+            { id: 'tedarikciler', title: 'Tedarikçiler', to: panelPath('/finans/tedarikciler'), roles: finance },
+            { id: 'cari-hareketler', title: 'Cari Hareket Listesi', to: panelPath('/finans/cari-hareketler'), roles: finance },
+          ],
+        },
+        { id: 'gun-sonu', title: 'Günü Kapat', to: panelPath('/finans/gun-sonu'), roles: finance },
       ],
     },
     {
       id: 'raporlar',
       title: 'Raporlar',
       icon: 'BarChart3',
-      roles: ['Administrator', 'Finance', 'StockClerk'],
+      roles: stockAndFinance,
       children: [
-        { id: 'envanter', title: 'Stok Envanter', to: panelPath('/raporlar/envanter'), roles: ['Administrator', 'Finance', 'StockClerk'] },
-        { id: 'urun-ekstre', title: 'Ürün Ekstresi', to: panelPath('/raporlar/ekstre'), roles: ['Administrator', 'Finance', 'StockClerk'] },
-        { id: 'defter', title: 'Stok Hareket Listesi', to: panelPath('/stok/defter'), roles: ['Administrator', 'StockClerk'] },
-        { id: 'transfer', title: 'Depo Transfer Listesi', to: panelPath('/stok/transfer'), roles: ['Administrator', 'StockClerk'] },
-        { id: 'cari-ekstre', title: 'Cari Bakiye', to: panelPath('/raporlar/cari'), roles: ['Administrator', 'Finance'] },
+        {
+          id: 'stok-raporlari',
+          title: 'Stok Raporları',
+          roles: stockAndFinance,
+          children: [
+            { id: 'defter', title: 'Stok Hareket Listesi', to: panelPath('/stok/defter'), roles: stock },
+            { id: 'envanter', title: 'Stok Envanter ve Maliyet', to: panelPath('/raporlar/envanter'), roles: stockAndFinance },
+            { id: 'urun-ekstre', title: 'Ürün Ekstresi', to: panelPath('/raporlar/ekstre'), roles: stockAndFinance },
+          ],
+        },
+        {
+          id: 'finans-raporlari',
+          title: 'Finans Raporları',
+          roles: finance,
+          children: [
+            { id: 'cari-ekstre', title: 'Cari Bakiye ve Ekstre', to: panelPath('/raporlar/cari'), roles: finance },
+            { id: 'karlilik', title: 'Satış ve Kârlılık', to: panelPath('/raporlar/karlilik'), roles: finance },
+          ],
+        },
       ],
     },
     {
       id: 'sistem-ayarlar',
-      title: 'Sistem & Ayarlar',
+      title: 'Sistem ve Ayarlar',
       icon: 'Building2',
-      roles: ['Administrator'],
+      roles: admin,
       children: [
-        { id: 'firma', title: 'Firma Tanımları', to: panelPath('/firma'), roles: ['Administrator'] },
-        { id: 'kullanicilar', title: 'Personel & Yetkiler', to: panelPath('/ayarlar/kullanicilar'), roles: ['Administrator'] },
+        { id: 'firma', title: 'Firma Tanımları', to: panelPath('/firma'), roles: admin },
+        { id: 'kullanicilar', title: 'Personel ve Yetkiler', to: panelPath('/ayarlar/kullanicilar'), roles: admin },
       ],
     },
   ];
