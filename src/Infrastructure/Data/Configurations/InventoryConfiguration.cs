@@ -258,19 +258,6 @@ public class StockDocumentConfiguration : IEntityTypeConfiguration<StockDocument
     }
 }
 
-public class CashCloseConfiguration : IEntityTypeConfiguration<CashClose>
-{
-    public void Configure(EntityTypeBuilder<CashClose> builder)
-    {
-        builder.ToTable("CashClose");
-        builder.Property(c => c.CollectionCash).HasPrecision(18, 4);
-        builder.Property(c => c.CardTotal).HasPrecision(18, 4);
-        builder.Property(c => c.CountedCash).HasPrecision(18, 4);
-        builder.Property(c => c.Difference).HasPrecision(18, 4);
-        builder.HasIndex(c => new { c.CompanyId, c.BusinessDate }).IsUnique();
-    }
-}
-
 public class StockDocumentLineConfiguration : IEntityTypeConfiguration<StockDocumentLine>
 {
     public void Configure(EntityTypeBuilder<StockDocumentLine> builder)

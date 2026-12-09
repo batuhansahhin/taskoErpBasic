@@ -59,10 +59,6 @@ export function navigation(isDev: boolean): NavItem[] {
           children: [
             { id: 'devir-giris', title: 'Devir Girişi', to: panelPath('/stok/devir-giris'), roles: stock },
             { id: 'kabul', title: 'Manuel Giriş', to: panelPath('/stok/mal-kabul'), roles: stock },
-            { id: 'manuel-cikis', title: 'Manuel Çıkış', to: panelPath('/stok/manuel-cikis'), roles: stock },
-            { id: 'fire', title: 'Fire Çıkışı', to: panelPath('/stok/fire'), roles: stock },
-            { id: 'sayim', title: 'Sayım', to: panelPath('/stok/sayim'), roles: stock },
-            { id: 'transfer', title: 'Depo Transferi', to: panelPath('/stok/transfer'), roles: stock },
           ],
         },
         {
@@ -151,7 +147,6 @@ export function navigation(isDev: boolean): NavItem[] {
             { id: 'cari-hareketler', title: 'Cari Hareket Listesi', to: panelPath('/finans/cari-hareketler'), roles: finance },
           ],
         },
-        { id: 'gun-sonu', title: 'Günü Kapat', to: panelPath('/finans/gun-sonu'), roles: finance },
       ],
     },
     {

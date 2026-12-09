@@ -11,11 +11,8 @@ import { CategoriesPage } from '../features/inventory/CategoriesPage';
 import { PriceListsPage } from '../features/inventory/PriceListsPage';
 import { GoodsReceiptPage } from '../features/inventory/GoodsReceiptPage';
 import { StockCardsPage } from '../features/inventory/StockCardsPage';
-import { StockCountPage } from '../features/inventory/StockCountPage';
 import { StockLedgerPage } from '../features/inventory/StockLedgerPage';
-import { TransferStockPage } from '../features/inventory/TransferStockPage';
 import { WarehousesPage } from '../features/inventory/WarehousesPage';
-import { WasteEntryPage } from '../features/inventory/WasteEntryPage';
 import { AccountAddressesPage } from '../features/storefront/pages/AccountAddressesPage';
 import { AccountAuthPage } from '../features/storefront/pages/AccountAuthPage';
 import { AccountFavoritesPage } from '../features/storefront/pages/AccountFavoritesPage';
@@ -32,7 +29,6 @@ import { B2BLoginPage } from '../features/b2b/pages/B2BLoginPage';
 import { B2BPortalPage } from '../features/b2b/pages/B2BPortalPage';
 import { CustomerReportPage, InventoryReportPage, SalesProfitPage, StockExtractPage } from '../features/reports/ReportPages';
 import { CashAccountsPage } from '../features/finance/CashAccountsPage';
-import { CashClosePage } from '../features/finance/CashClosePage';
 import { EArchivePoolPage } from '../features/finance/EArchivePoolPage';
 import { CampaignsPage } from '../features/campaigns/CampaignsPage';
 import { ChannelPricesPage } from '../features/inventory/ChannelPricesPage';
@@ -99,10 +95,10 @@ export function AppRouter() {
       <Route path={panelPath('/stok/depolar')} element={guard(<WarehousesPage />)} />
       <Route path={panelPath('/stok/devir-giris')} element={guard(<GoodsReceiptPage initialType="OpeningEntry" />)} />
       <Route path={panelPath('/stok/mal-kabul')} element={guard(<GoodsReceiptPage initialType="ManualEntry" />)} />
-      <Route path={panelPath('/stok/manuel-cikis')} element={guard(<GoodsReceiptPage initialType="ManualOut" />)} />
-      <Route path={panelPath('/stok/transfer')} element={guard(<TransferStockPage />)} />
-      <Route path={panelPath('/stok/fire')} element={guard(<WasteEntryPage />)} />
-      <Route path={panelPath('/stok/sayim')} element={guard(<StockCountPage />)} />
+      <Route path={panelPath('/stok/manuel-cikis')} element={<Navigate to={panelPath('/stok/mal-kabul')} replace />} />
+      <Route path={panelPath('/stok/transfer')} element={<Navigate to={panelPath('/stok/mal-kabul')} replace />} />
+      <Route path={panelPath('/stok/fire')} element={<Navigate to={panelPath('/stok/mal-kabul')} replace />} />
+      <Route path={panelPath('/stok/sayim')} element={<Navigate to={panelPath('/stok/mal-kabul')} replace />} />
       <Route path={panelPath('/finans/musteriler')} element={guard(<PartyCardsPage title="Müşteriler" resource="Customers" />)} />
       <Route path={panelPath('/finans/tedarikciler')} element={guard(<PartyCardsPage title="Tedarikçiler" resource="Suppliers" />)} />
       <Route path={panelPath('/finans/cari-hareketler')} element={guard(<PartyTransactionsPage />)} />
@@ -111,7 +107,7 @@ export function AppRouter() {
       <Route path={panelPath('/raporlar/envanter')} element={guard(<InventoryReportPage />)} />
       <Route path={panelPath('/raporlar/cari')} element={guard(<CustomerReportPage />)} />
       <Route path={panelPath('/raporlar/karlilik')} element={guard(<SalesProfitPage />)} />
-      <Route path={panelPath('/finans/gun-sonu')} element={guard(<CashClosePage />)} />
+      <Route path={panelPath('/finans/gun-sonu')} element={<Navigate to={panelPath('/finans/kasalar')} replace />} />
       <Route path={panelPath('/finans/earsiv')} element={guard(<EArchivePoolPage />)} />
       <Route path={panelPath('/stok/kanal-fiyatlari')} element={guard(<ChannelPricesPage />)} />
       <Route path={panelPath('/stok/kampanyalar')} element={guard(<CampaignsPage />)} />
@@ -137,14 +133,14 @@ export function AppRouter() {
       {/* Panel-internal aliases & fallback */}
       <Route path={panelPath('/stok/manuel-giris')} element={<Navigate to={panelPath('/stok/mal-kabul')} replace />} />
       <Route path={panelPath('/stok/barkod-esleme')} element={<Navigate to={panelPath('/pazaryeri/esleme')} replace />} />
-      <Route path={panelPath('/stok/fire-iade-sayim')} element={<Navigate to={panelPath('/stok/fire')} replace />} />
-      <Route path={panelPath('/kasa/gun-sonu')} element={<Navigate to={panelPath('/finans/gun-sonu')} replace />} />
+      <Route path={panelPath('/stok/fire-iade-sayim')} element={<Navigate to={panelPath('/stok/mal-kabul')} replace />} />
+      <Route path={panelPath('/kasa/gun-sonu')} element={<Navigate to={panelPath('/finans/kasalar')} replace />} />
       <Route path={panelPath('/pazaryeri/ayarlar')} element={<Navigate to={panelPath('/pazaryeri/magazalar')} replace />} />
       <Route path={panelPath('/ayarlar/pazaryeri')} element={<Navigate to={panelPath('/pazaryeri/magazalar')} replace />} />
       <Route path={panelPath('/ayarlar/servis-loglari')} element={<Navigate to={panelPath('/pazaryeri/servis-loglari')} replace />} />
       <Route path={panelPath('/stok/diger-giris')} element={<Navigate to={panelPath('/stok/mal-kabul')} replace />} />
-      <Route path={panelPath('/stok/sarf-cikis')} element={<Navigate to={panelPath('/stok/manuel-cikis')} replace />} />
-      <Route path={panelPath('/stok/diger-cikis')} element={<Navigate to={panelPath('/stok/manuel-cikis')} replace />} />
+      <Route path={panelPath('/stok/sarf-cikis')} element={<Navigate to={panelPath('/stok/mal-kabul')} replace />} />
+      <Route path={panelPath('/stok/diger-cikis')} element={<Navigate to={panelPath('/stok/mal-kabul')} replace />} />
       <Route path={panelPath('/*')} element={<Navigate to={panelPath()} replace />} />
 
       {/* B2B stays at /bayi */}

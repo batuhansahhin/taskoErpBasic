@@ -127,9 +127,8 @@ function useBodyHost() {
 }
 
 const voucherMeta: Record<string, { title: string; isOut: boolean }> = {
-  ManualEntry: { title: 'Mal Girişi', isOut: false },
+  ManualEntry: { title: 'Manuel Giriş', isOut: false },
   OpeningEntry: { title: 'Devir Girişi', isOut: false },
-  ManualOut: { title: 'Manuel Çıkış', isOut: true },
 };
 
 export function GoodsReceiptPage({ initialType = 'ManualEntry' }: { initialType?: string } = {}) {
@@ -1033,13 +1032,8 @@ export function GoodsReceiptPage({ initialType = 'ManualEntry' }: { initialType?
                   value={documentType}
                   onChange={event => setDocumentType(event.target.value)}
                 >
-                  <optgroup label="Stok Girişleri">
-                    <option value="ManualEntry">Mal Girişi</option>
-                    <option value="OpeningEntry">Devir Girişi</option>
-                  </optgroup>
-                  <optgroup label="Stok Çıkışları">
-                    <option value="ManualOut">Manuel Çıkış</option>
-                  </optgroup>
+                  <option value="ManualEntry">Manuel Giriş</option>
+                  <option value="OpeningEntry">Devir Girişi</option>
                 </CFormSelect>
               </div>
               <div>
@@ -1136,13 +1130,8 @@ export function GoodsReceiptPage({ initialType = 'ManualEntry' }: { initialType?
                   value={documentType}
                   onChange={event => setDocumentType(event.target.value)}
                 >
-                  <optgroup label="Stok Girişleri">
-                    <option value="ManualEntry">Mal Girişi</option>
-                    <option value="OpeningEntry">Devir Girişi</option>
-                  </optgroup>
-                  <optgroup label="Stok Çıkışları">
-                    <option value="ManualOut">Manuel Çıkış</option>
-                  </optgroup>
+                  <option value="ManualEntry">Manuel Giriş</option>
+                  <option value="OpeningEntry">Devir Girişi</option>
                 </CFormSelect>
               </CCol>
               <CCol md={3}>

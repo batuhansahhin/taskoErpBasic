@@ -220,16 +220,6 @@ export type EArchiveCredential = {
   hasApiKey: boolean;
 };
 
-export type CashClose = {
-  businessDate: string;
-  collectionCash: number;
-  expectedCash: number;
-  cardTotal: number;
-  countedCash?: number | null;
-  difference?: number | null;
-  closed: boolean;
-};
-
 export function listParties(resource: PartyResource) {
   return http<PartyListItem[]>(`/api/${resource}`);
 }
@@ -312,18 +302,6 @@ export function listEArchiveCredentials() {
 
 export function saveEArchiveCredential(body: unknown) {
   return http('/api/e-archive-invoices/credentials', { method: 'PUT', body: JSON.stringify(body) });
-}
-
-export function getCashClose(date: string) {
-  return http<CashClose>(`/api/cash-closes?date=${date}`);
-}
-
-export function listCashCloseHistory(from: string, to: string) {
-  return http<CashClose[]>(`/api/cash-closes/history?from=${from}&to=${to}`);
-}
-
-export function closeCashDay(body: unknown) {
-  return http<CashClose>('/api/cash-closes', { method: 'PUT', body: JSON.stringify(body) });
 }
 
 export type PartyCardImportRow = {

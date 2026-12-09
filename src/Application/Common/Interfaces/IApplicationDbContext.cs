@@ -82,8 +82,6 @@ public interface IApplicationDbContext
 
     DbSet<IntegrationLog> IntegrationLogs { get; }
 
-    DbSet<CashClose> CashCloses { get; }
-
     DbSet<BankAccount> BankAccounts { get; }
 
     DbSet<BankTransaction> BankTransactions { get; }
