@@ -31,6 +31,7 @@ import { StorefrontLegalPage } from '../features/storefront/pages/StorefrontLega
 import { B2BLoginPage } from '../features/b2b/pages/B2BLoginPage';
 import { B2BPortalPage } from '../features/b2b/pages/B2BPortalPage';
 import { CustomerReportPage, InventoryReportPage, SalesProfitPage, StockExtractPage } from '../features/reports/ReportPages';
+import { CashAccountsPage } from '../features/finance/CashAccountsPage';
 import { CashClosePage } from '../features/finance/CashClosePage';
 import { EArchivePoolPage } from '../features/finance/EArchivePoolPage';
 import { CampaignsPage } from '../features/campaigns/CampaignsPage';
@@ -105,6 +106,7 @@ export function AppRouter() {
       <Route path={panelPath('/finans/musteriler')} element={guard(<PartyCardsPage title="Müşteriler" resource="Customers" />)} />
       <Route path={panelPath('/finans/tedarikciler')} element={guard(<PartyCardsPage title="Tedarikçiler" resource="Suppliers" />)} />
       <Route path={panelPath('/finans/cari-hareketler')} element={guard(<PartyTransactionsPage />)} />
+      <Route path={panelPath('/finans/kasalar')} element={guard(<CashAccountsPage />)} />
       <Route path={panelPath('/raporlar/ekstre')} element={guard(<StockExtractPage />)} />
       <Route path={panelPath('/raporlar/envanter')} element={guard(<InventoryReportPage />)} />
       <Route path={panelPath('/raporlar/cari')} element={guard(<CustomerReportPage />)} />

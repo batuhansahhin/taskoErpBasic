@@ -8,6 +8,8 @@ public interface IApplicationDbContext
 
     DbSet<Warehouse> Warehouses { get; }
 
+    DbSet<CashAccount> CashAccounts { get; }
+
     DbSet<StockCategory> StockCategories { get; }
 
     DbSet<StockCard> StockCards { get; }
