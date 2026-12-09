@@ -99,7 +99,7 @@ export type PartyContract = {
   amount: number;
 };
 
-/** Müşteri ve tedarikçi kartının ortak alanları (Basic ERP, yalnız TL kart yapısı). */
+/** Müşteri ve tedarikçi kartının ortak alanları (Tasko ERP Basic, yalnız TL kart yapısı). */
 export type PartyCardFields = {
   name: string;
   partyKind: PartyKind;

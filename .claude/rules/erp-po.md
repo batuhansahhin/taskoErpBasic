@@ -67,14 +67,15 @@ Basic: belge no belge türü başına otomatik bir artar, tekildir, önek gömü
 | Müşteri / tedarikçi | Ayrı kartlar; ayrım rapor içindir, ters kayıt engellenmez |
 | Cari tipi | Şirket (VKN) veya Kişi (TCKN); ön değer Şirket |
 | Adres | Her adres tipinde bir birincil adres; belgeye otomatik gelir |
-| Kasa tipi | Nakit veya şirket kredi kartı. Kart ile tahsilat banka kartına yazılır |
-| Banka hesap tipi | Vadesiz. Vadeli ve kredi `[Lite]` |
+| Kasa tipi | Nakit veya şirket kredi kartı; zorunlu seçim, yalnız TL, kategori `100.01`. Hareket görmüş kasanın tipi değişmez ve kasa silinmez. Kart ile tahsilat banka kartına yazılır (POS kasası yok). Kasa sorumluları `[Lite]` |
+| Banka hesap tipi | Vadesiz, kategori `102.01`, hareket kilidi kasa ile aynı. Vadeli ve kredi, web sitesi ve banka temsilcisi `[Lite]` |
 | IBAN | Zorunlu ve firma içinde tekil |
 | E-belge bayrağı | Banka kartı `E-Belge = Evet` ise banka bilgisi e-arşiv çıktısına eklenir |
+| Cari ek bilgiler | `[Lite]` Mükellef sorgulama servisi; Mersis No, Harcama Birimi VKN, Satış Notu, E-Fatura URN |
 
 ## 6. Gelir / gider ve finans fişleri
 
-Gelir/gider kartı miktar takibi yapmaz. Basic alanları: kod/ad, gider çalışır, alış KDV (masraf kartı). `[Lite]` gelir çalışır, gider analizinde kullanılır, satış KDV, gelir tablosu alanı (örn. `632`, `652`).
+Gelir/gider kartı miktar takibi yapmaz. Basic alanları: kod/ad, gider çalışır, alış KDV (masraf kartı). `[Lite]` gelir çalışır, gider analizinde kullanılır, satış KDV, gelir tablosu alanı (örn. `632`, `652`), bütçe bilgileri. Masraf kartı yalnız masraf fişinde seçilir; hareket görmüş kart silinmez.
 
 | Fiş | Başlık kartı | Detay kartları |
 |---|---|---|
@@ -86,6 +87,8 @@ Gelir/gider kartı miktar takibi yapmaz. Basic alanları: kod/ad, gider çalış
 | Borç dekontu `[Lite]` | Alacak | Borç |
 | Masraf fişi (detayda KDV) | Alacak | Borç |
 | Virman | Borç | Alacak |
+| Cari hareket fişi `[Lite]` | Satırda seçilir | Satırda seçilir |
+| KDV'li tediye makbuzu `[Lite]` | Kasa alacak | KDV matrahı kadar borç |
 | Cari devir fişi | Müşteri, tedarikçi, kasa, banka açılış bakiyesi borç/alacak | — |
 
 Finans fişleri tek belge yapısında toplanır (stok fişi kalıbı gibi); fiş tipi başına tablo açılmaz.

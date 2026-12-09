@@ -109,20 +109,31 @@ Satılan ürün B2B + B2C + pazaryeri kanal katmanıdır. Bu roadmap **Basic** E
 
 ## Sprint 5 — Finans Çekirdeği I: Kartlar ve Finans Fişi Motoru
 
-**Hedef:** Banka/Kasa ve masraf çekirdeği çalışır; her tahsilat/ödeme dengeli borç-alacak üretir.
+**Hedef:** Kasa, banka ve masraf kartları ile tek finans fişi motoru çalışır; her tahsilat/ödeme kasa veya bankaya bağlı, dengeli borç-alacak üretir. Kapsam: Logo Cloud Lite dokümanı §6.1–6.2'nin Basic ayrımı (aşağıdaki not).
+
+| Doküman | Basic | Lite | Kapsam dışı |
+|---|---|---|---|
+| 6.1.1–2 Müşteri / Tedarikçi | 4.11 hazır; kart `...` kısayolları 5.8 | Mükellef sorgulama, Ek Bilgiler (Mersis, URN), Cari Bakiye Kapama | Cari işlem para birimi, Teminat, Çek/Senet raporu |
+| 6.1.3 Kasa | Nakit, Şirket Kredi Kartı | Kasa sorumluları | Kredi Kartı (POS) kasası, Teminat kasası |
+| 6.1.4 Banka | Vadesiz, IBAN tekil, E-Belge | Vadeli, Kredi, web sitesi, banka temsilcisi | SWIFT, İhracat |
+| 6.1.5 Çek/Senet kasa | — | — | Tümü |
+| 6.1.6 Gelir/Gider | Masraf kartı: gider çalışır, alış KDV | Gelir çalışır, gider analizi, satış KDV, gelir tablosu alanı, bütçe | Oranlar (tevkifat, konaklama) |
+| 6.2 Hareketler | Tahsilat, Tediye, Gelen/Gönderilen Havale, Virman, Masraf Fişi, Cari Devir | Alacak/Borç Dekontu, Cari Hareket Fişi, KDV'li Tediye | Kur farkı dekontları, Kredi Kartı Giriş/Tahsilat (POS) |
+
+Kart tahsilatı (vitrin) PayTR ile doğrudan bankaya düşer (7.4); POS kasası bu yüzden yoktur.
 **Bağımlılık:** S2, S3, S4.1.
 
 | | No | Görev | Katman | Kabul kriteri |
 |---|---|---|---|---|
-| [ ] | 5.1 | Kasa kartı (nakit, şirket kredi kartı), kategori `100.01`, hareket kilidi | Fullstack | Sabit şablon; hareketli kasa tipi değişmez |
-| [ ] | 5.2 | Banka kartı (vadesiz), kategori `102.01`, IBAN zorunlu ve firma içinde tekil, e-belge bayrağı. Vadeli ve kredi hesap Lite (5.2-L) | Fullstack | Aynı IBAN ikinci kez kaydedilemez (DB unique + validation) |
-| [ ] | 5.3 | Tek `FinanceDocument` + `FinanceDocumentLine` + `FinancePostingRules` (stok fişi kalıbı); taslak → `Post` | Backend | Fiş tipi başına tablo yok; `Post` dengesiz fişi reddeder |
-| [ ] | 5.4 | Fiş tipleri: tahsilat/tediye makbuzu, gelen/gönderilen havale, virman, cari devir (yönler `erp-po.md` §6). Alacak/borç dekontu Lite (5.4-L) | Backend | Her tip için başlık/detay borç-alacak yönü testli |
-| [ ] | 5.5 | Mevcut `RecordCustomerCollection`, `RecordSupplierPayment`, açılış bakiyesi command'ları finans motoruna taşınır | Backend | Eski doğrudan yazım kalmaz; veri migration'ı mevcut kayıtları korur |
-| [ ] | 5.6 | Masraf kartları (`770`): kod/ad, gider çalışır, alış KDV; pazaryeri komisyonu ve kargo için. Gelir kartı, gider analizi ve gelir tablosu alanı Lite (5.6-L) | Fullstack | Masraf kartı yalnız masraf fişlerinde seçilebilir |
-| [ ] | 5.7 | Masraf fişi (detayda KDV): başlık alacak, detay borç | Fullstack | KDV matrah ve tutarı doğru; testli |
-| [ ] | 5.8 | Finans fişleri UI: tek liste + tip filtresi, `+ Yeni [Fiş]`, `...` menüsünde Onayla/Post | Frontend | Sabit şablon; post edilmiş fiş değiştirilemez |
-| [ ] | 5.9 | Kasa/banka bakiye ve hareket listesi | Fullstack | Bakiye = post edilmiş hareketlerin toplamı (test) |
+| [ ] | 5.1 | Kasa kartı: kasa tipi Nakit / Şirket Kredi Kartı (zorunlu seçim), kategori `100.01`, kod `0000000001` serisinden, yalnız TL; liste ve form sabit şablonda | Fullstack | Hareket görmüş kasanın tipi değişmez ve kasa silinmez; bağlı fişler silinince kilit açılır; testli |
+| [ ] | 5.2 | Banka kartı (mevcut `BankAccount` tablosu): hesap tipi Vadesiz, kategori `102.01`, IBAN zorunlu ve firma içinde tekil, E-Belge bayrağı, hareket kilidi | Fullstack | Aynı IBAN ikinci kez kaydedilemez (DB unique + validation); hareket görmüş banka silinmez |
+| [ ] | 5.3 | Tek `FinanceDocument` + `FinanceDocumentLine` + `FinancePostingRules` (stok fişi kalıbı); başlık kartı (kasa/banka) ve detay kartları (müşteri, tedarikçi, kasa, banka, masraf); taslak → `Post` | Backend | Fiş tipi başına tablo yok; `Post` dengesiz veya satırsız fişi reddeder |
+| [ ] | 5.4 | Basic fiş tipleri (yönler `erp-po.md` §6): Tahsilat Makbuzu, Tediye Makbuzu, Gelen Havale, Gönderilen Havale, Virman, Masraf Fişi, Cari Devir Fişi | Backend | Her tip için başlık/detay borç-alacak yönü testli |
+| [ ] | 5.5 | Mevcut `RecordCustomerCollection`, `RecordSupplierPayment` ve açılış bakiyesi komutları finans fişine taşınır (kasa veya banka seçilir); eski `BankTransaction` kayıtları finans fişine aktarılır | Backend | Doğrudan cari/banka yazan kod kalmaz; veri migration'ı sonrası cari ve banka bakiyeleri değişmez |
+| [ ] | 5.6 | Masraf kartı (`770`): kod/ad, gider çalışır, alış KDV oranı; pazaryeri komisyonu ve kargo için | Fullstack | Masraf kartı yalnız masraf fişinde seçilebilir; hareket görmüş kart silinmez |
+| [ ] | 5.7 | Masraf fişi: başlık alacak (kasa/banka/cari), detay borç (masraf kartı) ve detayda KDV oranı/tutarı | Fullstack | KDV matrah ve tutarı doğru; testli |
+| [ ] | 5.8 | Finans fişleri ekranı: tek liste + tip filtresi, `+ Yeni Fiş`, `...` menüsünde İncele / İşle / Sil; müşteri ve tedarikçi kartının `...` menüsüne Cari Ekstre, Tahsilat, Tediye, Gelen/Gönderilen Havale, Virman kısayolları. Menü: Finans Kartları / Finans Hareketleri / Finans İşlemleri | Frontend | İşlenmiş fiş değiştirilemez; kısayol fişi ilgili cari seçili açar |
+| [ ] | 5.9 | Kasa ve banka bakiye + hareket listesi; Günü Kapat beklenen nakdi Nakit kasa kartlarının hareketinden alır | Fullstack | Bakiye = işlenmiş hareketlerin toplamı (test); Günü Kapat ile kasa hareketi aynı tutarı verir |
 
 ## Sprint 6 — Finans Çekirdeği II: Cari Ekstre ve Alış Akışı
 
@@ -207,9 +218,11 @@ Basic tamamlandıktan sonra ayrı ürün olarak planlanır. Satırlar yukarıdak
 | 4.8-L | Alış fiyat listesi, liste kopyalama | 4.8 |
 | 4.9 | Hizmet kartları | 4.9 |
 | 4.10-L | Stok kartında temin yeri / satış yeri | 4.10 |
-| 5.2-L | Vadeli ve kredi banka hesapları | 5.2 |
-| 5.4-L | Alacak / borç dekontu | 5.4 |
-| 5.6-L | Gelir kartı, gider analizi, gelir tablosu alanı | 5.6 |
+| 5.1-L | Kasa sorumluları sekmesi | 5.1 |
+| 5.2-L | Vadeli ve kredi banka hesapları; banka web sitesi ve müşteri temsilcisi alanları | 5.2 |
+| 5.4-L | Alacak / borç dekontu, cari hareket fişi, KDV'li tediye makbuzu | 5.4 |
+| 5.6-L | Gelir kartı, gider analizi, satış KDV, gelir tablosu alanı, bütçe sekmesi | 5.6 |
+| 5.8-L | Mükellef sorgulama servisi; cari kart Ek Bilgiler (Mersis No, Harcama Birimi VKN, Satış Notu, E-Fatura URN) | 5.8 |
 | 6.1–6.4 | Cari bakiye kapama (manuel, FIFO, kısmi, iptal) | 6.1–6.4 |
 | 6.5-L | Ekstrede açık/kapalı hareket ayrımı | 6.5 |
 | 6.6 | Yaşlandırma raporu | 6.6 |
