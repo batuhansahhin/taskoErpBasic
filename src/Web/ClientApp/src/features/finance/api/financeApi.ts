@@ -6,6 +6,7 @@ import type {
   PartyContactType,
   PartyKind,
   PaymentMethod,
+  RiskLimitAction,
   StockDocumentType,
   SupplierLedgerEntryType,
 } from '../../../shared/api/enums';
@@ -67,30 +68,61 @@ export type PartyContact = { contactType: PartyContactType; value: string };
 
 export type PartyContactPerson = {
   fullName: string;
+  department?: string | null;
   role?: string | null;
   phone?: string | null;
+  mobilePhone?: string | null;
   email?: string | null;
+  isActive: boolean;
 };
 
-export type PartyBankAccount = { bankName: string; iban: string };
+export type PartyBankAccount = {
+  bankName: string;
+  branchName?: string | null;
+  iban: string;
+  isActive: boolean;
+};
 
-/** Müşteri ve tedarikçi kartının ortak alanları (4.11, Logo Cloud Lite kart yapısı). */
+export type PartyInfoNote = {
+  reason?: string | null;
+  noteDate: string;
+  staffName?: string | null;
+  alert: boolean;
+  isActive: boolean;
+  content?: string | null;
+};
+
+export type PartyContract = {
+  contractNo: string;
+  startDate?: string | null;
+  endDate?: string | null;
+  amount: number;
+};
+
+/** Müşteri ve tedarikçi kartının ortak alanları (Lite ERP TL-only kart yapısı). */
 export type PartyCardFields = {
   name: string;
   partyKind: PartyKind;
   accountCategory?: string | null;
+  accountType?: string | null;
   title?: string | null;
   firstName?: string | null;
   lastName?: string | null;
   taxOffice?: string | null;
   taxNumber?: string | null;
+  sector?: string | null;
   usedOnInvoice: boolean;
   onlineReconciliation: boolean;
   isEInvoiceTaxpayer: boolean;
   isEDespatchTaxpayer: boolean;
+  eInvoiceUrnPostCode?: string | null;
+  mersisNo?: string | null;
+  spendingUnitTaxNumber?: string | null;
+  salesNote?: string | null;
   paymentTermDays: number;
   defaultPaymentMethod?: PaymentMethod | null;
   discountRate: number;
+  vatExempt: boolean;
   salesPriceListId?: number | null;
   purchasePriceListId?: number | null;
   note?: string | null;
@@ -98,6 +130,8 @@ export type PartyCardFields = {
   contacts: PartyContact[];
   contactPersons: PartyContactPerson[];
   bankAccounts: PartyBankAccount[];
+  infoNotes: PartyInfoNote[];
+  contracts: PartyContract[];
 };
 
 export type SupplierDetail = PartyCardFields & {
@@ -110,8 +144,11 @@ export type SupplierDetail = PartyCardFields & {
   entries: SupplierLedgerItem[];
 };
 
-export type CustomerDetail = SupplierDetail & {
+export type CustomerDetail = Omit<SupplierDetail, 'entries'> & {
   creditLimit: number;
+  riskLimitAction: RiskLimitAction;
+  isBlacklisted: boolean;
+  openOrderTotal: number;
   isB2BDealer: boolean;
   dealerLoginCode?: string | null;
   hasDealerPassword: boolean;
@@ -120,9 +157,35 @@ export type CustomerDetail = SupplierDetail & {
 
 export type CustomerSaveBody = PartyCardFields & {
   creditLimit: number;
+  riskLimitAction: RiskLimitAction;
+  isBlacklisted: boolean;
   isB2BDealer?: boolean;
   dealerLoginCode?: string;
   dealerPassword?: string;
+};
+
+export type PartyMonthlySummaryRow = {
+  month: number;
+  debitTotal: number;
+  creditTotal: number;
+  balance: number;
+  direction: string;
+};
+
+export type PartyMovementStatusRow = {
+  category: string;
+  debit: number;
+  credit: number;
+  percentage: number;
+  total: number;
+  balance: number;
+};
+
+export type PartySummaryReport = {
+  year: number;
+  availableYears: number[];
+  monthlyDebtCredit: PartyMonthlySummaryRow[];
+  movementStatuses: PartyMovementStatusRow[];
 };
 
 export type PartyBalance = { balance: number };
@@ -195,6 +258,11 @@ export function deleteSupplier(id: number) {
 
 export function getCustomer(id: number) {
   return http<CustomerDetail>(`/api/Customers/${id}`);
+}
+
+export function getPartySummaryReport(resource: PartyResource, id: number, year?: number) {
+  const query = year ? `?year=${year}` : '';
+  return http<PartySummaryReport>(`/api/${resource}/${id}/summary-report${query}`);
 }
 
 export function collectFromCustomer(id: number, body: unknown) {

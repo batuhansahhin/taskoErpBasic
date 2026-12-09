@@ -13,12 +13,18 @@ internal static class PartyCardConfiguration
         builder.Property(p => p.Code).HasMaxLength(16).IsRequired();
         builder.Property(p => p.AccountCategory).HasMaxLength(16).IsRequired();
         builder.Property(p => p.Name).HasMaxLength(200).IsRequired();
+        builder.Property(p => p.AccountType).HasMaxLength(60);
+        builder.Property(p => p.Sector).HasMaxLength(100);
         builder.Property(p => p.Title).HasMaxLength(200);
         builder.Property(p => p.FirstName).HasMaxLength(80);
         builder.Property(p => p.LastName).HasMaxLength(80);
         builder.Property(p => p.TaxOffice).HasMaxLength(80);
         builder.Property(p => p.TaxNumber).HasMaxLength(11);
         builder.Property(p => p.DiscountRate).HasPrecision(5, 2);
+        builder.Property(p => p.EInvoiceUrnPostCode).HasMaxLength(150);
+        builder.Property(p => p.MersisNo).HasMaxLength(32);
+        builder.Property(p => p.SpendingUnitTaxNumber).HasMaxLength(20);
+        builder.Property(p => p.SalesNote).HasMaxLength(500);
         builder.Property(p => p.Note).HasMaxLength(1000);
         builder.HasIndex(p => new { p.CompanyId, p.Code }).IsUnique();
         builder.HasOne(p => p.Company).WithMany().HasForeignKey(p => p.CompanyId).OnDelete(DeleteBehavior.Restrict);
@@ -53,8 +59,10 @@ internal static class PartyCardConfiguration
             person.Property<int>("Id");
             person.HasKey("Id");
             person.Property(c => c.FullName).HasMaxLength(120).IsRequired();
+            person.Property(c => c.Department).HasMaxLength(100);
             person.Property(c => c.Role).HasMaxLength(80);
             person.Property(c => c.Phone).HasMaxLength(32);
+            person.Property(c => c.MobilePhone).HasMaxLength(32);
             person.Property(c => c.Email).HasMaxLength(120);
         });
         builder.OwnsMany(p => p.BankAccounts, bank =>
@@ -63,7 +71,25 @@ internal static class PartyCardConfiguration
             bank.Property<int>("Id");
             bank.HasKey("Id");
             bank.Property(b => b.BankName).HasMaxLength(80).IsRequired();
+            bank.Property(b => b.BranchName).HasMaxLength(120);
             bank.Property(b => b.Iban).HasMaxLength(34).IsRequired();
+        });
+        builder.OwnsMany(p => p.InfoNotes, note =>
+        {
+            note.ToTable($"{prefix}InfoNotes");
+            note.Property<int>("Id");
+            note.HasKey("Id");
+            note.Property(n => n.Reason).HasMaxLength(200).IsRequired();
+            note.Property(n => n.StaffName).HasMaxLength(120);
+            note.Property(n => n.Content).HasMaxLength(500);
+        });
+        builder.OwnsMany(p => p.Contracts, contract =>
+        {
+            contract.ToTable($"{prefix}Contracts");
+            contract.Property<int>("Id");
+            contract.HasKey("Id");
+            contract.Property(c => c.ContractNo).HasMaxLength(64).IsRequired();
+            contract.Property(c => c.Amount).HasPrecision(18, 2);
         });
     }
 }

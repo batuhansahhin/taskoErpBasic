@@ -233,16 +233,22 @@ export function WasteEntryPage() {
       label: 'Belge No',
       locked: true,
       render: row => <span className="font-monospace fw-semibold">{row.documentNo}</span>,
+      sortValue: row => row.documentNo,
+      filter: { type: 'text', value: row => row.documentNo },
     },
     {
       key: 'documentDate',
       label: 'Tarih',
       render: row => <span className="font-monospace">{String(row.documentDate).slice(0, 10)}</span>,
+      sortValue: row => String(row.documentDate).slice(0, 10),
+      filter: { type: 'text', value: row => String(row.documentDate).slice(0, 10) },
     },
     {
       key: 'warehouseName',
       label: 'Depo',
       render: row => row.warehouseName,
+      sortValue: row => row.warehouseName,
+      filter: { type: 'text', value: row => row.warehouseName },
     },
     {
       key: 'status',
@@ -253,18 +259,29 @@ export function WasteEntryPage() {
           label={row.status === 'Posted' ? 'İşlendi' : 'Taslak'}
         />
       ),
+      sortValue: row => (row.status === 'Posted' ? 'İşlendi' : 'Taslak'),
+      filter: {
+        type: 'select',
+        options: [
+          { value: 'Draft', label: 'Taslak' },
+          { value: 'Posted', label: 'İşlendi' },
+        ],
+        value: row => row.status,
+      },
     },
     {
       key: 'totalQuantity',
       label: 'Miktar',
       align: 'end',
       render: row => <span className="font-monospace">{row.totalQuantity}</span>,
+      sortValue: row => row.totalQuantity,
     },
     {
       key: 'postedStockQuantity',
       label: 'İşlenen Stok',
       align: 'end',
       render: row => <span className="font-monospace">{row.postedStockQuantity}</span>,
+      sortValue: row => row.postedStockQuantity,
     },
   ], []);
 
@@ -393,7 +410,7 @@ export function WasteEntryPage() {
           columns={columns}
           rows={filteredRows}
           rowKey={row => row.id}
-          onRowClick={row => openDetail(row.id)}
+          exportFileName="fire-fisleri"
           rowActions={rowActions}
           emptyText="Henüz fire fişi yok."
         />

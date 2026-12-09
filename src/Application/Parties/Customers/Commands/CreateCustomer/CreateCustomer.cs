@@ -3,6 +3,7 @@ using Tasko.Application.Common.Interfaces;
 using Tasko.Application.Common.Security;
 using Tasko.Application.Parties;
 using Tasko.Domain.Entities;
+using Tasko.Domain.Enums;
 
 namespace Tasko.Application.Parties.Customers.Commands.CreateCustomer;
 
@@ -10,6 +11,10 @@ namespace Tasko.Application.Parties.Customers.Commands.CreateCustomer;
 public record CreateCustomerCommand : PartyCardInput, IRequest<int>
 {
     public decimal CreditLimit { get; init; }
+
+    public RiskLimitAction RiskLimitAction { get; init; } = RiskLimitAction.Warn;
+
+    public bool IsBlacklisted { get; init; }
 
     public bool IsB2BDealer { get; init; }
 
@@ -36,7 +41,9 @@ public class CreateCustomerCommandHandler : IRequestHandler<CreateCustomerComman
         {
             CompanyId = companyId,
             Code = await PartyNumbers.NextAsync(_context, companyId, "Customer", cancellationToken),
-            CreditLimit = request.CreditLimit
+            CreditLimit = request.CreditLimit,
+            RiskLimitAction = request.RiskLimitAction == 0 ? RiskLimitAction.Warn : request.RiskLimitAction,
+            IsBlacklisted = request.IsBlacklisted
         };
         await PartyCardMapper.ApplyAsync(_context, companyId, customer, request, Customer.DefaultAccountCategory, cancellationToken);
         await DealerCredentials.ApplyAsync(

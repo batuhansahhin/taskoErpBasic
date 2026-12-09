@@ -98,8 +98,22 @@ export function WarehousesPage() {
   };
 
   const columns: ErpListColumn<Warehouse>[] = [
-    { key: 'code', label: 'Kod', locked: true, render: row => <span className="tasko-code-link">{row.code}</span> },
-    { key: 'name', label: 'Ad', locked: true, render: row => <strong>{row.name}</strong> },
+    {
+      key: 'code',
+      label: 'Kod',
+      locked: true,
+      render: row => <span className="tasko-code-link">{row.code}</span>,
+      sortValue: row => row.code,
+      filter: { type: 'text', value: row => row.code },
+    },
+    {
+      key: 'name',
+      label: 'Ad',
+      locked: true,
+      render: row => <strong>{row.name}</strong>,
+      sortValue: row => row.name,
+      filter: { type: 'text', value: row => row.name },
+    },
   ];
 
   const visibleRows = rows.filter(row => matches(row, search.trim()));
@@ -147,7 +161,7 @@ export function WarehousesPage() {
           columns={columns}
           rows={visibleRows}
           rowKey={row => row.id}
-          onRowClick={openEdit}
+          exportFileName="depolar"
           emptyText="Depo bulunamadı."
           rowActions={row => [
             { key: 'edit', label: 'Değiştir', icon: <Pencil size={14} aria-hidden="true" />, onClick: () => openEdit(row) },

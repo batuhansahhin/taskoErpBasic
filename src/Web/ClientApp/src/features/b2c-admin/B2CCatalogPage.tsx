@@ -302,7 +302,6 @@ export function B2CCatalogPage() {
           columns={columns}
           rows={visibleRows}
           rowKey={row => row.stockCardId}
-          onRowClick={row => { setFormError(''); setEditor(row); }}
           emptyText="Kayıt yok."
           rowActions={row => [
             { key: 'edit', label: 'Değiştir', icon: <Pencil size={14} aria-hidden="true" />, onClick: () => { setFormError(''); setEditor(row); } },

@@ -223,7 +223,6 @@ export function MarketplaceMappingsPage() {
           columns={columns}
           rows={visibleRows}
           rowKey={row => row.id}
-          onRowClick={row => openFor({ id: row.stockCardId, code: row.code, name: row.name, barcode: row.barcode })}
           emptyText="Henüz pazaryeri eşleştirmesi yapılmadı."
           rowActions={row => [
             {

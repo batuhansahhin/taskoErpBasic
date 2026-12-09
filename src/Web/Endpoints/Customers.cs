@@ -9,6 +9,7 @@ using Tasko.Application.Parties.Customers.Commands.RecordCustomerOpeningBalance;
 using Tasko.Application.Parties.Customers.Queries.GetCustomerDetail;
 using Tasko.Application.Parties.Customers.Queries.GetCustomerForm;
 using Tasko.Application.Parties.Customers.Queries.GetCustomers;
+using Tasko.Application.Parties.Customers.Queries.GetCustomerSummaryReport;
 using Tasko.Application.Parties.Customers.Queries.SearchCustomers;
 using Microsoft.AspNetCore.Http.HttpResults;
 
@@ -25,6 +26,7 @@ public class Customers : IEndpointGroup
         groupBuilder.MapGet(GetCustomerForm, "form");
         groupBuilder.MapGet(SearchCustomers, "search");
         groupBuilder.MapGet(GetCustomerDetail, "{id:int}");
+        groupBuilder.MapGet(GetCustomerSummaryReport, "{id:int}/summary-report");
         groupBuilder.MapPost(CreateCustomer);
         groupBuilder.MapPut(UpdateCustomer, "{id:int}");
         groupBuilder.MapDelete(DeleteCustomer, "{id:int}");
@@ -51,6 +53,11 @@ public class Customers : IEndpointGroup
     public static async Task<Ok<CustomerDetailDto>> GetCustomerDetail(ISender sender, int id)
     {
         return TypedResults.Ok(await sender.Send(new GetCustomerDetailQuery(id)));
+    }
+
+    public static async Task<Ok<PartySummaryReportDto>> GetCustomerSummaryReport(ISender sender, int id, int? year)
+    {
+        return TypedResults.Ok(await sender.Send(new GetCustomerSummaryReportQuery(id, year)));
     }
 
     public static async Task<NoContent> SetCustomerDealer(ISender sender, int id, SetCustomerDealerCommand command)

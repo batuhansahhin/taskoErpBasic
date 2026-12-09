@@ -2162,6 +2162,89 @@
   border-left: 1px solid var(--cui-border-color) !important;
 }
 
+.tasko-form-drawer-tabs {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--cui-border-color);
+  background: var(--cui-card-bg);
+  overflow-x: auto;
+  flex-shrink: 0;
+}
+
+.tasko-form-drawer-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.65rem 0.85rem;
+  border: 0 !important;
+  border-bottom: 2px solid transparent !important;
+  background: transparent !important;
+  color: var(--cui-secondary-color) !important;
+  font-size: 0.84rem;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  margin-bottom: -1px;
+  transition: color 0.15s ease, border-color 0.15s ease;
+
+  &:hover {
+    color: var(--cui-body-color) !important;
+  }
+
+  &.is-active {
+    color: var(--cui-primary) !important;
+    border-bottom-color: var(--cui-primary) !important;
+    font-weight: 600;
+  }
+}
+
+.tasko-form-drawer-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px 20px;
+}
+
+// Drawer içinde en fazla 2 sütunlu form grid'i (3-4 sütun sıkışmasını önler)
+.tasko-form-drawer .tasko-form-drawer-body .row {
+  > .col-md-2,
+  > .col-md-3,
+  > .col-md-4,
+  > .col-md-5,
+  > .col-md-6,
+  > .col-lg-2,
+  > .col-lg-3,
+  > .col-lg-4,
+  > .col-lg-5,
+  > .col-lg-6,
+  > .col-xl-3,
+  > .col-xl-4 {
+    flex: 0 0 50%;
+    max-width: 50%;
+
+    @media (max-width: 575.98px) {
+      flex: 0 0 100%;
+      max-width: 100%;
+    }
+  }
+
+  > .col-md-7,
+  > .col-md-8,
+  > .col-md-9,
+  > .col-md-10,
+  > .col-md-12 {
+    flex: 0 0 100%;
+    max-width: 100%;
+  }
+
+  .form-select-sm {
+    padding-right: 2rem;
+    text-overflow: ellipsis;
+  }
+}
+
 .tasko-form-breadcrumb {
   display: flex;
   align-items: center;
@@ -2256,6 +2339,96 @@
   justify-content: flex-end;
   flex-wrap: wrap;
   gap: 0.5rem;
+}
+
+// =============================================================================
+// Tasko ERP — DataGrid Horizontal Scroll, Fixed Check/Action Columns & Popover
+// =============================================================================
+
+.tasko-table-scroll {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+
+  .tasko-cui-table {
+    width: 100%;
+    min-width: max-content;
+
+    th,
+    td {
+      white-space: nowrap;
+    }
+
+    th.tasko-col-check,
+    td.tasko-col-check {
+      width: 40px !important;
+      min-width: 40px !important;
+      max-width: 40px !important;
+      padding-left: 8px !important;
+      padding-right: 8px !important;
+      text-align: center;
+
+      .form-check {
+        display: inline-flex;
+        justify-content: center;
+        margin: 0;
+        min-height: 0;
+        padding-left: 0;
+      }
+
+      .form-check-input {
+        margin: 0;
+        float: none;
+      }
+    }
+
+    th.tasko-col-actions,
+    td.tasko-col-actions {
+      width: 48px !important;
+      min-width: 48px !important;
+      max-width: 48px !important;
+      padding-left: 6px !important;
+      padding-right: 8px !important;
+      text-align: right;
+      position: sticky;
+      right: 0;
+      z-index: 2;
+      background: var(--cui-card-bg);
+      box-shadow: -4px 0 8px -6px rgba(15, 23, 42, 0.14);
+    }
+
+    thead th.tasko-col-actions {
+      background: color-mix(in srgb, var(--cui-body-bg) 70%, var(--cui-card-bg));
+      z-index: 3;
+    }
+
+    thead tr.tasko-filter-row th.tasko-col-actions {
+      background: var(--cui-card-bg);
+    }
+
+    tbody tr:hover td.tasko-col-actions {
+      background: var(--cui-table-hover-bg, var(--cui-tertiary-bg));
+    }
+  }
+}
+
+.tasko-col-popover {
+  min-width: 240px;
+  max-height: 320px;
+  overflow-y: auto;
+
+  .form-check {
+    margin-bottom: 0.25rem;
+    font-size: 0.84rem;
+  }
+}
+
+.tasko-row-portal-menu {
+  position: fixed !important;
+  z-index: 1080 !important;
+  margin: 0 !important;
+  min-width: 190px;
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.16);
 }
 
 // WCAG AA: active page number must stay >= 4.5:1 in both themes (dark primary #2F71E3 + white is 3.9:1)

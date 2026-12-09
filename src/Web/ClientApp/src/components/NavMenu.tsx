@@ -19,7 +19,6 @@ import { useAuth } from './api-authorization/AuthContext';
 import { ThemeToggle } from './ThemeToggle';
 import { useUiPreferences } from './UiPreferencesContext';
 import { getCompanyProfile } from '../features/company/api/companyApi';
-import { loadMenuBadges } from '../app/menuState';
 import { panelPath } from '../app/surfaces';
 
 function getInitials(email: string) {
@@ -52,7 +51,6 @@ export function NavMenu({ collapsed = false, onToggleCollapse }: NavMenuProps = 
   const { formDisplayMode, toggleFormDisplayMode } = useUiPreferences();
   const navigate = useNavigate();
   const [companyName, setCompanyName] = useState('Tasko');
-  const [badges, setBadges] = useState({ siparisler: 0, loglar: 0 });
 
   useEffect(() => {
     if (!isAuthenticated) {
@@ -74,30 +72,11 @@ export function NavMenu({ collapsed = false, onToggleCollapse }: NavMenuProps = 
     return () => window.removeEventListener('tasko-company', onChange);
   }, [isAuthenticated]);
 
-  useEffect(() => {
-    if (!isAuthenticated) return;
-    let stop = false;
-    const refresh = () => {
-      loadMenuBadges()
-        .then(next => { if (!stop) setBadges(next); })
-        .catch(() => { if (!stop) setBadges({ siparisler: 0, loglar: 0 }); });
-    };
-    refresh();
-    const timer = window.setInterval(refresh, 25000);
-    window.addEventListener('tasko-menu-badges', refresh);
-    return () => {
-      stop = true;
-      window.clearInterval(timer);
-      window.removeEventListener('tasko-menu-badges', refresh);
-    };
-  }, [isAuthenticated]);
-
   const handleLogout = async () => {
     await logout();
     navigate(panelPath('/login'));
   };
 
-  const totalNotif = (badges.siparisler || 0) + (badges.loglar || 0);
   const displayName = getDisplayName(email);
   const primaryRole = roles[0] || 'Personel';
 
@@ -125,26 +104,14 @@ export function NavMenu({ collapsed = false, onToggleCollapse }: NavMenuProps = 
           <CDropdown variant="nav-item" placement="bottom-end">
             <CDropdownToggle caret={false} className="tasko-bell-toggle" aria-label="Bildirimler">
               <Bell size={18} />
-              {totalNotif > 0 && (
-                <CBadge color="danger" shape="rounded-pill" className="tasko-bell-badge">
-                  {totalNotif > 99 ? '99+' : totalNotif}
-                </CBadge>
-              )}
             </CDropdownToggle>
             <CDropdownMenu>
               <CDropdownHeader className="fw-semibold">
-                Bildirimler {totalNotif > 0 ? `(${totalNotif})` : ''}
+                Bildirimler
               </CDropdownHeader>
-              <CDropdownItem as={Link} to={panelPath('/pazaryeri/siparisler')}>
-                <span>Bekleyen siparişler</span>
-                <CBadge color="primary" shape="rounded-pill">{badges.siparisler || 0}</CBadge>
-              </CDropdownItem>
-              {isAdmin && (
-                <CDropdownItem as={Link} to={panelPath('/sistem/loglar')}>
-                  <span>Sistem işlem kayıtları</span>
-                  <CBadge color="secondary" shape="rounded-pill">{badges.loglar || 0}</CBadge>
-                </CDropdownItem>
-              )}
+              <div className="px-3 py-2 small text-body-secondary">
+                Aktif bildirim yok.
+              </div>
             </CDropdownMenu>
           </CDropdown>
 
@@ -175,7 +142,7 @@ export function NavMenu({ collapsed = false, onToggleCollapse }: NavMenuProps = 
                   </CDropdownItem>
                 )}
                 {isAdmin && (
-                  <CDropdownItem as={Link} to={panelPath('/sistem/personel')}>
+                  <CDropdownItem as={Link} to={panelPath('/ayarlar/kullanicilar')}>
                     <span className="d-inline-flex align-items-center gap-2">
                       <User size={15} aria-hidden="true" /> Personel & Yetkiler
                     </span>

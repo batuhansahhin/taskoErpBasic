@@ -1,27 +1,41 @@
 import type { ReactNode } from 'react';
 import { CButton, CButtonGroup, CCard, CCardBody, CFormCheck, CFormInput, CFormLabel, CFormSelect, CFormTextarea } from '@coreui/react';
 import { Plus, Trash2 } from 'lucide-react';
-import type { PartyAddressType, PartyContactType, PartyKind, PaymentMethod } from '../../../shared/api/enums';
-import type { PartyAddress, PartyBankAccount, PartyContact, PartyContactPerson } from '../api/financeApi';
+import type { PartyAddressType, PartyContactType, PartyKind, PaymentMethod, RiskLimitAction } from '../../../shared/api/enums';
+import type {
+  PartyAddress,
+  PartyBankAccount,
+  PartyContact,
+  PartyContactPerson,
+  PartyContract,
+  PartyInfoNote,
+} from '../api/financeApi';
 
 /** Kart formunun düzenlenebilir hali; sayılar input için metin tutulur. */
 export type PartyCardDraft = {
   code: string;
   accountCategory: string;
+  accountType: string;
   partyKind: PartyKind;
   title: string;
   firstName: string;
   lastName: string;
   taxOffice: string;
   taxNumber: string;
+  sector: string;
   usedOnInvoice: boolean;
   onlineReconciliation: boolean;
   isEInvoiceTaxpayer: boolean;
   isEDespatchTaxpayer: boolean;
+  eInvoiceUrnPostCode: string;
+  mersisNo: string;
+  spendingUnitTaxNumber: string;
+  salesNote: string;
   isActive: boolean;
   paymentTermDays: string;
   defaultPaymentMethod: PaymentMethod | '';
   discountRate: string;
+  vatExempt: boolean;
   salesPriceListId: string;
   purchasePriceListId: string;
   note: string;
@@ -29,7 +43,11 @@ export type PartyCardDraft = {
   contacts: PartyContact[];
   contactPersons: PartyContactPerson[];
   bankAccounts: PartyBankAccount[];
+  infoNotes: PartyInfoNote[];
+  contracts: PartyContract[];
   creditLimit: string;
+  riskLimitAction: RiskLimitAction;
+  isBlacklisted: boolean;
   isDealer: boolean;
   dealerCode: string;
   dealerPassword: string;
@@ -126,7 +144,7 @@ export function IdentitySection({ draft, patch, codeReadOnly, codeHint, showActi
           </Field>
         </div>
         <div className={quarter}>
-          <Field id="party-card-category" label="Kategori">
+          <Field id="party-card-category" label="Kategori" hint="Varsayılan: 000 veya 120.01">
             <CFormInput id="party-card-category" size="sm" maxLength={16} value={draft.accountCategory} onChange={event => patch({ accountCategory: event.target.value })} />
           </Field>
         </div>
@@ -135,6 +153,16 @@ export function IdentitySection({ draft, patch, codeReadOnly, codeHint, showActi
             <CFormSelect id="party-card-kind" size="sm" value={draft.partyKind} onChange={event => patch({ partyKind: event.target.value === 'Person' ? 'Person' : 'Company' })}>
               <option value="Company">Şirket</option>
               <option value="Person">Kişi</option>
+            </CFormSelect>
+          </Field>
+        </div>
+        <div className={quarter}>
+          <Field id="party-card-account-type" label="Cari Tipi">
+            <CFormSelect id="party-card-account-type" size="sm" value={draft.accountType} onChange={event => patch({ accountType: event.target.value })}>
+              <option value="">Seçiniz</option>
+              <option value="Alıcı">Alıcı</option>
+              <option value="Satıcı">Satıcı</option>
+              <option value="Alıcı + Satıcı">Alıcı + Satıcı</option>
             </CFormSelect>
           </Field>
         </div>
@@ -185,6 +213,11 @@ export function IdentitySection({ draft, patch, codeReadOnly, codeHint, showActi
           </Field>
         </div>
         <div className={quarter}>
+          <Field id="party-card-sector" label="Sektör">
+            <CFormInput id="party-card-sector" size="sm" maxLength={80} value={draft.sector} onChange={event => patch({ sector: event.target.value })} />
+          </Field>
+        </div>
+        <div className={quarter}>
           <ChoiceToggle id="party-card-online-reconciliation" label="Online Mutabakat" value={draft.onlineReconciliation} onChange={onlineReconciliation => patch({ onlineReconciliation })} />
         </div>
         <div className={quarter}>
@@ -195,6 +228,33 @@ export function IdentitySection({ draft, patch, codeReadOnly, codeHint, showActi
         </div>
         <div className={quarter}>
           <ChoiceToggle id="party-card-e-despatch" label="E-İrsaliye" value={draft.isEDespatchTaxpayer} onChange={isEDespatchTaxpayer => patch({ isEDespatchTaxpayer })} />
+        </div>
+      </div>
+
+      {/* Ek Bilgiler */}
+      <div className="d-flex flex-column gap-2 pt-2 border-top">
+        <h3 className="h6 mb-0">Ek Bilgiler</h3>
+        <div className="row g-3">
+          <div className="col-lg-4 col-sm-6">
+            <Field id="party-card-urn" label="E-Fatura URN Posta Kodu">
+              <CFormInput id="party-card-urn" size="sm" maxLength={120} placeholder="urn:mail:defaultpk@..." value={draft.eInvoiceUrnPostCode} onChange={event => patch({ eInvoiceUrnPostCode: event.target.value })} />
+            </Field>
+          </div>
+          <div className="col-lg-4 col-sm-6">
+            <Field id="party-card-mersis" label="Mersis No">
+              <CFormInput id="party-card-mersis" size="sm" maxLength={32} value={draft.mersisNo} onChange={event => patch({ mersisNo: event.target.value })} />
+            </Field>
+          </div>
+          <div className="col-lg-4 col-sm-6">
+            <Field id="party-card-spending-vkn" label="Harcama Birimi VKN">
+              <CFormInput id="party-card-spending-vkn" size="sm" maxLength={20} inputMode="numeric" value={draft.spendingUnitTaxNumber} onChange={event => patch({ spendingUnitTaxNumber: event.target.value.replace(/\D/g, '') })} />
+            </Field>
+          </div>
+          <div className="col-12">
+            <Field id="party-card-sales-note" label="Satış Notu">
+              <CFormTextarea id="party-card-sales-note" rows={2} maxLength={1000} value={draft.salesNote} onChange={event => patch({ salesNote: event.target.value })} />
+            </Field>
+          </div>
         </div>
       </div>
 
@@ -382,32 +442,45 @@ export function ContactsSection({ draft, patch }: SectionProps) {
           title="Yetkili kişiler"
           addLabel="Yetkili Ekle"
           addId="party-person-add"
-          onAdd={() => patch({ contactPersons: [...persons, { fullName: '', role: '', phone: '', email: '' }] })}
+          onAdd={() => patch({ contactPersons: [...persons, { fullName: '', department: '', role: '', phone: '', mobilePhone: '', email: '', isActive: true }] })}
         />
         {persons.length === 0 && <div className="text-body-secondary small">Yetkili kişi yok.</div>}
         {persons.map((person, index) => (
           <CCard key={index} className="border">
             <CCardBody className="d-flex align-items-end gap-2 flex-wrap">
               <div className="row g-3 flex-grow-1">
-                <div className="col-sm-6">
+                <div className="col-sm-4">
                   <Field id={`party-person-${index}-name`} label="Ad soyad">
                     <CFormInput id={`party-person-${index}-name`} size="sm" required maxLength={120} value={person.fullName} onChange={event => patch({ contactPersons: replaceAt(persons, index, { fullName: event.target.value }) })} />
                   </Field>
                 </div>
-                <div className="col-sm-6">
+                <div className="col-sm-4">
+                  <Field id={`party-person-${index}-dept`} label="Bölüm">
+                    <CFormInput id={`party-person-${index}-dept`} size="sm" maxLength={80} value={person.department ?? ''} onChange={event => patch({ contactPersons: replaceAt(persons, index, { department: event.target.value }) })} />
+                  </Field>
+                </div>
+                <div className="col-sm-4">
                   <Field id={`party-person-${index}-role`} label="Görev">
                     <CFormInput id={`party-person-${index}-role`} size="sm" maxLength={80} value={person.role ?? ''} onChange={event => patch({ contactPersons: replaceAt(persons, index, { role: event.target.value }) })} />
                   </Field>
                 </div>
-                <div className="col-sm-6">
+                <div className="col-sm-4">
                   <Field id={`party-person-${index}-phone`} label="Telefon">
                     <CFormInput id={`party-person-${index}-phone`} size="sm" type="tel" maxLength={32} value={person.phone ?? ''} onChange={event => patch({ contactPersons: replaceAt(persons, index, { phone: event.target.value }) })} />
                   </Field>
                 </div>
-                <div className="col-sm-6">
+                <div className="col-sm-4">
+                  <Field id={`party-person-${index}-mobile`} label="Cep Telefonu">
+                    <CFormInput id={`party-person-${index}-mobile`} size="sm" type="tel" maxLength={32} value={person.mobilePhone ?? ''} onChange={event => patch({ contactPersons: replaceAt(persons, index, { mobilePhone: event.target.value }) })} />
+                  </Field>
+                </div>
+                <div className="col-sm-4">
                   <Field id={`party-person-${index}-email`} label="E-posta">
                     <CFormInput id={`party-person-${index}-email`} size="sm" type="email" maxLength={120} value={person.email ?? ''} onChange={event => patch({ contactPersons: replaceAt(persons, index, { email: event.target.value }) })} />
                   </Field>
+                </div>
+                <div className="col-sm-4">
+                  <ChoiceToggle id={`party-person-${index}-active`} label="Durum" yes="Aktif" no="Pasif" value={person.isActive !== false} onChange={isActive => patch({ contactPersons: replaceAt(persons, index, { isActive }) })} />
                 </div>
               </div>
               <RemoveButton label="Yetkiliyi sil" onClick={() => patch({ contactPersons: removeAt(persons, index) })} />
@@ -419,11 +492,16 @@ export function ContactsSection({ draft, patch }: SectionProps) {
   );
 }
 
-export function TermsSection({ draft, patch, isCustomer, salesLists, purchaseLists, dealer }: SectionProps & {
+function formatTl(value: number) {
+  return `${Number(value || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} TL`;
+}
+
+export function TermsSection({ draft, patch, isCustomer, salesLists, purchaseLists, dealer, riskSummary }: SectionProps & {
   isCustomer: boolean;
   salesLists: PriceListOption[];
   purchaseLists: PriceListOption[];
   dealer?: ReactNode;
+  riskSummary?: { balance: number; openOrderTotal: number };
 }) {
   const listSelect = (id: string, label: string, value: string, options: PriceListOption[], key: 'salesPriceListId' | 'purchasePriceListId') => (
     <div className="col-sm-6">
@@ -436,8 +514,12 @@ export function TermsSection({ draft, patch, isCustomer, salesLists, purchaseLis
     </div>
   );
 
+  const limitNum = Number(draft.creditLimit || 0);
+  const totalRisk = (riskSummary?.balance ?? 0) + (riskSummary?.openOrderTotal ?? 0);
+  const remainingLimit = limitNum > 0 ? limitNum - totalRisk : null;
+
   return (
-    <div className="d-flex flex-column gap-3">
+    <div className="d-flex flex-column gap-4">
       <div className="row g-3">
         <div className="col-sm-4">
           <Field id="party-terms-days" label="Vade (gün)">
@@ -457,15 +539,65 @@ export function TermsSection({ draft, patch, isCustomer, salesLists, purchaseLis
             <CFormInput id="party-terms-discount" size="sm" type="number" min="0" max="100" step="0.01" value={draft.discountRate} onChange={event => patch({ discountRate: event.target.value })} />
           </Field>
         </div>
+        <div className="col-sm-4">
+          <ChoiceToggle id="party-terms-vat-exempt" label="KDV Uygulanmaz" value={draft.vatExempt} onChange={vatExempt => patch({ vatExempt })} />
+        </div>
         {listSelect('party-terms-sales-list', 'Satış fiyat listesi', draft.salesPriceListId, salesLists, 'salesPriceListId')}
         {listSelect('party-terms-purchase-list', 'Alış fiyat listesi', draft.purchasePriceListId, purchaseLists, 'purchasePriceListId')}
       </div>
+
       {isCustomer && (
         <>
-          <Field id="customer-credit-limit" label="Kredi limiti (TL)" hint="Limit 0 ise veresiye sınırı uygulanmaz. Bayi açık hesabı limiti aşamaz.">
-            <CFormInput id="customer-credit-limit" size="sm" type="number" min="0" step="0.01" value={draft.creditLimit} onChange={event => patch({ creditLimit: event.target.value })} />
-          </Field>
-          {dealer}
+          <div className="d-flex flex-column gap-3 pt-2 border-top">
+            <h3 className="h6 mb-0">Risk & Limit Yönetimi</h3>
+            <div className="row g-3">
+              <div className="col-sm-4">
+                <Field id="customer-credit-limit" label="Risk limiti (TL)" hint="0 ise sınır uygulanmaz.">
+                  <CFormInput id="customer-credit-limit" size="sm" type="number" min="0" step="0.01" value={draft.creditLimit} onChange={event => patch({ creditLimit: event.target.value })} />
+                </Field>
+              </div>
+              <div className="col-sm-4">
+                <Field id="customer-risk-action" label="Risk limiti aşıldığında">
+                  <CFormSelect id="customer-risk-action" size="sm" value={draft.riskLimitAction} onChange={event => patch({ riskLimitAction: event.target.value === 'Block' ? 'Block' : 'Warn' })}>
+                    <option value="Warn">Uyar</option>
+                    <option value="Block">Engelle</option>
+                  </CFormSelect>
+                </Field>
+              </div>
+              <div className="col-sm-4">
+                <ChoiceToggle id="customer-blacklisted" label="Kara Liste" value={draft.isBlacklisted} onChange={isBlacklisted => patch({ isBlacklisted })} />
+              </div>
+            </div>
+
+            {riskSummary && (
+              <CCard className="border bg-body-tertiary">
+                <CCardBody className="py-2 px-3">
+                  <div className="small fw-semibold mb-2">Risk Özeti (TL)</div>
+                  <div className="row g-2 small">
+                    <div className="col-sm-3">
+                      <div className="text-body-secondary">Mevcut Bakiye</div>
+                      <div className="fw-semibold">{formatTl(riskSummary.balance)}</div>
+                    </div>
+                    <div className="col-sm-3">
+                      <div className="text-body-secondary">Açık Sipariş Toplamı</div>
+                      <div className="fw-semibold">{formatTl(riskSummary.openOrderTotal)}</div>
+                    </div>
+                    <div className="col-sm-3">
+                      <div className="text-body-secondary">Toplam Risk</div>
+                      <div className="fw-semibold">{formatTl(totalRisk)}</div>
+                    </div>
+                    <div className="col-sm-3">
+                      <div className="text-body-secondary">Kalan Limit</div>
+                      <div className={`fw-semibold ${remainingLimit !== null && remainingLimit < 0 ? 'text-danger' : ''}`}>
+                        {remainingLimit === null ? 'Limitsiz' : formatTl(remainingLimit)}
+                      </div>
+                    </div>
+                  </div>
+                </CCardBody>
+              </CCard>
+            )}
+          </div>
+          {dealer && <div className="pt-2 border-top d-flex flex-column gap-3">{dealer}</div>}
         </>
       )}
     </div>
@@ -476,39 +608,150 @@ export function BankSection({ draft, patch }: SectionProps) {
   const banks = draft.bankAccounts;
   return (
     <div className="d-flex flex-column gap-3">
-      <SectionHeader title="Banka bilgileri" addLabel="Banka Ekle" addId="party-bank-add" onAdd={() => patch({ bankAccounts: [...banks, { bankName: '', iban: '' }] })} />
+      <SectionHeader title="Banka bilgileri" addLabel="Banka Ekle" addId="party-bank-add" onAdd={() => patch({ bankAccounts: [...banks, { bankName: '', branchName: '', iban: '', isActive: true }] })} />
       {banks.length === 0 && <div className="text-body-secondary small">Banka bilgisi yok.</div>}
       {banks.map((bank, index) => (
-        <div key={index} className="d-flex align-items-end gap-2">
-          <div style={{ minWidth: '12rem' }}>
-            <Field id={`party-bank-${index}-name`} label="Banka">
-              <CFormInput id={`party-bank-${index}-name`} size="sm" required maxLength={80} value={bank.bankName} onChange={event => patch({ bankAccounts: replaceAt(banks, index, { bankName: event.target.value }) })} />
-            </Field>
-          </div>
-          <div className="flex-grow-1">
-            <Field id={`party-bank-${index}-iban`} label="IBAN">
-              <CFormInput
-                id={`party-bank-${index}-iban`}
-                size="sm"
-                required
-                maxLength={34}
-                placeholder="TR00 0000 0000 0000 0000 0000 00"
-                value={bank.iban}
-                onChange={event => patch({ bankAccounts: replaceAt(banks, index, { iban: event.target.value.toUpperCase() }) })}
-              />
-            </Field>
-          </div>
-          <RemoveButton label="Banka bilgisini sil" onClick={() => patch({ bankAccounts: removeAt(banks, index) })} />
-        </div>
+        <CCard key={index} className="border">
+          <CCardBody className="d-flex align-items-end gap-2 flex-wrap">
+            <div className="row g-3 flex-grow-1">
+              <div className="col-sm-4">
+                <Field id={`party-bank-${index}-name`} label="Banka Adı">
+                  <CFormInput id={`party-bank-${index}-name`} size="sm" required maxLength={80} value={bank.bankName} onChange={event => patch({ bankAccounts: replaceAt(banks, index, { bankName: event.target.value }) })} />
+                </Field>
+              </div>
+              <div className="col-sm-4">
+                <Field id={`party-bank-${index}-branch`} label="Şube">
+                  <CFormInput id={`party-bank-${index}-branch`} size="sm" maxLength={80} value={bank.branchName ?? ''} onChange={event => patch({ bankAccounts: replaceAt(banks, index, { branchName: event.target.value }) })} />
+                </Field>
+              </div>
+              <div className="col-sm-4">
+                <ChoiceToggle id={`party-bank-${index}-active`} label="Durum" yes="Aktif" no="Pasif" value={bank.isActive !== false} onChange={isActive => patch({ bankAccounts: replaceAt(banks, index, { isActive }) })} />
+              </div>
+              <div className="col-12">
+                <Field id={`party-bank-${index}-iban`} label="IBAN">
+                  <CFormInput
+                    id={`party-bank-${index}-iban`}
+                    size="sm"
+                    required
+                    maxLength={34}
+                    placeholder="TR00 0000 0000 0000 0000 0000 00"
+                    value={bank.iban}
+                    onChange={event => patch({ bankAccounts: replaceAt(banks, index, { iban: event.target.value.toUpperCase() }) })}
+                  />
+                </Field>
+              </div>
+            </div>
+            <RemoveButton label="Banka bilgisini sil" onClick={() => patch({ bankAccounts: removeAt(banks, index) })} />
+          </CCardBody>
+        </CCard>
       ))}
     </div>
   );
 }
 
 export function NotesSection({ draft, patch }: SectionProps) {
+  const infoNotes = draft.infoNotes;
+  const contracts = draft.contracts;
+  const todayIso = new Date().toISOString().slice(0, 10);
+
   return (
-    <Field id="party-card-note" label="Bilgi notları">
-      <CFormTextarea id="party-card-note" rows={6} maxLength={1000} value={draft.note} onChange={event => patch({ note: event.target.value })} />
-    </Field>
+    <div className="d-flex flex-column gap-4">
+      {/* 1. Bilgi Notları alt tablosu */}
+      <div className="d-flex flex-column gap-3">
+        <SectionHeader
+          title="Bilgi Notları"
+          addLabel="Not Ekle"
+          addId="party-infonote-add"
+          onAdd={() => patch({
+            infoNotes: [...infoNotes, { reason: '', noteDate: todayIso, staffName: '', alert: false, isActive: true, content: '' }],
+          })}
+        />
+        {infoNotes.length === 0 && <div className="text-body-secondary small">Kayıtlı bilgi notu yok.</div>}
+        {infoNotes.map((item, index) => (
+          <CCard key={index} className="border">
+            <CCardBody className="d-flex align-items-end gap-2 flex-wrap">
+              <div className="row g-3 flex-grow-1">
+                <div className="col-sm-4">
+                  <Field id={`party-note-${index}-reason`} label="Arama Nedeni">
+                    <CFormInput id={`party-note-${index}-reason`} size="sm" maxLength={120} value={item.reason ?? ''} onChange={event => patch({ infoNotes: replaceAt(infoNotes, index, { reason: event.target.value }) })} />
+                  </Field>
+                </div>
+                <div className="col-sm-4">
+                  <Field id={`party-note-${index}-date`} label="Tarih">
+                    <CFormInput id={`party-note-${index}-date`} size="sm" type="date" value={item.noteDate || todayIso} onChange={event => patch({ infoNotes: replaceAt(infoNotes, index, { noteDate: event.target.value }) })} />
+                  </Field>
+                </div>
+                <div className="col-sm-4">
+                  <Field id={`party-note-${index}-staff`} label="Personel">
+                    <CFormInput id={`party-note-${index}-staff`} size="sm" maxLength={120} value={item.staffName ?? ''} onChange={event => patch({ infoNotes: replaceAt(infoNotes, index, { staffName: event.target.value }) })} />
+                  </Field>
+                </div>
+                <div className="col-sm-4">
+                  <ChoiceToggle id={`party-note-${index}-alert`} label="Uyarı" value={item.alert} onChange={alert => patch({ infoNotes: replaceAt(infoNotes, index, { alert }) })} />
+                </div>
+                <div className="col-sm-4">
+                  <ChoiceToggle id={`party-note-${index}-active`} label="Durumu" yes="Aktif" no="Pasif" value={item.isActive !== false} onChange={isActive => patch({ infoNotes: replaceAt(infoNotes, index, { isActive }) })} />
+                </div>
+                <div className="col-12">
+                  <Field id={`party-note-${index}-content`} label="Açıklama">
+                    <CFormInput id={`party-note-${index}-content`} size="sm" maxLength={1000} value={item.content ?? ''} onChange={event => patch({ infoNotes: replaceAt(infoNotes, index, { content: event.target.value }) })} />
+                  </Field>
+                </div>
+              </div>
+              <RemoveButton label="Notu sil" onClick={() => patch({ infoNotes: removeAt(infoNotes, index) })} />
+            </CCardBody>
+          </CCard>
+        ))}
+      </div>
+
+      {/* 2. Sözleşmeler alt tablosu */}
+      <div className="d-flex flex-column gap-3 pt-2 border-top">
+        <SectionHeader
+          title="Sözleşmeler"
+          addLabel="Sözleşme Ekle"
+          addId="party-contract-add"
+          onAdd={() => patch({
+            contracts: [...contracts, { contractNo: '', startDate: todayIso, endDate: '', amount: 0 }],
+          })}
+        />
+        {contracts.length === 0 && <div className="text-body-secondary small">Kayıtlı sözleşme yok.</div>}
+        {contracts.map((contract, index) => (
+          <CCard key={index} className="border">
+            <CCardBody className="d-flex align-items-end gap-2 flex-wrap">
+              <div className="row g-3 flex-grow-1">
+                <div className="col-sm-3">
+                  <Field id={`party-contract-${index}-no`} label="Sözleşme No">
+                    <CFormInput id={`party-contract-${index}-no`} size="sm" required maxLength={60} value={contract.contractNo} onChange={event => patch({ contracts: replaceAt(contracts, index, { contractNo: event.target.value }) })} />
+                  </Field>
+                </div>
+                <div className="col-sm-3">
+                  <Field id={`party-contract-${index}-start`} label="Başlangıç Tarihi">
+                    <CFormInput id={`party-contract-${index}-start`} size="sm" type="date" value={contract.startDate ?? ''} onChange={event => patch({ contracts: replaceAt(contracts, index, { startDate: event.target.value || null }) })} />
+                  </Field>
+                </div>
+                <div className="col-sm-3">
+                  <Field id={`party-contract-${index}-end`} label="Bitiş Tarihi">
+                    <CFormInput id={`party-contract-${index}-end`} size="sm" type="date" value={contract.endDate ?? ''} onChange={event => patch({ contracts: replaceAt(contracts, index, { endDate: event.target.value || null }) })} />
+                  </Field>
+                </div>
+                <div className="col-sm-3">
+                  <Field id={`party-contract-${index}-amount`} label="Sözleşme Tutarı (TL)">
+                    <CFormInput id={`party-contract-${index}-amount`} size="sm" type="number" min="0" step="0.01" value={String(contract.amount ?? 0)} onChange={event => patch({ contracts: replaceAt(contracts, index, { amount: Number(event.target.value || 0) }) })} />
+                  </Field>
+                </div>
+              </div>
+              <RemoveButton label="Sözleşmeyi sil" onClick={() => patch({ contracts: removeAt(contracts, index) })} />
+            </CCardBody>
+          </CCard>
+        ))}
+      </div>
+
+      {/* 3. Genel Not */}
+      <div className="pt-2 border-top">
+        <Field id="party-card-note" label="Genel Not">
+          <CFormTextarea id="party-card-note" rows={3} maxLength={1000} value={draft.note} onChange={event => patch({ note: event.target.value })} />
+        </Field>
+      </div>
+    </div>
   );
 }

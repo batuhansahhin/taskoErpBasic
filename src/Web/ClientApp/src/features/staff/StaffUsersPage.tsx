@@ -98,6 +98,8 @@ export function StaffUsersPage() {
       label: 'E-posta',
       locked: true,
       render: row => <strong>{row.email}</strong>,
+      sortValue: row => row.email,
+      filter: { type: 'text', value: row => row.email },
     },
     {
       key: 'roles',
@@ -115,6 +117,9 @@ export function StaffUsersPage() {
           )}
         </div>
       ),
+      sortValue: row => row.roles.map(r => roleLabels[r] ?? r).join(', '),
+      filter: { type: 'text', value: row => row.roles.map(r => roleLabels[r] ?? r).join(', ') },
+      exportValue: row => row.roles.map(r => roleLabels[r] ?? r).join(', '),
     },
   ];
 
@@ -147,7 +152,7 @@ export function StaffUsersPage() {
           columns={columns}
           rows={filtered}
           rowKey={row => row.id}
-          onRowClick={openEdit}
+          exportFileName="personel-yetkileri"
           rowActions={rowActions}
           emptyText="Kullanıcı bulunamadı."
         />

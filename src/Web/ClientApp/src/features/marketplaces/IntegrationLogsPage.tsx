@@ -147,7 +147,6 @@ export function IntegrationLogsPage() {
         columns={columns}
         rows={rows.filter(row => matches(row, search.trim()))}
         rowKey={row => row.id}
-        onRowClick={setDetail}
         emptyText="Log yok."
         rowActions={row => [
           { key: 'view', label: 'İncele', icon: <Eye size={14} aria-hidden="true" />, onClick: () => setDetail(row) },

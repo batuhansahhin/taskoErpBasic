@@ -11,6 +11,12 @@ public class CustomerDetailDto : PartyCardDetailDto
 {
     public decimal CreditLimit { get; init; }
 
+    public RiskLimitAction RiskLimitAction { get; init; } = RiskLimitAction.Warn;
+
+    public bool IsBlacklisted { get; init; }
+
+    public decimal OpenOrderTotal { get; init; }
+
     public bool IsB2BDealer { get; init; }
 
     public string? DealerLoginCode { get; init; }

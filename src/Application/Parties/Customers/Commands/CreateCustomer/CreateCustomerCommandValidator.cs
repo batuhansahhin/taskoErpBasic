@@ -9,5 +9,6 @@ public class CreateCustomerCommandValidator : AbstractValidator<CreateCustomerCo
         RuleFor(v => v.CreditLimit)
             .GreaterThanOrEqualTo(0)
             .WithMessage("Kredi limiti negatif olamaz.");
+        RuleFor(v => v.RiskLimitAction).IsInEnum();
     }
 }

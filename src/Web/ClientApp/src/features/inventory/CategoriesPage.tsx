@@ -8,7 +8,7 @@ import {
   CFormSelect,
   CRow,
 } from '@coreui/react';
-import { Download, Pencil, Plus, Tags, Trash2 } from 'lucide-react';
+import { Pencil, Plus, Tags, Trash2 } from 'lucide-react';
 import { useUiPreferences } from '../../components/UiPreferencesContext';
 import {
   type ErpActiveFilterChip,
@@ -117,31 +117,6 @@ export function CategoriesPage() {
     if (!q) return true;
     return `${row.code} ${row.name} ${row.parentName}`.toLocaleLowerCase('tr-TR').includes(q);
   });
-
-  const exportCsv = () => {
-    const headers = ['Kod', 'Ad', 'Üst Kategori', 'Kart Tipi', 'Birim', 'Alış KDV', 'Satış KDV', 'Paketleme', 'Komisyon %'];
-    const lines = [
-      headers.join(';'),
-      ...visible.map(row => [
-        row.code,
-        `"${String(row.name || '').replace(/"/g, '""')}"`,
-        `"${String(row.parentName || '').replace(/"/g, '""')}"`,
-        cardTypeLabels[row.cardType] ?? row.cardType,
-        row.unitCode,
-        row.purchaseVatRate,
-        row.salesVatRate,
-        money(row.defaultPackagingCost),
-        row.defaultCommissionRate,
-      ].join(';')),
-    ];
-    const blob = new Blob([`\uFEFF${lines.join('\r\n')}`], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'urun-gruplari.csv';
-    link.click();
-    URL.revokeObjectURL(url);
-  };
 
   const openNew = () => {
     setDraft(blank());
@@ -253,14 +228,67 @@ export function CategoriesPage() {
     : [];
 
   const columns: ErpListColumn<StockCategoryItem>[] = [
-    { key: 'code', label: 'Kod', locked: true, render: row => <span className="tasko-code-link">{row.code}</span> },
-    { key: 'name', label: 'Ad', locked: true, render: row => <strong>{row.name}</strong> },
-    { key: 'parent', label: 'Üst Kategori', render: row => row.parentName || '—' },
-    { key: 'cardType', label: 'Kart Tipi', render: row => <ErpStatusBadge tone="info" label={cardTypeLabels[row.cardType] ?? row.cardType} /> },
-    { key: 'unit', label: 'Birim', render: row => row.unitCode },
-    { key: 'vat', label: 'Alış / Satış KDV', render: row => `%${row.purchaseVatRate} / %${row.salesVatRate}` },
-    { key: 'packaging', label: 'Paketleme', align: 'end', render: row => `${money(row.defaultPackagingCost)} TL` },
-    { key: 'commission', label: 'Komisyon %', align: 'end', render: row => `%${row.defaultCommissionRate}` },
+    {
+      key: 'code',
+      label: 'Kod',
+      locked: true,
+      render: row => <span className="tasko-code-link">{row.code}</span>,
+      sortValue: row => row.code,
+      filter: { type: 'text', value: row => row.code },
+    },
+    {
+      key: 'name',
+      label: 'Ad',
+      locked: true,
+      render: row => <strong>{row.name}</strong>,
+      sortValue: row => row.name,
+      filter: { type: 'text', value: row => row.name },
+    },
+    {
+      key: 'parent',
+      label: 'Üst Kategori',
+      render: row => row.parentName || '—',
+      sortValue: row => row.parentName || '',
+      filter: { type: 'text', value: row => row.parentName || '' },
+    },
+    {
+      key: 'cardType',
+      label: 'Kart Tipi',
+      render: row => <ErpStatusBadge tone="info" label={cardTypeLabels[row.cardType] ?? row.cardType} />,
+      sortValue: row => cardTypeLabels[row.cardType] ?? row.cardType,
+      filter: {
+        type: 'select',
+        options: Object.entries(cardTypeLabels).map(([value, label]) => ({ value, label })),
+        value: row => row.cardType,
+      },
+    },
+    {
+      key: 'unit',
+      label: 'Birim',
+      render: row => row.unitCode,
+      sortValue: row => row.unitCode,
+      filter: { type: 'text', value: row => row.unitCode },
+    },
+    {
+      key: 'vat',
+      label: 'Alış / Satış KDV',
+      render: row => `%${row.purchaseVatRate} / %${row.salesVatRate}`,
+      sortValue: row => row.salesVatRate,
+    },
+    {
+      key: 'packaging',
+      label: 'Paketleme',
+      align: 'end',
+      render: row => `${money(row.defaultPackagingCost)} TL`,
+      sortValue: row => row.defaultPackagingCost,
+    },
+    {
+      key: 'commission',
+      label: 'Komisyon %',
+      align: 'end',
+      render: row => `%${row.defaultCommissionRate}`,
+      sortValue: row => row.defaultCommissionRate,
+    },
   ];
 
   const showList = editing === null || formDisplayMode === 'drawer';
@@ -317,21 +345,15 @@ export function CategoriesPage() {
             </div>
           )}
           headerActions={(
-            <>
-              <CButton type="button" size="sm" color="light" className="tasko-btn-outline" onClick={exportCsv}>
-                <Download size={14} aria-hidden="true" />
-                <span>Dışa Aktar</span>
-              </CButton>
-              <CButton id="category-new" type="button" size="sm" color="primary" onClick={openNew}>
-                <Plus size={14} aria-hidden="true" />
-                <span>Yeni Kategori</span>
-              </CButton>
-            </>
+            <CButton id="category-new" type="button" size="sm" color="primary" onClick={openNew}>
+              <Plus size={14} aria-hidden="true" />
+              <span>Yeni Kategori</span>
+            </CButton>
           )}
           columns={columns}
           rows={visible}
           rowKey={row => row.id}
-          onRowClick={openRow}
+          exportFileName="urun-gruplari"
           emptyText="Kategori bulunamadı."
           rowActions={row => [
             { key: 'edit', label: 'Değiştir', icon: <Pencil size={14} aria-hidden="true" />, onClick: () => openRow(row) },

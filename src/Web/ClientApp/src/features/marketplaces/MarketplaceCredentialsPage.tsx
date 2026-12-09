@@ -349,7 +349,6 @@ export function MarketplaceCredentialsPage() {
           columns={columns}
           rows={rows.filter(row => matches(row, search.trim()))}
           rowKey={row => row.id}
-          onRowClick={row => edit(row)}
           emptyText="Bağlı mağaza yok."
           rowActions={row => [
             { key: 'edit', label: 'Değiştir', icon: <Pencil size={14} aria-hidden="true" />, onClick: () => edit(row) },

@@ -82,7 +82,7 @@ function SummaryBadge({ children }: { children: ReactNode }) {
   return <CBadge color="secondary" className="fw-normal">{children}</CBadge>;
 }
 
-function ExportButton({ onClick, disabled, label = 'Dışa Aktar' }: { onClick: () => void; disabled?: boolean; label?: string }) {
+function ExportButton({ onClick, disabled, label = 'Excel (.xlsx)' }: { onClick: () => void; disabled?: boolean; label?: string }) {
   return (
     <CButton type="button" size="sm" color="light" className="tasko-btn-outline" disabled={disabled} onClick={onClick}>
       <Download size={14} aria-hidden="true" />
@@ -128,14 +128,14 @@ export function StockExtractPage() {
   ];
 
   const columns: ErpListColumn<StockExtractLine>[] = [
-    { key: 'date', label: 'Tarih', locked: true, render: line => day(line.documentDate) },
-    { key: 'document', label: 'Fiş', locked: true, render: line => <span className="tasko-code-link">{line.documentNo}</span> },
-    { key: 'type', label: 'Tür', render: line => line.documentTitle },
-    { key: 'warehouse', label: 'Depo', render: line => line.warehouseName },
-    { key: 'in', label: 'Giriş', align: 'end', render: line => (line.inQuantity ? qty(line.inQuantity) : '—') },
-    { key: 'out', label: 'Çıkış', align: 'end', render: line => (line.outQuantity ? qty(line.outQuantity) : '—') },
-    { key: 'cost', label: 'Birim Maliyet', align: 'end', render: line => money(line.unitCost) },
-    { key: 'balance', label: 'Bakiye', align: 'end', render: line => <strong>{qty(line.balance)}</strong> },
+    { key: 'date', label: 'Tarih', locked: true, render: line => day(line.documentDate), sortValue: line => line.documentDate, filter: { type: 'text', value: line => day(line.documentDate) } },
+    { key: 'document', label: 'Fiş', locked: true, render: line => <span className="tasko-code-link">{line.documentNo}</span>, sortValue: line => line.documentNo, filter: { type: 'text', value: line => line.documentNo } },
+    { key: 'type', label: 'Tür', render: line => line.documentTitle, sortValue: line => line.documentTitle, filter: { type: 'text', value: line => line.documentTitle } },
+    { key: 'warehouse', label: 'Depo', render: line => line.warehouseName, sortValue: line => line.warehouseName, filter: { type: 'text', value: line => line.warehouseName } },
+    { key: 'in', label: 'Giriş', align: 'end', render: line => (line.inQuantity ? qty(line.inQuantity) : '—'), sortValue: line => line.inQuantity },
+    { key: 'out', label: 'Çıkış', align: 'end', render: line => (line.outQuantity ? qty(line.outQuantity) : '—'), sortValue: line => line.outQuantity },
+    { key: 'cost', label: 'Birim Maliyet', align: 'end', render: line => money(line.unitCost), sortValue: line => line.unitCost },
+    { key: 'balance', label: 'Bakiye', align: 'end', render: line => <strong>{qty(line.balance)}</strong>, sortValue: line => line.balance },
   ];
 
   return (
@@ -196,12 +196,12 @@ export function InventoryReportPage() {
   }, []);
 
   const columns: ErpListColumn<InventoryItem>[] = [
-    { key: 'code', label: 'Stok Kodu', locked: true, render: item => <span className="tasko-code-link">{item.code}</span> },
-    { key: 'name', label: 'Ürün', locked: true, render: item => <strong>{item.name}</strong> },
-    { key: 'barcode', label: 'Barkod', render: item => item.barcode || '—' },
-    { key: 'onHand', label: 'Eldeki Adet', align: 'end', render: item => qty(item.onHand) },
-    { key: 'cost', label: 'Birim Maliyet', align: 'end', render: item => money(item.unitCost) },
-    { key: 'value', label: 'Envanter Değeri', align: 'end', render: item => <strong>{money(item.inventoryValue)}</strong> },
+    { key: 'code', label: 'Stok Kodu', locked: true, render: item => <span className="tasko-code-link">{item.code}</span>, sortValue: item => item.code, filter: { type: 'text', value: item => item.code } },
+    { key: 'name', label: 'Ürün', locked: true, render: item => <strong>{item.name}</strong>, sortValue: item => item.name, filter: { type: 'text', value: item => item.name } },
+    { key: 'barcode', label: 'Barkod', render: item => item.barcode || '—', sortValue: item => item.barcode ?? '', filter: { type: 'text', value: item => item.barcode ?? '' } },
+    { key: 'onHand', label: 'Eldeki Adet', align: 'end', render: item => qty(item.onHand), sortValue: item => item.onHand },
+    { key: 'cost', label: 'Birim Maliyet', align: 'end', render: item => money(item.unitCost), sortValue: item => item.unitCost },
+    { key: 'value', label: 'Envanter Değeri', align: 'end', render: item => <strong>{money(item.inventoryValue)}</strong>, sortValue: item => item.inventoryValue },
   ];
 
   return (
@@ -392,11 +392,11 @@ export function CustomerReportPage() {
   };
 
   const columns: ErpListColumn<BalanceRow>[] = [
-    { key: 'code', label: 'Cari Kodu', locked: true, render: row => <span className="tasko-code-link">{row.code}</span> },
-    { key: 'name', label: 'Ünvan', locked: true, render: row => <strong>{row.name}</strong> },
-    { key: 'debit', label: 'Borç', align: 'end', render: row => money(row.debit) },
-    { key: 'credit', label: 'Alacak', align: 'end', render: row => money(row.credit) },
-    { key: 'balance', label: 'Bakiye', align: 'end', render: row => <strong>{money(row.balance)}</strong> },
+    { key: 'code', label: 'Cari Kodu', locked: true, render: row => <span className="tasko-code-link">{row.code}</span>, sortValue: row => row.code, filter: { type: 'text', value: row => row.code } },
+    { key: 'name', label: 'Ünvan', locked: true, render: row => <strong>{row.name}</strong>, sortValue: row => row.name, filter: { type: 'text', value: row => row.name } },
+    { key: 'debit', label: 'Borç', align: 'end', render: row => money(row.debit), sortValue: row => row.debit },
+    { key: 'credit', label: 'Alacak', align: 'end', render: row => money(row.credit), sortValue: row => row.credit },
+    { key: 'balance', label: 'Bakiye', align: 'end', render: row => <strong>{money(row.balance)}</strong>, sortValue: row => row.balance },
   ];
 
   const activeFilters: ErpActiveFilterChip[] = isCustomer
@@ -445,7 +445,7 @@ export function CustomerReportPage() {
         columns={columns}
         rows={rows}
         rowKey={row => row.id}
-        onRowClick={openExtract}
+        exportFileName={isCustomer ? 'cari-bakiye' : 'tedarikci-bakiye'}
         emptyText="Bakiye yok."
         rowActions={row => [
           { key: 'extract', label: 'Cari Ekstre', icon: <ScrollText size={14} aria-hidden="true" />, onClick: () => openExtract(row) },

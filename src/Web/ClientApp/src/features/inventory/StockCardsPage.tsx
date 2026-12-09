@@ -7,7 +7,6 @@ import {
   CButton,
   CCard,
   CCardBody,
-  CCardFooter,
   CCol,
   CFormCheck,
   CFormInput,
@@ -16,8 +15,6 @@ import {
   CFormSwitch,
   CFormTextarea,
   CInputGroup,
-  COffcanvas,
-  COffcanvasBody,
   CRow,
   CTable,
   CTableBody,
@@ -27,11 +24,9 @@ import {
   CTableRow,
 } from '@coreui/react';
 import {
-  ArrowLeft,
   Boxes,
   ClipboardList,
   Copy,
-  Download,
   Eye,
   FileSpreadsheet,
   FileText,
@@ -40,17 +35,18 @@ import {
   Pencil,
   Percent,
   Plus,
-  Star,
   Tag,
   Trash2,
 } from 'lucide-react';
-import { readFavorites, toggleFavorite } from '../../app/favorites';
 import { useUiPreferences } from '../../components/UiPreferencesContext';
 import { panelPath } from '../../app/surfaces';
 import { AdornedSelect } from '../../shared/components/AdornedSelect';
 import { EntityLookupModal, categoryLookupColumns, partyLookupColumns } from '../../shared/components/EntityLookupModal';
 import {
   type ErpActiveFilterChip,
+  type ErpFormExtraAction,
+  ErpFormShell,
+  type ErpFormTab,
   type ErpListColumn,
   ErpListView,
   ErpStatusBadge,
@@ -399,29 +395,6 @@ export function StockCardsPage() {
     return [row.code, row.name, row.barcode, row.categoryCode].filter(Boolean).join(' ').toLocaleLowerCase('tr-TR').includes(q);
   });
 
-  const exportCsv = () => {
-    const headers = ['Kod', 'Barkod', 'Ad', 'Kategori', 'Eldeki Stok', 'Satış Fiyatı', 'Durum'];
-    const lines = [
-      headers.join(';'),
-      ...visibleRows.map(row => [
-        row.code,
-        row.barcode ?? '',
-        `"${String(row.name || '').replace(/"/g, '""')}"`,
-        row.categoryCode,
-        qty(row.onHand),
-        money(row.storePrice),
-        row.isActive ? 'Aktif' : 'Pasif',
-      ].join(';')),
-    ];
-    const blob = new Blob([`\uFEFF${lines.join('\r\n')}`], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'urun-listesi.csv';
-    link.click();
-    URL.revokeObjectURL(url);
-  };
-
   const openNew = () => {
     const next = categories.find(item => item.code === '000') ?? categories[0];
     setDraft(blankDraft(next));
@@ -655,13 +628,12 @@ export function StockCardsPage() {
     setDraft(current => ({ ...draftFromDetail(card), imageUrl: current.imageUrl, imageCover: current.imageCover }));
   };
 
-  const uploadImage = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const uploadImage = async () => {
     if (!editor || editor === 'new') return;
     setSaving(true);
     setError('');
     try {
-      const fileInput = event.currentTarget.elements.namedItem('file') as HTMLInputElement | null;
+      const fileInput = document.querySelector<HTMLInputElement>('#stock-card-image-file');
       const file = fileInput?.files?.[0];
       if (file) {
         const body = new FormData();
@@ -719,122 +691,50 @@ export function StockCardsPage() {
       }
     };
 
-    const favPath = panelPath('/stok/kartlar');
-    const isFav = readFavorites().includes(favPath);
+    const extraActions: ErpFormExtraAction[] = isReadOnly
+      ? [{ key: 'edit', label: 'Değiştir', icon: <Pencil size={14} aria-hidden="true" />, onClick: () => setMode('edit') }]
+      : [
+          {
+            key: 'continue',
+            label: 'Kaydet ve Devam Et',
+            icon: <Plus size={14} aria-hidden="true" />,
+            disabled: saving,
+            onClick: () => save(null, true),
+          },
+          ...(!isNew
+            ? [{ key: 'view', label: 'İncele Modu', icon: <Eye size={14} aria-hidden="true" />, onClick: cancelEdit }]
+            : []),
+        ];
 
-    editorView = (
-      <div className="d-flex flex-column gap-3">
-        <header className="tasko-detail-header">
-          <div>
-            <nav className="tasko-breadcrumb" aria-label="Konum">
-              <span>Stok Yönetimi</span>
-              <span>/</span>
-              <button type="button" onClick={() => { setEditor(null); setDetail(null); }}>Ürün Listesi</button>
-            </nav>
-            <div className="tasko-detail-title-row">
-              <span className="tasko-page-header-icon" aria-hidden="true">
-                <Package size={20} strokeWidth={2.1} />
-              </span>
-              <h1>{isNew ? 'Yeni Stok Kartı' : (draft.name || detail?.name || 'Stok Kartı')}</h1>
-              <span className="tasko-code-pill">{displayCode}</span>
-            </div>
+    const summaryStrip = (
+      <CCard className="tasko-cui-card" id="stock-card-summary">
+        <CCardBody className="tasko-highlight-5">
+          <div className="metric-cell">
+            <small>Durum</small>
+            <ErpStatusBadge tone={statusTone} label={statusLabel} />
           </div>
-
-          <div className="tasko-detail-actions">
-            <CButton
-              type="button"
-              size="sm"
-              color="light"
-              className={isFav ? 'tasko-fav-icon-btn is-saved' : 'tasko-fav-icon-btn'}
-              title={isFav ? 'Favorilerden çıkar' : 'Favorilere ekle'}
-              aria-label={isFav ? 'Favorilerden çıkar' : 'Favorilere ekle'}
-              onClick={() => { toggleFavorite(favPath); setMessage(isFav ? 'Favorilerden çıkarıldı.' : 'Favorilere eklendi.'); }}
-            >
-              <Star size={15} fill={isFav ? 'currentColor' : 'none'} aria-hidden="true" />
-            </CButton>
-            {!isNew && (
-              <CButton
-                type="button"
-                size="sm"
-                color="light"
-                className="tasko-btn-outline"
-                onClick={() => (isReadOnly ? setMode('edit') : cancelEdit())}
-              >
-                {isReadOnly ? (
-                  <>
-                    <Pencil size={14} aria-hidden="true" />
-                    <span>Değiştir</span>
-                  </>
-                ) : (
-                  <>
-                    <Eye size={14} aria-hidden="true" />
-                    <span>İncele Modu</span>
-                  </>
-                )}
-              </CButton>
-            )}
-            <CButton
-              color="light"
-              size="sm"
-              className="tasko-btn-ghost"
-              onClick={() => { setEditor(null); setDetail(null); }}
-            >
-              <ArrowLeft size={14} aria-hidden="true" />
-              <span>Ürün Listesi</span>
-            </CButton>
+          <div className="metric-cell">
+            <small>Toplam Stok</small>
+            <strong>{qty(detail?.onHand)} {draft.unitCode}</strong>
           </div>
-        </header>
+          <div className="metric-cell">
+            <small>Rezerve Stok</small>
+            <strong>{qty(detail?.reservedQuantity)} {draft.unitCode}</strong>
+          </div>
+          <div className="metric-cell">
+            <small>Kategori</small>
+            <strong>{displayCategory}</strong>
+          </div>
+          <div className="metric-cell">
+            <small>Kart Tipi</small>
+            <strong>{cardTypeLabels[draft.cardType] ?? draft.cardType}</strong>
+          </div>
+        </CCardBody>
+      </CCard>
+    );
 
-        {error && <CAlert color="danger" className="mb-0 py-2 small">{error}</CAlert>}
-        {message && <CAlert color="success" className="mb-0 py-2 small">{message}</CAlert>}
-
-        <CCard className="tasko-cui-card" id="stock-card-summary">
-          <CCardBody className="tasko-highlight-5">
-            <div className="metric-cell">
-              <small>Durum</small>
-              <ErpStatusBadge tone={statusTone} label={statusLabel} />
-            </div>
-            <div className="metric-cell">
-              <small>Toplam Stok</small>
-              <strong>{qty(detail?.onHand)} {draft.unitCode}</strong>
-            </div>
-            <div className="metric-cell">
-              <small>Rezerve Stok</small>
-              <strong>{qty(detail?.reservedQuantity)} {draft.unitCode}</strong>
-            </div>
-            <div className="metric-cell">
-              <small>Kategori</small>
-              <strong>{displayCategory}</strong>
-            </div>
-            <div className="metric-cell">
-              <small>Kart Tipi</small>
-              <strong>{cardTypeLabels[draft.cardType] ?? draft.cardType}</strong>
-            </div>
-          </CCardBody>
-        </CCard>
-
-        <CCard className="tasko-cui-card">
-          <div className="tasko-vertical-shell">
-            <aside className="tasko-vertical-tabs" role="tablist" aria-orientation="vertical">
-              {cardTabs.map(item => {
-                const TabIcon = item.icon;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={tab === item.id}
-                    className={tab === item.id ? 'vtab-btn is-active' : 'vtab-btn'}
-                    onClick={() => setTab(item.id)}
-                  >
-                    <TabIcon size={16} strokeWidth={1.9} aria-hidden="true" />
-                    <span>{item.label}</span>
-                  </button>
-                );
-              })}
-            </aside>
-
-            <div className="tasko-vertical-content tasko-calm-form">
+    const tabContent = (
+      <div className="tasko-calm-form">
               {tab === 'general' && (
                 <>
                   <SectionHead
@@ -867,7 +767,7 @@ export function StockCardsPage() {
                       <CCol xs={12}><ReadField label="Açıklama" value={draft.description} /></CCol>
                     </CRow>
                   ) : (
-                    <form id="stock-card-form" onSubmit={event => save(event, false)}>
+                    <div id="stock-card-form">
                       <div className="tasko-form-section">
                         <div className="tasko-form-section-title">Temel Bilgiler</div>
                         <CRow className="g-3">
@@ -1086,7 +986,7 @@ export function StockCardsPage() {
                           />
                         </div>
                       </div>
-                    </form>
+                    </div>
                   )}
                 </>
               )}
@@ -1109,7 +1009,7 @@ export function StockCardsPage() {
                       <CCol md={3}><ReadField label="Ortalama Birim Maliyet" value={`${money(detail?.unitCost)} TL`} /></CCol>
                     </CRow>
                   ) : (
-                    <form id="stock-card-levels" onSubmit={event => save(event, false)}>
+                    <div id="stock-card-levels">
                       <CRow className="g-2">
                         <CCol md={3}>
                           <CFormLabel htmlFor="stock-card-critical">Min / Kritik Stok</CFormLabel>
@@ -1137,7 +1037,7 @@ export function StockCardsPage() {
                           />
                         </CCol>
                       </CRow>
-                    </form>
+                    </div>
                   )}
 
                   {isNew ? (
@@ -1229,7 +1129,7 @@ export function StockCardsPage() {
                       <CCol md={6}><ReadField label="Vitrin Adresi (Slug)" value={draft.slug} /></CCol>
                     </CRow>
                   ) : (
-                    <form id="stock-card-prices" onSubmit={event => save(event, false)}>
+                    <div id="stock-card-prices">
                       <CRow className="g-2">
                         <CCol md={3}>
                           <CFormLabel htmlFor="stock-card-purchase-price">Baz Alış (TL)</CFormLabel>
@@ -1299,7 +1199,7 @@ export function StockCardsPage() {
                           <CFormTextarea id="stock-card-web" rows={2} value={draft.webDescription} onChange={event => setDraft(current => ({ ...current, webDescription: event.target.value }))} />
                         </CCol>
                       </CRow>
-                    </form>
+                    </div>
                   )}
 
                   <div>
@@ -1313,7 +1213,7 @@ export function StockCardsPage() {
                     <div>
                       <h4 className="h6 fw-semibold mb-2">Ürün Görselleri</h4>
                       {!isReadOnly && (
-                        <form id="stock-card-images" onSubmit={uploadImage} className="mb-2">
+                        <div id="stock-card-images" className="mb-2">
                           <CRow className="g-2 align-items-end">
                             <CCol md={4}>
                               <CFormLabel htmlFor="stock-card-image-file">Dosya</CFormLabel>
@@ -1327,10 +1227,10 @@ export function StockCardsPage() {
                               <CFormCheck id="stock-card-image-cover" label="Kapak" checked={draft.imageCover} onChange={event => setDraft(current => ({ ...current, imageCover: event.target.checked }))} />
                             </CCol>
                             <CCol md={2}>
-                              <CButton type="submit" size="sm" color="primary" disabled={saving}>Ekle</CButton>
+                              <CButton type="button" size="sm" color="primary" disabled={saving} onClick={uploadImage}>Ekle</CButton>
                             </CCol>
                           </CRow>
-                        </form>
+                        </div>
                       )}
                       <ul id="stock-card-image-list" className="d-flex flex-wrap gap-2 list-unstyled mb-0">
                         {(detail?.images ?? []).length === 0 && <li className="text-body-secondary small">Görsel yok.</li>}
@@ -1393,7 +1293,7 @@ export function StockCardsPage() {
                       )}
                     </div>
                   ) : (
-                    <form id="stock-card-variants" onSubmit={event => save(event, false)}>
+                    <div id="stock-card-variants">
                       <CRow className="g-2">
                         <CCol md={4}>
                           <CFormLabel htmlFor="stock-card-parent">Ana Ürün</CFormLabel>
@@ -1494,7 +1394,7 @@ export function StockCardsPage() {
                           </CCol>
                         )}
                       </CRow>
-                    </form>
+                    </div>
                   )}
                 </>
               )}
@@ -1518,7 +1418,7 @@ export function StockCardsPage() {
                       <CCol md={6}><ReadField label="Kategori Komisyon Varsayılanı" value={`%${draft.commissionRate}`} /></CCol>
                     </CRow>
                   ) : (
-                    <form id="stock-card-rates" onSubmit={event => save(event, false)}>
+                    <div id="stock-card-rates">
                       <CRow className="g-2">
                         <CCol md={3}>
                           <CFormLabel htmlFor="stock-card-purchase-discount">Alış İskonto (%)</CFormLabel>
@@ -1559,28 +1459,45 @@ export function StockCardsPage() {
                           </CFormSelect>
                         </CCol>
                       </CRow>
-                    </form>
+                    </div>
                   )}
                 </>
               )}
-            </div>
-          </div>
-
-          {!isReadOnly && (
-            <CCardFooter className="tasko-card-action-bar">
-              <CButton type="button" color="light" className="tasko-btn-ghost" onClick={cancelEdit}>
-                Vazgeç
-              </CButton>
-              <CButton id="stock-card-continue" type="button" color="light" className="tasko-btn-outline" disabled={saving} onClick={() => save(null, true)}>
-                Kaydet ve Devam Et
-              </CButton>
-              <CButton id="stock-card-save" type="button" color="primary" disabled={saving} onClick={() => save(null, false)}>
-                Kaydet
-              </CButton>
-            </CCardFooter>
-          )}
-        </CCard>
       </div>
+    );
+
+    const shellTabs: ErpFormTab[] = cardTabs.map(item => {
+      const TabIcon = item.icon;
+      return {
+        key: item.id,
+        label: item.label,
+        icon: <TabIcon size={15} strokeWidth={1.9} aria-hidden="true" />,
+        content: tabContent,
+      };
+    });
+
+    editorView = (
+      <ErpFormShell
+        visible
+        icon={<Package size={18} strokeWidth={2.1} aria-hidden="true" />}
+        breadcrumb={['Stok Yönetimi', 'Stok Kartları']}
+        title={isNew ? 'Yeni Stok Kartı' : (draft.name || detail?.name || 'Stok Kartı')}
+        codeBadge={displayCode}
+        statusBadge={{ tone: statusTone, label: statusLabel }}
+        summaryStrip={summaryStrip}
+        error={error}
+        message={message}
+        tabs={shellTabs}
+        activeTab={tab}
+        onTabChange={key => setTab(key as (typeof cardTabs)[number]['id'])}
+        formId="stock-card-shell-form"
+        saveButtonId="stock-card-save"
+        saving={saving}
+        readOnly={isReadOnly}
+        extraActions={extraActions}
+        onClose={() => { setEditor(null); setDetail(null); }}
+        onSubmit={event => save(event, false)}
+      />
     );
 
     if (formDisplayMode === 'page') {
@@ -1611,32 +1528,48 @@ export function StockCardsPage() {
       label: 'Kod',
       locked: true,
       render: row => <span className="tasko-code-link">{row.code}</span>,
+      sortValue: row => row.code,
+      filter: { type: 'text', value: row => row.code },
     },
     {
       key: 'barcode',
       label: 'Barkod',
       render: row => row.barcode || '—',
+      sortValue: row => row.barcode ?? '',
+      filter: { type: 'text', value: row => row.barcode ?? '' },
     },
     {
       key: 'name',
       label: 'Ad',
       locked: true,
       render: row => <strong>{row.name}</strong>,
+      sortValue: row => row.name,
+      filter: { type: 'text', value: row => row.name },
     },
     {
       key: 'category',
       label: 'Kategori',
       render: row => <ErpStatusBadge tone="info" label={row.categoryCode} />,
+      sortValue: row => row.categoryCode,
+      filter: {
+        type: 'select',
+        options: categories.map(item => ({ value: item.code, label: `${item.code} — ${item.name}` })),
+        value: row => row.categoryCode,
+      },
     },
     {
       key: 'onHand',
       label: 'Eldeki Stok',
+      align: 'end',
       render: row => qty(row.onHand),
+      sortValue: row => row.onHand,
     },
     {
       key: 'storePrice',
       label: 'Satış Fiyatı',
+      align: 'end',
       render: row => <strong>{money(row.storePrice)} TL</strong>,
+      sortValue: row => row.storePrice,
     },
     {
       key: 'status',
@@ -1647,6 +1580,15 @@ export function StockCardsPage() {
           label={row.isActive ? 'Aktif' : 'Pasif'}
         />
       ),
+      sortValue: row => (row.isActive ? 'Aktif' : 'Pasif'),
+      filter: {
+        type: 'select',
+        options: [
+          { value: 'active', label: 'Aktif' },
+          { value: 'passive', label: 'Pasif' },
+        ],
+        value: row => (row.isActive ? 'active' : 'passive'),
+      },
     },
   ];
 
@@ -1698,21 +1640,15 @@ export function StockCardsPage() {
         </>
       )}
       headerActions={(
-        <>
-          <CButton type="button" size="sm" color="light" className="tasko-btn-outline" onClick={exportCsv}>
-            <Download size={14} aria-hidden="true" />
-            <span>Dışa Aktar</span>
-          </CButton>
-          <CButton id="stock-card-new" type="button" size="sm" color="primary" onClick={openNew}>
-            <Plus size={14} aria-hidden="true" />
-            <span>Yeni Stok Kartı</span>
-          </CButton>
-        </>
+        <CButton id="stock-card-new" type="button" size="sm" color="primary" onClick={openNew}>
+          <Plus size={14} aria-hidden="true" />
+          <span>Yeni Stok Kartı</span>
+        </CButton>
       )}
       columns={columns}
       rows={visibleRows}
       rowKey={row => row.id}
-      onRowClick={row => openCard(row, 'view')}
+      exportFileName="stok-kartlari"
       emptyText="Filtreye uygun ürün bulunamadı."
       rowActions={row => [
         {
@@ -1757,19 +1693,7 @@ export function StockCardsPage() {
       ]}
       />
 
-      {editor !== null && formDisplayMode === 'drawer' && (
-        <COffcanvas
-          placement="end"
-          visible
-          onHide={() => { setEditor(null); setDetail(null); }}
-          className="tasko-form-drawer"
-          style={{ width: '920px', maxWidth: '96vw' }}
-        >
-          <COffcanvasBody className="p-3 overflow-auto">
-            {editorView}
-          </COffcanvasBody>
-        </COffcanvas>
-      )}
+      {editorView}
     </>
   );
 }
