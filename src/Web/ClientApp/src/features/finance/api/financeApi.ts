@@ -1,5 +1,6 @@
 import { http } from '../../../shared/api/httpClient';
 import type {
+  CashAccountType,
   CustomerLedgerEntryType,
   EArchiveProvider,
   PartyAddressType,
@@ -379,4 +380,48 @@ export function listPartyTransactions(filter: { dateFrom: string; dateTo: string
   const params = new URLSearchParams({ dateFrom: filter.dateFrom, dateTo: filter.dateTo });
   if (filter.party) params.set('party', filter.party);
   return http<PartyTransaction[]>(`/api/PartyTransactions?${params.toString()}`);
+}
+
+/** Kasa kartı (Sprint 5.1): nakit veya şirket kredi kartı, kategori 100.01, yalnız TL. */
+export type CashAccount = {
+  id: number;
+  code: string;
+  name: string;
+  accountType: CashAccountType;
+  accountCategory: string;
+  description: string | null;
+  isActive: boolean;
+  /** Hareket görmüş kasa: tip değişmez, kart silinmez. */
+  isLocked: boolean;
+};
+
+export type CashAccountForm = { nextCode: string; accountCategory: string };
+
+export type CashAccountInput = {
+  /** Yeni kartta boş; kod kasa kartı serisinden gelir. */
+  code: string | null;
+  name: string;
+  accountType: CashAccountType | null;
+  description: string | null;
+  isActive: boolean;
+};
+
+export function listCashAccounts() {
+  return http<CashAccount[]>('/api/CashAccounts');
+}
+
+export function getCashAccountForm() {
+  return http<CashAccountForm>('/api/CashAccounts/form');
+}
+
+export function createCashAccount(input: CashAccountInput) {
+  return http<CashAccount>('/api/CashAccounts', { method: 'POST', body: JSON.stringify(input) });
+}
+
+export function updateCashAccount(id: number, input: CashAccountInput) {
+  return http<CashAccount>(`/api/CashAccounts/${id}`, { method: 'PUT', body: JSON.stringify(input) });
+}
+
+export function deleteCashAccount(id: number) {
+  return http<void>(`/api/CashAccounts/${id}`, { method: 'DELETE' });
 }

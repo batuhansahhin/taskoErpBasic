@@ -134,12 +134,20 @@ export function navigation(isDev: boolean): NavItem[] {
       roles: finance,
       children: [
         {
-          id: 'cari-hesaplar',
-          title: 'Cari Hesaplar',
+          id: 'finans-kartlari',
+          title: 'Finans Kartları',
           roles: finance,
           children: [
             { id: 'musteriler', title: 'Müşteriler', to: panelPath('/finans/musteriler'), roles: finance },
             { id: 'tedarikciler', title: 'Tedarikçiler', to: panelPath('/finans/tedarikciler'), roles: finance },
+            { id: 'kasalar', title: 'Kasa Kartları', to: panelPath('/finans/kasalar'), roles: finance },
+          ],
+        },
+        {
+          id: 'finans-hareketleri',
+          title: 'Finans Hareketleri',
+          roles: finance,
+          children: [
             { id: 'cari-hareketler', title: 'Cari Hareket Listesi', to: panelPath('/finans/cari-hareketler'), roles: finance },
           ],
         },
