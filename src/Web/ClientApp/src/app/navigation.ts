@@ -35,34 +35,17 @@ export function navigation(_isDev: boolean): NavItem[] {
             { id: 'kategoriler', title: 'Stok Kartı Kategori Listesi', to: panelPath('/stok/kategoriler'), roles: ['Administrator', 'StockClerk'] },
           ],
         },
+        { id: 'depolar', title: 'Depo Kartları Listesi', to: panelPath('/stok/depolar'), roles: ['Administrator', 'StockClerk'] },
         {
-          id: 'depo-kartlari-grubu',
-          title: 'Depo Kartları ve Kategorileri',
-          roles: ['Administrator', 'StockClerk'],
-          children: [
-            { id: 'depolar', title: 'Depo Kartları Listesi', to: panelPath('/stok/depolar'), roles: ['Administrator', 'StockClerk'] },
-          ],
-        },
-        {
-          id: 'stok-giris-grubu',
-          title: 'Stok Hareketleri Giriş',
+          id: 'stok-hareketleri-grubu',
+          title: 'Stok Hareketleri',
           roles: ['Administrator', 'StockClerk'],
           children: [
             { id: 'devir-giris', title: 'Devir Giriş Listesi', to: panelPath('/stok/devir-giris'), roles: ['Administrator', 'StockClerk'] },
             { id: 'kabul', title: 'Manuel Giriş Listesi', to: panelPath('/stok/mal-kabul'), roles: ['Administrator', 'StockClerk'] },
-            { id: 'diger-giris', title: 'Diğer Giriş Listesi', to: panelPath('/stok/diger-giris'), roles: ['Administrator', 'StockClerk'] },
-            { id: 'sayim', title: 'Sayım Yap (Giriş/Çıkış Farkı)', to: panelPath('/stok/sayim'), roles: ['Administrator', 'StockClerk'] },
-          ],
-        },
-        {
-          id: 'stok-cikis-grubu',
-          title: 'Stok Hareketleri Çıkış',
-          roles: ['Administrator', 'StockClerk'],
-          children: [
-            { id: 'diger-cikis', title: 'Diğer Çıkış Listesi', to: panelPath('/stok/diger-cikis'), roles: ['Administrator', 'StockClerk'] },
-            { id: 'fire', title: 'Fire Çıkış Listesi', to: panelPath('/stok/fire'), roles: ['Administrator', 'StockClerk'] },
-            { id: 'sarf-cikis', title: 'İşletme İçi Sarf Çıkış Listesi', to: panelPath('/stok/sarf-cikis'), roles: ['Administrator', 'StockClerk'] },
+            { id: 'sayim', title: 'Sayım Yap', to: panelPath('/stok/sayim'), roles: ['Administrator', 'StockClerk'] },
             { id: 'manuel-cikis', title: 'Manuel Çıkış Listesi', to: panelPath('/stok/manuel-cikis'), roles: ['Administrator', 'StockClerk'] },
+            { id: 'fire', title: 'Fire Çıkış Listesi', to: panelPath('/stok/fire'), roles: ['Administrator', 'StockClerk'] },
           ],
         },
         {
