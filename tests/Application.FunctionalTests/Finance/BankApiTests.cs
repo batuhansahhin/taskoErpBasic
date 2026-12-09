@@ -91,6 +91,48 @@ public class BankApiTests
     }
 
     [Test]
+    public async Task SwiftIsOptionalButUniqueWhenGiven()
+    {
+        using var client = await _factory.LoginAsAsync("Finance");
+        var form = await client.GetFromJsonAsync<BankFormDto>("/api/Banks/form");
+        var categoryId = form!.DefaultCategoryId;
+
+        var first = await CreateBankAsync(client, "Kodsuz Bir", null, categoryId);
+        var second = await CreateBankAsync(client, "Kodsuz İki", "", categoryId);
+        first.SwiftCode.ShouldBeNull();
+        second.SwiftCode.ShouldBeNull();
+        first.Code.ShouldBe("BNK-0001");
+        second.Code.ShouldBe("BNK-0002");
+    }
+
+    [Test]
+    public async Task ImportAddsTheDefaultBankListOnceWithKnownSwiftAndInactiveBanks()
+    {
+        using var client = await _factory.LoginAsAsync("Finance");
+
+        var first = await client.PostAsync("/api/Banks/import-defaults", null);
+        first.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var result = (await first.Content.ReadFromJsonAsync<ImportBanksResultDto>())!;
+        result.Imported.ShouldBe(31);
+        result.Skipped.ShouldBe(0);
+
+        var banks = (await client.GetFromJsonAsync<List<BankDto>>("/api/Banks"))!;
+        banks.Count.ShouldBe(31);
+        banks.Select(item => item.Code).Distinct().Count().ShouldBe(31);
+        banks.Single(item => item.Name == "GARANTİ BANKASI").SwiftCode.ShouldBe("TGBATRIS");
+        banks.Single(item => item.Name == "DENİZBANK").SwiftCode.ShouldBeNull();
+        banks.Single(item => item.Name == "CİTİBANK").IsActive.ShouldBeFalse();
+        banks.All(item => item.CategoryCode == "102.01").ShouldBeTrue();
+
+        var again = (await (await client.PostAsync("/api/Banks/import-defaults", null)).Content.ReadFromJsonAsync<ImportBanksResultDto>())!;
+        again.Imported.ShouldBe(0);
+        again.Skipped.ShouldBe(31);
+
+        var accountForm = await client.GetFromJsonAsync<BankAccountFormDto>("/api/BankAccounts/form");
+        accountForm!.Banks.Count.ShouldBe(29);
+    }
+
+    [Test]
     public async Task StockClerkCannotReadOrCreateBanks()
     {
         using var clerk = await _factory.LoginAsAsync("StockClerk");
@@ -99,7 +141,7 @@ public class BankApiTests
             .StatusCode.ShouldBe(HttpStatusCode.Forbidden);
     }
 
-    private static async Task<BankDto> CreateBankAsync(HttpClient client, string name, string swift, int categoryId)
+    private static async Task<BankDto> CreateBankAsync(HttpClient client, string name, string? swift, int categoryId)
     {
         var response = await client.PostAsJsonAsync("/api/Banks", new SaveBankCommand { Name = name, SwiftCode = swift, CardCategoryId = categoryId });
         response.StatusCode.ShouldBe(HttpStatusCode.Created);

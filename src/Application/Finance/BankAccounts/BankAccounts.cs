@@ -22,7 +22,7 @@ public class BankAccountDto
 
     public string BankName { get; init; } = string.Empty;
 
-    public string SwiftCode { get; init; } = string.Empty;
+    public string? SwiftCode { get; init; }
 
     public string? BranchName { get; init; }
 
@@ -52,7 +52,7 @@ public class BankOptionDto
 
     public string Name { get; init; } = string.Empty;
 
-    public string SwiftCode { get; init; } = string.Empty;
+    public string? SwiftCode { get; init; }
 
     public string CategoryCode { get; init; } = string.Empty;
 

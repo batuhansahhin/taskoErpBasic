@@ -483,7 +483,6 @@ namespace Tasko.Infrastructure.Data.Migrations
                         .HasColumnType("nvarchar(120)");
 
                     b.Property<string>("SwiftCode")
-                        .IsRequired()
                         .HasMaxLength(11)
                         .HasColumnType("nvarchar(11)");
 
@@ -498,7 +497,8 @@ namespace Tasko.Infrastructure.Data.Migrations
                         .IsUnique();
 
                     b.HasIndex("CompanyId", "SwiftCode")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("[SwiftCode] IS NOT NULL");
 
                     b.ToTable("Banks", (string)null);
                 });

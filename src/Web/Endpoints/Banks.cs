@@ -11,6 +11,7 @@ public class Banks : IEndpointGroup
         groupBuilder.MapGet(GetBanks);
         groupBuilder.MapGet(GetBankForm, "form");
         groupBuilder.MapPost(CreateBank);
+        groupBuilder.MapPost(ImportDefaultBanks, "import-defaults");
         groupBuilder.MapPut(UpdateBank, "{id:int}");
         groupBuilder.MapDelete(DeleteBank, "{id:int}");
     }
@@ -29,6 +30,11 @@ public class Banks : IEndpointGroup
     {
         var created = await sender.Send(command with { Id = null });
         return TypedResults.Created($"/api/Banks/{created.Id}", created);
+    }
+
+    public static async Task<Ok<ImportBanksResultDto>> ImportDefaultBanks(ISender sender)
+    {
+        return TypedResults.Ok(await sender.Send(new ImportDefaultBanksCommand()));
     }
 
     public static async Task<Ok<BankDto>> UpdateBank(ISender sender, int id, SaveBankCommand command)

@@ -9,7 +9,8 @@ public class Bank : BaseAuditableEntity
 
     public string Name { get; set; } = string.Empty;
 
-    public string SwiftCode { get; set; } = string.Empty;
+    /// <summary>İsteğe bağlı; girilirse geçerli BIC olmalı ve firma içinde tekildir.</summary>
+    public string? SwiftCode { get; set; }
 
     public int CardCategoryId { get; set; }
 

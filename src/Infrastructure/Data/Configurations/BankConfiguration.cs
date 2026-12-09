@@ -39,11 +39,11 @@ public class BankConfiguration : IEntityTypeConfiguration<Bank>
         builder.ToTable("Banks");
         builder.Property(bank => bank.Code).HasMaxLength(32).IsRequired();
         builder.Property(bank => bank.Name).HasMaxLength(120).IsRequired();
-        builder.Property(bank => bank.SwiftCode).HasMaxLength(11).IsRequired();
+        builder.Property(bank => bank.SwiftCode).HasMaxLength(11);
 
         builder.HasIndex(bank => new { bank.CompanyId, bank.Code }).IsUnique();
         builder.HasIndex(bank => new { bank.CompanyId, bank.Name }).IsUnique();
-        builder.HasIndex(bank => new { bank.CompanyId, bank.SwiftCode }).IsUnique();
+        builder.HasIndex(bank => new { bank.CompanyId, bank.SwiftCode }).IsUnique().HasFilter("[SwiftCode] IS NOT NULL");
 
         builder.HasOne(bank => bank.Company)
             .WithMany()
