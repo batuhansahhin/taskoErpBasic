@@ -117,11 +117,6 @@ public class BulkUpdateB2CCatalogCommandHandler : IRequestHandler<BulkUpdateB2CC
             .Where(listing => ids.Contains(listing.ProductId))
             .ToListAsync(cancellationToken);
         var listingByProduct = listings.ToDictionary(listing => listing.ProductId);
-        var prices = await _context.ProductChannelPrices
-            .Where(price => price.CompanyId == companyId
-                && ids.Contains(price.StockCardId)
-                && (price.Channel == SalesChannel.B2C || price.Channel == SalesChannel.Store))
-            .ToListAsync(cancellationToken);
 
         var orderedCards = cards
             .OrderBy(card => listingByProduct.TryGetValue(card.Id, out var listing) ? listing.DisplayOrder : card.B2CDisplayOrder)
@@ -133,7 +128,7 @@ public class BulkUpdateB2CCatalogCommandHandler : IRequestHandler<BulkUpdateB2CC
         {
             if (!listingByProduct.TryGetValue(card.Id, out var listing))
             {
-                listing = await B2CIsolatedStore.GetOrCreateListingAsync(_context, card, prices, B2CIsolatedStore.SourcePanel, cancellationToken);
+                listing = await B2CIsolatedStore.GetOrCreateListingAsync(_context, card, B2CIsolatedStore.SourcePanel, cancellationToken);
                 listingByProduct[card.Id] = listing;
             }
 
@@ -142,13 +137,13 @@ public class BulkUpdateB2CCatalogCommandHandler : IRequestHandler<BulkUpdateB2CC
                 case B2CCatalogBulkAction.Publish:
                     await StockCardStorefront.ApplyAsync(
                         _context, card, card.Slug, card.WebDescription, true, card.IsPublishedOnB2B,
-                        card.B2BWholesalePrice, card.B2BMinOrderQuantity, cancellationToken);
+                        card.B2BMinOrderQuantity, cancellationToken);
                     listing.IsPublished = true;
                     break;
                 case B2CCatalogBulkAction.Unpublish:
                     await StockCardStorefront.ApplyAsync(
                         _context, card, card.Slug, card.WebDescription, false, card.IsPublishedOnB2B,
-                        card.B2BWholesalePrice, card.B2BMinOrderQuantity, cancellationToken);
+                        card.B2BMinOrderQuantity, cancellationToken);
                     listing.IsPublished = false;
                     listing.IsFeatured = false;
                     break;
@@ -160,7 +155,7 @@ public class BulkUpdateB2CCatalogCommandHandler : IRequestHandler<BulkUpdateB2CC
                     {
                         await StockCardStorefront.ApplyAsync(
                             _context, card, card.Slug, card.WebDescription, true, card.IsPublishedOnB2B,
-                            card.B2BWholesalePrice, card.B2BMinOrderQuantity, cancellationToken);
+                            card.B2BMinOrderQuantity, cancellationToken);
                         listing.IsPublished = true;
                     }
 
@@ -170,7 +165,7 @@ public class BulkUpdateB2CCatalogCommandHandler : IRequestHandler<BulkUpdateB2CC
                     listing.IsFeatured = false;
                     break;
                 case B2CCatalogBulkAction.UpdatePrice:
-                    ApplyPrice(card, listing, prices, companyId, request);
+                    ApplyPrice(card, listing, request);
                     break;
                 case B2CCatalogBulkAction.AutoOrder:
                     listing.DisplayOrder = order;
@@ -180,12 +175,7 @@ public class BulkUpdateB2CCatalogCommandHandler : IRequestHandler<BulkUpdateB2CC
 
             listing.SyncSource = B2CIsolatedStore.SourcePanel;
             listing.LastSyncedAt = DateTimeOffset.UtcNow;
-            var b2cPrice = prices.FirstOrDefault(price => price.StockCardId == card.Id && price.Channel == SalesChannel.B2C);
-            B2CIsolatedStore.MirrorListingToLegacy(card, listing, b2cPrice, companyId, created =>
-            {
-                _context.ProductChannelPrices.Add(created);
-                prices.Add(created);
-            });
+            B2CIsolatedStore.MirrorListingToCard(card, listing);
         }
 
         await _context.SaveChangesAsync(cancellationToken);
@@ -198,15 +188,13 @@ public class BulkUpdateB2CCatalogCommandHandler : IRequestHandler<BulkUpdateB2CC
     private void ApplyPrice(
         StockCard card,
         B2CProductListing listing,
-        List<ProductChannelPrice> prices,
-        int companyId,
         BulkUpdateB2CCatalogCommand request)
     {
-        var store = prices.FirstOrDefault(price => price.StockCardId == card.Id && price.Channel == SalesChannel.Store && price.IsActive);
+        decimal? store = card.StorePrice > 0 ? card.StorePrice : null;
         var next = request.PriceMode switch
         {
-            B2CCatalogPriceMode.CopyStorePrice => store?.SalePrice ?? 0m,
-            B2CCatalogPriceMode.PercentageAdjust => RoundMoney((store?.SalePrice ?? listing.B2CPrice) * (1m + (request.Percentage ?? 0m) / 100m)),
+            B2CCatalogPriceMode.CopyStorePrice => store ?? 0m,
+            B2CCatalogPriceMode.PercentageAdjust => RoundMoney((store ?? listing.B2CPrice) * (1m + (request.Percentage ?? 0m) / 100m)),
             B2CCatalogPriceMode.FixedPrice => request.FixedPrice ?? 0m,
             _ => listing.B2CPrice
         };
@@ -217,9 +205,9 @@ public class BulkUpdateB2CCatalogCommandHandler : IRequestHandler<BulkUpdateB2CC
         }
 
         listing.B2CPrice = next;
-        if (store is not null && store.SalePrice > next && next > 0)
+        if (store is decimal storePrice && storePrice > next && next > 0)
         {
-            listing.CompareAtPrice = store.SalePrice;
+            listing.CompareAtPrice = storePrice;
         }
     }
 

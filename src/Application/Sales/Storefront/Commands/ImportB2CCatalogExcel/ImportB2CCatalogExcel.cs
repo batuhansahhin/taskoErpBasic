@@ -64,11 +64,6 @@ public class ImportB2CCatalogExcelCommandHandler : IRequestHandler<ImportB2CCata
             .Where(listing => cardIds.Contains(listing.ProductId))
             .ToListAsync(cancellationToken);
         var listingByProduct = listings.ToDictionary(listing => listing.ProductId);
-        var prices = await _context.ProductChannelPrices
-            .Where(price => price.CompanyId == companyId
-                && cardIds.Contains(price.StockCardId)
-                && price.Channel == SalesChannel.B2C)
-            .ToListAsync(cancellationToken);
 
         var errors = new List<string>();
         var updated = 0;
@@ -82,7 +77,7 @@ public class ImportB2CCatalogExcelCommandHandler : IRequestHandler<ImportB2CCata
 
             if (!listingByProduct.TryGetValue(card.Id, out var listing))
             {
-                listing = await B2CIsolatedStore.GetOrCreateListingAsync(_context, card, prices, B2CIsolatedStore.SourceExcel, cancellationToken);
+                listing = await B2CIsolatedStore.GetOrCreateListingAsync(_context, card, B2CIsolatedStore.SourceExcel, cancellationToken);
                 listingByProduct[card.Id] = listing;
             }
 
@@ -101,7 +96,7 @@ public class ImportB2CCatalogExcelCommandHandler : IRequestHandler<ImportB2CCata
             {
                 await StockCardStorefront.ApplyAsync(
                     _context, card, card.Slug, card.WebDescription, publish, card.IsPublishedOnB2B,
-                    card.B2BWholesalePrice, card.B2BMinOrderQuantity, cancellationToken);
+                    card.B2BMinOrderQuantity, cancellationToken);
                 listing.IsPublished = publish;
                 if (!publish)
                 {
@@ -115,7 +110,7 @@ public class ImportB2CCatalogExcelCommandHandler : IRequestHandler<ImportB2CCata
                 {
                     await StockCardStorefront.ApplyAsync(
                         _context, card, card.Slug, card.WebDescription, true, card.IsPublishedOnB2B,
-                        card.B2BWholesalePrice, card.B2BMinOrderQuantity, cancellationToken);
+                        card.B2BMinOrderQuantity, cancellationToken);
                     listing.IsPublished = true;
                 }
 
@@ -146,12 +141,7 @@ public class ImportB2CCatalogExcelCommandHandler : IRequestHandler<ImportB2CCata
 
             listing.SyncSource = B2CIsolatedStore.SourceExcel;
             listing.LastSyncedAt = DateTimeOffset.UtcNow;
-            var price = prices.FirstOrDefault(item => item.StockCardId == card.Id);
-            B2CIsolatedStore.MirrorListingToLegacy(card, listing, price, companyId, created =>
-            {
-                _context.ProductChannelPrices.Add(created);
-                prices.Add(created);
-            });
+            B2CIsolatedStore.MirrorListingToCard(card, listing);
             updated++;
         }
 

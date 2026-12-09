@@ -22,7 +22,6 @@ import {
   type ErpListColumn,
 } from '../../shared/components/coreui';
 import { oneOf, usePreference } from '../../shared/storage/preferences';
-import { listPriceLists } from '../inventory/api/inventoryApi';
 import {
   AddressesSection,
   BankSection,
@@ -31,7 +30,6 @@ import {
   IdentitySection,
   NotesSection,
   type PartyCardDraft,
-  type PriceListOption,
   TermsSection,
 } from './components/PartyCardSections';
 import { PartyCardImportModal } from './components/PartyCardImportModal';
@@ -88,8 +86,6 @@ function blankDraft(isCustomer: boolean, code: string): PartyCardDraft {
     defaultPaymentMethod: '',
     discountRate: '0',
     vatExempt: false,
-    salesPriceListId: '',
-    purchasePriceListId: '',
     note: '',
     addresses: [],
     contacts: [],
@@ -140,8 +136,6 @@ function draftFrom(detail: PartyDetail): PartyCardDraft {
     defaultPaymentMethod: detail.defaultPaymentMethod ?? '',
     discountRate: String(detail.discountRate ?? 0),
     vatExempt: Boolean(detail.vatExempt),
-    salesPriceListId: detail.salesPriceListId ? String(detail.salesPriceListId) : '',
-    purchasePriceListId: detail.purchasePriceListId ? String(detail.purchasePriceListId) : '',
     note: detail.note || '',
     addresses: detail.addresses ?? [],
     contacts: detail.contacts ?? [],
@@ -183,8 +177,6 @@ function cardFields(draft: PartyCardDraft): PartyCardFields {
     defaultPaymentMethod: draft.defaultPaymentMethod || null,
     discountRate: Number(draft.discountRate || 0),
     vatExempt: draft.vatExempt,
-    salesPriceListId: draft.salesPriceListId ? Number(draft.salesPriceListId) : null,
-    purchasePriceListId: draft.purchasePriceListId ? Number(draft.purchasePriceListId) : null,
     note: draft.note,
     addresses: draft.addresses,
     contacts: draft.contacts,
@@ -211,8 +203,6 @@ export function PartyCardsPage({ title, resource }: { title: string; resource: P
   const [editor, setEditor] = useState<'new' | PartyDetail | null>(null);
   const [tab, setTab] = useState('general');
   const [draft, setDraft] = useState<PartyCardDraft>(() => blankDraft(isCustomer, ''));
-  const [salesLists, setSalesLists] = useState<PriceListOption[]>([]);
-  const [purchaseLists, setPurchaseLists] = useState<PriceListOption[]>([]);
   const [dialog, setDialog] = useState<MoneyDialog | null>(null);
   const [importOpen, setImportOpen] = useState(false);
   const [amount, setAmount] = useState('');
@@ -251,17 +241,6 @@ export function PartyCardsPage({ title, resource }: { title: string; resource: P
     }, { replace: true });
     void openDetail(linkedCardId, 'statement');
   }, [linkedCardId, resource]);
-
-  useEffect(() => {
-    const toOptions = (lists: { id: number; code: string; name: string; isActive: boolean }[]) =>
-      lists.filter(list => list.isActive).map(list => ({ id: list.id, label: `${list.code} — ${list.name}` }));
-    Promise.all([listPriceLists('Sales'), listPriceLists('Purchase')])
-      .then(([sales, purchase]) => {
-        setSalesLists(toOptions(sales));
-        setPurchaseLists(toOptions(purchase));
-      })
-      .catch(() => undefined);
-  }, []);
 
   const patch = (next: Partial<PartyCardDraft>) => setDraft(current => ({ ...current, ...next }));
 
@@ -605,8 +584,6 @@ export function PartyCardsPage({ title, resource }: { title: string; resource: P
           draft={draft}
           patch={patch}
           isCustomer={isCustomer}
-          salesLists={salesLists}
-          purchaseLists={purchaseLists}
           dealer={dealerFields}
           riskSummary={existing && isCustomer ? { balance: existing.balance, openOrderTotal: existing.openOrderTotal ?? 0 } : undefined}
         />

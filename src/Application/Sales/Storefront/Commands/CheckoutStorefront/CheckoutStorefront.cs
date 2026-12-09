@@ -272,12 +272,6 @@ public class CheckoutStorefrontCommandHandler : IRequestHandler<CheckoutStorefro
             .Where(card => card.CompanyId == companyId && card.IsActive && card.IsPublishedOnB2C)
             .ToListAsync(cancellationToken);
         var ids = cards.Select(card => card.Id).ToList();
-        var prices = await _context.ProductChannelPrices.AsNoTracking()
-            .Where(price => price.CompanyId == companyId
-                && price.IsActive
-                && ids.Contains(price.StockCardId)
-                && (price.Channel == SalesChannel.B2C || price.Channel == SalesChannel.Store))
-            .ToListAsync(cancellationToken);
         var utcNow = _timeProvider.GetUtcNow();
         var campaigns = await CampaignCatalog.LoadActiveAsync(_context, companyId, CampaignChannelScope.B2COnly, utcNow, cancellationToken);
         var onHand = await CampaignCatalog.OnHandByCardAsync(_context, companyId, ids, cancellationToken);
@@ -293,7 +287,7 @@ public class CheckoutStorefrontCommandHandler : IRequestHandler<CheckoutStorefro
                 throw new ValidationException([new ValidationFailure(nameof(CheckoutStorefrontCommand.Lines), $"Ürün vitrinde yok: {key}")]);
             }
 
-            var list = StorefrontCatalog.SalePrice(prices, card.Id);
+            var list = StorefrontCatalog.SalePrice(card);
             goods += CampaignPricing.ApplyBest(list, card, campaigns, onHand, utcNow, CampaignChannelScope.B2COnly).SalePrice * line.Quantity;
         }
 

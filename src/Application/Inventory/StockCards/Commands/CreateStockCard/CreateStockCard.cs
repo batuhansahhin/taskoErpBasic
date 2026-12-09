@@ -46,7 +46,13 @@ public record CreateStockCardCommand : IRequest<int>
 
     public string? Description { get; init; }
 
-    public decimal PurchaseUnitPrice { get; init; }
+    public decimal PurchasePrice { get; init; }
+
+    public decimal StorePrice { get; init; }
+
+    public decimal WebPrice { get; init; }
+
+    public decimal DealerPrice { get; init; }
 
     public decimal PurchaseDiscountRate { get; init; }
 
@@ -63,8 +69,6 @@ public record CreateStockCardCommand : IRequest<int>
     public bool IsPublishedOnB2C { get; init; }
 
     public bool IsPublishedOnB2B { get; init; }
-
-    public decimal B2BWholesalePrice { get; init; }
 
     public int B2BMinOrderQuantity { get; init; } = 1;
 }
@@ -112,7 +116,10 @@ public class CreateStockCardCommandHandler : IRequestHandler<CreateStockCardComm
             CriticalStockLevel = request.CriticalStockLevel,
             MaxStockLevel = request.MaxStockLevel,
             Description = BlankToNull(request.Description),
-            PurchaseUnitPrice = request.PurchaseUnitPrice,
+            PurchasePrice = request.PurchasePrice,
+            StorePrice = request.StorePrice,
+            WebPrice = request.WebPrice,
+            DealerPrice = request.DealerPrice,
             PurchaseDiscountRate = request.PurchaseDiscountRate,
             SalesDiscountRate = request.SalesDiscountRate,
             PreferredSupplierId = request.PreferredSupplierId is > 0 ? request.PreferredSupplierId : null,
@@ -126,7 +133,6 @@ public class CreateStockCardCommandHandler : IRequestHandler<CreateStockCardComm
             request.WebDescription,
             request.IsPublishedOnB2C,
             request.IsPublishedOnB2B,
-            request.B2BWholesalePrice,
             request.B2BMinOrderQuantity,
             cancellationToken);
 
@@ -164,7 +170,7 @@ public class CreateStockCardCommandHandler : IRequestHandler<CreateStockCardComm
             if (config.AutoCreateListingForNewProducts || request.IsPublishedOnB2C)
             {
                 await B2CIsolatedStore.GetOrCreateListingAsync(
-                    _context, card, null, B2CIsolatedStore.SourceSyncJob, ct);
+                    _context, card, B2CIsolatedStore.SourceSyncJob, ct);
                 await _context.SaveChangesAsync(ct);
             }
         }, cancellationToken);

@@ -52,7 +52,7 @@ public class RecordReturnCommandHandler : IRequestHandler<RecordReturnCommand, S
         var card = await StockAdjustment.ResolveCardAsync(_context, companyId, request.StockCardId, request.Barcode, cancellationToken);
         var unitPrice = request.UnitPrice > 0
             ? request.UnitPrice
-            : await StockAdjustment.StorePriceAsync(_context, companyId, card.Id, cancellationToken);
+            : card.StorePrice;
         var customer = await StockAdjustment.CreditCustomerAsync(_context, companyId, request.CustomerId, unitPrice, cancellationToken);
 
         if (request.IsDamaged)

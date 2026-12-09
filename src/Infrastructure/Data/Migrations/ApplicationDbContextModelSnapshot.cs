@@ -1079,18 +1079,12 @@ namespace Tasko.Infrastructure.Data.Migrations
                     b.Property<int>("PaymentTermDays")
                         .HasColumnType("int");
 
-                    b.Property<int?>("PurchasePriceListId")
-                        .HasColumnType("int");
-
                     b.Property<int>("RiskLimitAction")
                         .HasColumnType("int");
 
                     b.Property<string>("SalesNote")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
-
-                    b.Property<int?>("SalesPriceListId")
-                        .HasColumnType("int");
 
                     b.Property<string>("Sector")
                         .HasMaxLength(100)
@@ -1123,10 +1117,6 @@ namespace Tasko.Infrastructure.Data.Migrations
                     b.HasIndex("DealerLoginCode")
                         .IsUnique()
                         .HasFilter("[DealerLoginCode] IS NOT NULL");
-
-                    b.HasIndex("PurchasePriceListId");
-
-                    b.HasIndex("SalesPriceListId");
 
                     b.HasIndex("CompanyId", "Code")
                         .IsUnique();
@@ -1691,109 +1681,6 @@ namespace Tasko.Infrastructure.Data.Migrations
                     b.ToTable("NumberSeries");
                 });
 
-            modelBuilder.Entity("Tasko.Domain.Entities.PriceList", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("Code")
-                        .IsRequired()
-                        .HasMaxLength(32)
-                        .HasColumnType("nvarchar(32)");
-
-                    b.Property<int>("CompanyId")
-                        .HasColumnType("int");
-
-                    b.Property<DateTimeOffset>("Created")
-                        .HasColumnType("datetimeoffset");
-
-                    b.Property<string>("CreatedBy")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("Description")
-                        .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
-
-                    b.Property<bool>("IsActive")
-                        .HasColumnType("bit");
-
-                    b.Property<int>("Kind")
-                        .HasColumnType("int");
-
-                    b.Property<DateTimeOffset>("LastModified")
-                        .HasColumnType("datetimeoffset");
-
-                    b.Property<string>("LastModifiedBy")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
-
-                    b.Property<DateOnly?>("ValidFrom")
-                        .HasColumnType("date");
-
-                    b.Property<DateOnly?>("ValidTo")
-                        .HasColumnType("date");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("CompanyId", "Code")
-                        .IsUnique();
-
-                    b.HasIndex("CompanyId", "Kind", "IsActive");
-
-                    b.ToTable("PriceLists");
-                });
-
-            modelBuilder.Entity("Tasko.Domain.Entities.PriceListItem", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<DateTimeOffset>("Created")
-                        .HasColumnType("datetimeoffset");
-
-                    b.Property<string>("CreatedBy")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<decimal>("DiscountRate")
-                        .HasPrecision(5, 2)
-                        .HasColumnType("decimal(5,2)");
-
-                    b.Property<DateTimeOffset>("LastModified")
-                        .HasColumnType("datetimeoffset");
-
-                    b.Property<string>("LastModifiedBy")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<int>("PriceListId")
-                        .HasColumnType("int");
-
-                    b.Property<int>("StockCardId")
-                        .HasColumnType("int");
-
-                    b.Property<decimal>("UnitPrice")
-                        .HasPrecision(18, 4)
-                        .HasColumnType("decimal(18,4)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("StockCardId");
-
-                    b.HasIndex("PriceListId", "StockCardId")
-                        .IsUnique();
-
-                    b.ToTable("PriceListItems");
-                });
-
             modelBuilder.Entity("Tasko.Domain.Entities.ProductBundleItem", b =>
                 {
                     b.Property<int>("Id")
@@ -1985,10 +1872,6 @@ namespace Tasko.Infrastructure.Data.Migrations
                         .HasColumnType("int")
                         .HasDefaultValue(1);
 
-                    b.Property<decimal>("B2BWholesalePrice")
-                        .HasPrecision(18, 4)
-                        .HasColumnType("decimal(18,4)");
-
                     b.Property<int>("B2CDisplayOrder")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int")
@@ -2031,6 +1914,11 @@ namespace Tasko.Infrastructure.Data.Migrations
                     b.Property<decimal>("CriticalStockLevel")
                         .HasPrecision(18, 4)
                         .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal>("DealerPrice")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)")
+                        .HasColumnName("B2BWholesalePrice");
 
                     b.Property<string>("Description")
                         .HasMaxLength(500)
@@ -2076,9 +1964,10 @@ namespace Tasko.Infrastructure.Data.Migrations
                         .HasPrecision(5, 2)
                         .HasColumnType("decimal(5,2)");
 
-                    b.Property<decimal>("PurchaseUnitPrice")
+                    b.Property<decimal>("PurchasePrice")
                         .HasPrecision(18, 4)
-                        .HasColumnType("decimal(18,4)");
+                        .HasColumnType("decimal(18,4)")
+                        .HasColumnName("PurchaseUnitPrice");
 
                     b.Property<decimal>("PurchaseVatRate")
                         .HasPrecision(5, 2)
@@ -2100,6 +1989,10 @@ namespace Tasko.Infrastructure.Data.Migrations
                         .HasMaxLength(150)
                         .HasColumnType("nvarchar(150)");
 
+                    b.Property<decimal>("StorePrice")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
                     b.Property<string>("SupplierProductCode")
                         .HasMaxLength(64)
                         .HasColumnType("nvarchar(64)");
@@ -2111,6 +2004,10 @@ namespace Tasko.Infrastructure.Data.Migrations
 
                     b.Property<string>("WebDescription")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("WebPrice")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
 
                     b.HasKey("Id");
 
@@ -2157,59 +2054,6 @@ namespace Tasko.Infrastructure.Data.Migrations
                         .IsUnique();
 
                     b.ToTable("StockCardBarcodes");
-                });
-
-            modelBuilder.Entity("Tasko.Domain.Entities.StockCardPrice", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<decimal>("Amount")
-                        .HasPrecision(18, 4)
-                        .HasColumnType("decimal(18,4)");
-
-                    b.Property<int>("CompanyId")
-                        .HasColumnType("int");
-
-                    b.Property<DateTimeOffset>("Created")
-                        .HasColumnType("datetimeoffset");
-
-                    b.Property<string>("CreatedBy")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<int?>("CustomerId")
-                        .HasColumnType("int");
-
-                    b.Property<int>("Kind")
-                        .HasColumnType("int");
-
-                    b.Property<DateTimeOffset>("LastModified")
-                        .HasColumnType("datetimeoffset");
-
-                    b.Property<string>("LastModifiedBy")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<int>("StockCardId")
-                        .HasColumnType("int");
-
-                    b.Property<int?>("SupplierId")
-                        .HasColumnType("int");
-
-                    b.Property<DateOnly>("ValidFrom")
-                        .HasColumnType("date");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("CustomerId");
-
-                    b.HasIndex("SupplierId");
-
-                    b.HasIndex("StockCardId", "Kind", "ValidFrom");
-
-                    b.ToTable("StockCardPrices");
                 });
 
             modelBuilder.Entity("Tasko.Domain.Entities.StockCategory", b =>
@@ -2824,15 +2668,9 @@ namespace Tasko.Infrastructure.Data.Migrations
                     b.Property<int>("PaymentTermDays")
                         .HasColumnType("int");
 
-                    b.Property<int?>("PurchasePriceListId")
-                        .HasColumnType("int");
-
                     b.Property<string>("SalesNote")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
-
-                    b.Property<int?>("SalesPriceListId")
-                        .HasColumnType("int");
 
                     b.Property<string>("Sector")
                         .HasMaxLength(100)
@@ -2861,10 +2699,6 @@ namespace Tasko.Infrastructure.Data.Migrations
                         .HasColumnType("bit");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("PurchasePriceListId");
-
-                    b.HasIndex("SalesPriceListId");
 
                     b.HasIndex("CompanyId", "Code")
                         .IsUnique();
@@ -3266,16 +3100,6 @@ namespace Tasko.Infrastructure.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Tasko.Domain.Entities.PriceList", "PurchasePriceList")
-                        .WithMany()
-                        .HasForeignKey("PurchasePriceListId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
-                    b.HasOne("Tasko.Domain.Entities.PriceList", "SalesPriceList")
-                        .WithMany()
-                        .HasForeignKey("SalesPriceListId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
                     b.OwnsMany("Tasko.Domain.Entities.PartyAddress", "Addresses", b1 =>
                         {
                             b1.Property<int>("Id")
@@ -3548,10 +3372,6 @@ namespace Tasko.Infrastructure.Data.Migrations
                     b.Navigation("Contracts");
 
                     b.Navigation("InfoNotes");
-
-                    b.Navigation("PurchasePriceList");
-
-                    b.Navigation("SalesPriceList");
                 });
 
             modelBuilder.Entity("Tasko.Domain.Entities.CustomerLedgerEntry", b =>
@@ -3657,36 +3477,6 @@ namespace Tasko.Infrastructure.Data.Migrations
                     b.Navigation("Company");
                 });
 
-            modelBuilder.Entity("Tasko.Domain.Entities.PriceList", b =>
-                {
-                    b.HasOne("Tasko.Domain.Entities.Company", "Company")
-                        .WithMany()
-                        .HasForeignKey("CompanyId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Company");
-                });
-
-            modelBuilder.Entity("Tasko.Domain.Entities.PriceListItem", b =>
-                {
-                    b.HasOne("Tasko.Domain.Entities.PriceList", "PriceList")
-                        .WithMany("Items")
-                        .HasForeignKey("PriceListId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("Tasko.Domain.Entities.StockCard", "StockCard")
-                        .WithMany()
-                        .HasForeignKey("StockCardId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("PriceList");
-
-                    b.Navigation("StockCard");
-                });
-
             modelBuilder.Entity("Tasko.Domain.Entities.ProductBundleItem", b =>
                 {
                     b.HasOne("Tasko.Domain.Entities.StockCard", "Bundle")
@@ -3785,31 +3575,6 @@ namespace Tasko.Infrastructure.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("StockCard");
-                });
-
-            modelBuilder.Entity("Tasko.Domain.Entities.StockCardPrice", b =>
-                {
-                    b.HasOne("Tasko.Domain.Entities.Customer", "Customer")
-                        .WithMany()
-                        .HasForeignKey("CustomerId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
-                    b.HasOne("Tasko.Domain.Entities.StockCard", "StockCard")
-                        .WithMany()
-                        .HasForeignKey("StockCardId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("Tasko.Domain.Entities.Supplier", "Supplier")
-                        .WithMany()
-                        .HasForeignKey("SupplierId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
-                    b.Navigation("Customer");
-
-                    b.Navigation("StockCard");
-
-                    b.Navigation("Supplier");
                 });
 
             modelBuilder.Entity("Tasko.Domain.Entities.StockCategory", b =>
@@ -3991,16 +3756,6 @@ namespace Tasko.Infrastructure.Data.Migrations
                         .HasForeignKey("CompanyId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
-
-                    b.HasOne("Tasko.Domain.Entities.PriceList", "PurchasePriceList")
-                        .WithMany()
-                        .HasForeignKey("PurchasePriceListId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
-                    b.HasOne("Tasko.Domain.Entities.PriceList", "SalesPriceList")
-                        .WithMany()
-                        .HasForeignKey("SalesPriceListId")
-                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.OwnsMany("Tasko.Domain.Entities.PartyAddress", "Addresses", b1 =>
                         {
@@ -4274,10 +4029,6 @@ namespace Tasko.Infrastructure.Data.Migrations
                     b.Navigation("Contracts");
 
                     b.Navigation("InfoNotes");
-
-                    b.Navigation("PurchasePriceList");
-
-                    b.Navigation("SalesPriceList");
                 });
 
             modelBuilder.Entity("Tasko.Domain.Entities.SupplierLedgerEntry", b =>
@@ -4335,11 +4086,6 @@ namespace Tasko.Infrastructure.Data.Migrations
             modelBuilder.Entity("Tasko.Domain.Entities.MarketplaceOrder", b =>
                 {
                     b.Navigation("Lines");
-                });
-
-            modelBuilder.Entity("Tasko.Domain.Entities.PriceList", b =>
-                {
-                    b.Navigation("Items");
                 });
 
             modelBuilder.Entity("Tasko.Domain.Entities.StockDocument", b =>

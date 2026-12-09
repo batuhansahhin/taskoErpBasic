@@ -80,11 +80,14 @@ public class StorefrontApiTests
             PreferredSupplierId = detail.PreferredSupplierId,
             SupplierProductCode = detail.SupplierProductCode,
             IsActive = detail.IsActive,
+            PurchasePrice = detail.PurchasePrice,
+            StorePrice = detail.StorePrice,
+            WebPrice = detail.WebPrice,
+            DealerPrice = 40m,
             Slug = "demo-vitrin",
             WebDescription = "Vitrin açıklaması",
             IsPublishedOnB2C = true,
             IsPublishedOnB2B = true,
-            B2BWholesalePrice = 40m,
             B2BMinOrderQuantity = 2
         });
         published.StatusCode.ShouldBe(HttpStatusCode.NoContent, await published.Content.ReadAsStringAsync());
@@ -551,6 +554,10 @@ public class StorefrontApiTests
             PreferredSupplierId = detail.PreferredSupplierId,
             SupplierProductCode = detail.SupplierProductCode,
             IsActive = detail.IsActive,
+            PurchasePrice = detail.PurchasePrice,
+            StorePrice = detail.StorePrice,
+            WebPrice = detail.WebPrice,
+            DealerPrice = detail.DealerPrice,
             Slug = slug,
             WebDescription = "Vitrin açıklaması",
             IsPublishedOnB2C = true

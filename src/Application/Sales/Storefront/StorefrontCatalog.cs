@@ -1,30 +1,19 @@
 using Tasko.Domain.Entities;
-using Tasko.Domain.Enums;
 
 namespace Tasko.Application.Sales.Storefront;
 
 internal static class StorefrontCatalog
 {
-    public static decimal SalePrice(IEnumerable<ProductChannelPrice> prices, int stockCardId)
+    /// <summary>Vitrin fiyatı: kartın web fiyatı; 0 ise mağaza fiyatı.</summary>
+    public static decimal SalePrice(StockCard card)
     {
-        return Quote(prices, stockCardId).SalePrice;
+        return card.WebPrice > 0 ? card.WebPrice : card.StorePrice;
     }
 
-    public static decimal? CompareAtPrice(IEnumerable<ProductChannelPrice> prices, int stockCardId)
+    /// <summary>Web fiyatı mağaza fiyatından düşükse mağaza fiyatı üstü çizili gösterilir.</summary>
+    public static decimal? CompareAtPrice(StockCard card)
     {
-        return Quote(prices, stockCardId).CompareAtPrice;
-    }
-
-    private static (decimal SalePrice, decimal? CompareAtPrice) Quote(IEnumerable<ProductChannelPrice> prices, int stockCardId)
-    {
-        var rows = prices.Where(price => price.StockCardId == stockCardId && price.IsActive);
-        var b2c = rows.FirstOrDefault(price => price.Channel == SalesChannel.B2C && price.SalePrice > 0);
-        var store = rows.FirstOrDefault(price => price.Channel == SalesChannel.Store && price.SalePrice > 0);
-        var sale = (b2c ?? store)?.SalePrice ?? 0m;
-        decimal? compare = b2c is not null && store is not null && b2c.SalePrice < store.SalePrice
-            ? store.SalePrice
-            : null;
-        return (sale, compare);
+        return card.WebPrice > 0 && card.StorePrice > card.WebPrice ? card.StorePrice : null;
     }
 
     public static bool IsUncategorized(StockCategory category)

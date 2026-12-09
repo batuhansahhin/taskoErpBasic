@@ -277,8 +277,6 @@ internal sealed class StorefrontStockSnapshot
 
     public List<ProductBundleItem> Recipe { get; init; } = [];
 
-    public List<ProductChannelPrice> Prices { get; init; } = [];
-
     public Dictionary<int, B2CProductListing> Listings { get; init; } = [];
 
     public List<ProductImage> Covers { get; init; } = [];
@@ -329,10 +327,6 @@ internal static class StorefrontStock
             : await context.StockBalances.AsNoTracking()
                 .Where(balance => balance.WarehouseId == warehouseId && stockIds.Contains(balance.StockCardId))
                 .ToListAsync(cancellationToken);
-        var prices = await context.ProductChannelPrices.AsNoTracking()
-            .Where(price => cardIds.Contains(price.StockCardId)
-                && (price.Channel == SalesChannel.B2C || price.Channel == SalesChannel.Store))
-            .ToListAsync(cancellationToken);
         var listings = await context.B2CProductListings.AsNoTracking()
             .Where(listing => cardIds.Contains(listing.ProductId))
             .ToListAsync(cancellationToken);
@@ -353,7 +347,6 @@ internal static class StorefrontStock
             WarehouseId = warehouseId,
             Balances = balances,
             Recipe = recipe,
-            Prices = prices,
             Listings = listings.ToDictionary(listing => listing.ProductId),
             Covers = covers,
             Campaigns = campaigns,
@@ -416,10 +409,10 @@ internal static class StorefrontStock
         var baseSale = listing is { B2CPrice: > 0 }
             ? listing.B2CPrice
             : useStoreFallback
-                ? StorefrontCatalog.SalePrice(snapshot.Prices, card.Id)
+                ? StorefrontCatalog.SalePrice(card)
                 : listing?.B2CPrice ?? 0m;
         var baseCompare = listing?.CompareAtPrice
-            ?? (useStoreFallback ? StorefrontCatalog.CompareAtPrice(snapshot.Prices, card.Id) : null);
+            ?? (useStoreFallback ? StorefrontCatalog.CompareAtPrice(card) : null);
         var campaign = CampaignPricing.ApplyBest(
             baseSale,
             card,

@@ -28,8 +28,6 @@ internal static class PartyCardConfiguration
         builder.Property(p => p.Note).HasMaxLength(1000);
         builder.HasIndex(p => new { p.CompanyId, p.Code }).IsUnique();
         builder.HasOne(p => p.Company).WithMany().HasForeignKey(p => p.CompanyId).OnDelete(DeleteBehavior.Restrict);
-        builder.HasOne(p => p.SalesPriceList).WithMany().HasForeignKey(p => p.SalesPriceListId).OnDelete(DeleteBehavior.Restrict);
-        builder.HasOne(p => p.PurchasePriceList).WithMany().HasForeignKey(p => p.PurchasePriceListId).OnDelete(DeleteBehavior.Restrict);
 
         builder.OwnsMany(p => p.Addresses, address =>
         {

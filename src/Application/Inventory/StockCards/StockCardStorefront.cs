@@ -1,7 +1,6 @@
 using Tasko.Application.Common.Interfaces;
 using Tasko.Application.Sales.Storefront;
 using Tasko.Domain.Entities;
-using Tasko.Domain.Enums;
 using Tasko.Domain.Inventory;
 using FluentValidation.Results;
 using ValidationException = Tasko.Application.Common.Exceptions.ValidationException;
@@ -17,7 +16,6 @@ internal static class StockCardStorefront
         string? webDescription,
         bool publishOnB2C,
         bool publishOnB2B,
-        decimal wholesalePrice,
         int minOrderQuantity,
         CancellationToken cancellationToken)
     {
@@ -31,23 +29,17 @@ internal static class StockCardStorefront
         card.WebDescription = string.IsNullOrWhiteSpace(webDescription) ? null : webDescription.Trim();
         card.IsPublishedOnB2C = publishOnB2C;
         card.IsPublishedOnB2B = publishOnB2B;
-        card.B2BWholesalePrice = wholesalePrice < 0 ? 0 : wholesalePrice;
         card.B2BMinOrderQuantity = minOrderQuantity < 1 ? 1 : minOrderQuantity;
 
         if (publishOnB2C || await context.B2CProductListings.AnyAsync(item => item.ProductId == card.Id, cancellationToken))
         {
-            var prices = await context.ProductChannelPrices
-                .Where(price => price.StockCardId == card.Id
-                    && (price.Channel == SalesChannel.B2C || price.Channel == SalesChannel.Store)
-                    && price.IsActive)
-                .ToListAsync(cancellationToken);
             var listing = await B2CIsolatedStore.GetOrCreateListingAsync(
                 context,
                 card,
-                prices,
                 B2CIsolatedStore.SourcePanel,
                 cancellationToken);
             listing.IsPublished = publishOnB2C;
+            listing.B2CPrice = card.WebPrice;
             listing.LastSyncedAt = DateTimeOffset.UtcNow;
             listing.SyncSource = B2CIsolatedStore.SourcePanel;
         }

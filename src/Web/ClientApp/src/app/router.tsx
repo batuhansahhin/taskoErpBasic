@@ -8,7 +8,6 @@ import { CompanyProfilePage } from '../features/company/CompanyProfilePage';
 import { PartyCardsPage } from '../features/finance/PartyCardsPage';
 import { PartyTransactionsPage } from '../features/finance/PartyTransactionsPage';
 import { CategoriesPage } from '../features/inventory/CategoriesPage';
-import { PriceListsPage } from '../features/inventory/PriceListsPage';
 import { GoodsReceiptPage } from '../features/inventory/GoodsReceiptPage';
 import { StockCardsPage } from '../features/inventory/StockCardsPage';
 import { StockLedgerPage } from '../features/inventory/StockLedgerPage';
@@ -91,8 +90,6 @@ export function AppRouter() {
       <Route path={panelPath('/ayarlar/kullanicilar')} element={guard(<StaffUsersPage />)} />
       <Route path={panelPath('/stok/kategoriler')} element={guard(<CategoriesPage />)} />
       <Route path={panelPath('/stok/kartlar')} element={guard(<StockCardsPage />)} />
-      <Route path={panelPath('/stok/satinalma-fiyat-listesi')} element={guard(<PriceListsPage kind="Purchase" />)} />
-      <Route path={panelPath('/stok/satis-fiyat-listesi')} element={guard(<PriceListsPage kind="Sales" />)} />
       <Route path={panelPath('/stok/defter')} element={guard(<StockLedgerPage />)} />
       <Route path={panelPath('/stok/depolar')} element={guard(<WarehousesPage />)} />
       <Route path={panelPath('/stok/devir-giris')} element={guard(<GoodsReceiptPage initialType="OpeningEntry" />)} />

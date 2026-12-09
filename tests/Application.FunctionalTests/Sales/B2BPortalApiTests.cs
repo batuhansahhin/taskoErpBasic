@@ -97,14 +97,14 @@ public class B2BPortalApiTests
     }
 
     [Test]
-    public async Task DealerSalesPriceListOverridesWholesalePriceInCatalogAndOrder()
+    public async Task DealerPriceFallsBackToStorePriceInCatalogAndOrder()
     {
         using var admin = await LoginAsync();
         var lookups = await admin.GetFromJsonAsync<StockEntryLookupsDto>("/api/StockEntries/lookups");
         var warehouseId = lookups!.Warehouses[0].Id;
         var card = lookups.StockCards[0];
         await Receive(admin, warehouseId, card.Id, 10m, 10m);
-        await PublishOnB2BAsync(admin, card.Id, 40m, 1);
+        await PublishOnB2BAsync(admin, card.Id, 0m, 1, storePrice: 27m);
 
         (await admin.PostAsJsonAsync("/api/Customers", new CreateCustomerCommand
         {
@@ -116,17 +116,6 @@ public class B2BPortalApiTests
             DealerPassword = "Bayi1234"
         })).StatusCode.ShouldBe(HttpStatusCode.Created);
 
-        using (var scope = _factory.Services.CreateScope())
-        {
-            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-            var dealer = db.Customers.Single(item => item.DealerLoginCode == "BAYI02");
-            var salesList = new PriceList { CompanyId = dealer.CompanyId, Code = "BAYI-SATIS", Name = "Bayi satış", Kind = PriceKind.Sales };
-            salesList.Items.Add(new PriceListItem { StockCardId = card.Id, UnitPrice = 30m, DiscountRate = 10m });
-            db.PriceLists.Add(salesList);
-            db.SaveChanges();
-            dealer.SalesPriceListId = salesList.Id;
-            db.SaveChanges();
-        }
 
         using var portal = await DealerAsync("BAYI02", "Bayi1234");
         var catalog = await portal.GetFromJsonAsync<List<B2BCatalogItemDto>>("/api/b2b/catalog");
@@ -150,7 +139,7 @@ public class B2BPortalApiTests
         }
     }
 
-    private static async Task PublishOnB2BAsync(HttpClient admin, int cardId, decimal price, int minimum)
+    private static async Task PublishOnB2BAsync(HttpClient admin, int cardId, decimal price, int minimum, decimal? storePrice = null)
     {
         var detail = await admin.GetFromJsonAsync<StockCardDetailDto>($"/api/StockCards/{cardId}");
         (await admin.PutAsJsonAsync($"/api/StockCards/{cardId}", new UpdateStockCardCommand
@@ -177,8 +166,11 @@ public class B2BPortalApiTests
             PreferredSupplierId = detail.PreferredSupplierId,
             SupplierProductCode = detail.SupplierProductCode,
             IsActive = detail.IsActive,
+            PurchasePrice = detail.PurchasePrice,
+            StorePrice = storePrice ?? detail.StorePrice,
+            WebPrice = detail.WebPrice,
+            DealerPrice = price,
             IsPublishedOnB2B = true,
-            B2BWholesalePrice = price,
             B2BMinOrderQuantity = minimum
         })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
     }

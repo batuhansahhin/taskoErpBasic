@@ -38,5 +38,11 @@ public class StockCardListItemDto
 
     public decimal OnHand { get; set; }
 
-    public decimal StorePrice { get; set; }
+    public decimal PurchasePrice { get; init; }
+
+    public decimal StorePrice { get; init; }
+
+    public decimal WebPrice { get; init; }
+
+    public decimal DealerPrice { get; init; }
 }

@@ -29,7 +29,6 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
 
     public DbSet<StockCardBarcode> StockCardBarcodes => Set<StockCardBarcode>();
 
-    public DbSet<StockCardPrice> StockCardPrices => Set<StockCardPrice>();
 
     public DbSet<ProductChannelPrice> ProductChannelPrices => Set<ProductChannelPrice>();
 
@@ -99,9 +98,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
 
     public DbSet<BankTransaction> BankTransactions => Set<BankTransaction>();
 
-    public DbSet<PriceList> PriceLists => Set<PriceList>();
 
-    public DbSet<PriceListItem> PriceListItems => Set<PriceListItem>();
 
     public async Task ExecuteInTransactionAsync(Func<CancellationToken, Task> action, CancellationToken cancellationToken)
     {

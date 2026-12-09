@@ -1,6 +1,5 @@
 using Tasko.Application.Common.Interfaces;
 using Tasko.Domain.Entities;
-using Tasko.Domain.Enums;
 
 namespace Tasko.Application.Sales.Storefront;
 
@@ -23,25 +22,15 @@ public static class B2CIsolatedStore
         var missingCards = cards.Where(card => !listingSet.Contains(card.Id)).ToList();
         if (missingCards.Count > 0)
         {
-            var missingIds = missingCards.Select(card => card.Id).ToList();
-            var prices = await context.ProductChannelPrices
-                .Where(price => missingIds.Contains(price.StockCardId)
-                    && (price.Channel == SalesChannel.B2C || price.Channel == SalesChannel.Store)
-                    && price.IsActive)
-                .ToListAsync(cancellationToken);
             foreach (var card in missingCards)
             {
-                var b2c = prices.FirstOrDefault(price => price.StockCardId == card.Id && price.Channel == SalesChannel.B2C);
-                var store = prices.FirstOrDefault(price => price.StockCardId == card.Id && price.Channel == SalesChannel.Store);
                 context.B2CProductListings.Add(new B2CProductListing
                 {
                     ProductId = card.Id,
                     ExternalSku = card.Barcode ?? card.Code,
                     IsPublished = card.IsPublishedOnB2C,
-                    B2CPrice = b2c?.SalePrice ?? 0m,
-                    CompareAtPrice = b2c is not null && store is not null && store.SalePrice > b2c.SalePrice
-                        ? store.SalePrice
-                        : null,
+                    B2CPrice = card.WebPrice,
+                    CompareAtPrice = StorefrontCatalog.CompareAtPrice(card),
                     IsFeatured = card.IsFeaturedOnB2C,
                     DisplayOrder = card.B2CDisplayOrder,
                     SyncSource = SourceSyncJob,
@@ -98,7 +87,6 @@ public static class B2CIsolatedStore
     public static async Task<B2CProductListing> GetOrCreateListingAsync(
         IApplicationDbContext context,
         StockCard card,
-        IReadOnlyList<ProductChannelPrice>? prices,
         string syncSource,
         CancellationToken cancellationToken)
     {
@@ -109,13 +97,12 @@ public static class B2CIsolatedStore
             return listing;
         }
 
-        var b2c = prices?.FirstOrDefault(price => price.StockCardId == card.Id && price.Channel == SalesChannel.B2C && price.IsActive);
         listing = new B2CProductListing
         {
             ProductId = card.Id,
             ExternalSku = card.Barcode ?? card.Code,
             IsPublished = card.IsPublishedOnB2C,
-            B2CPrice = b2c?.SalePrice ?? 0m,
+            B2CPrice = card.WebPrice,
             IsFeatured = card.IsFeaturedOnB2C,
             DisplayOrder = card.B2CDisplayOrder,
             SyncSource = syncSource,
@@ -180,31 +167,13 @@ public static class B2CIsolatedStore
         return config;
     }
 
-    public static void MirrorListingToLegacy(
-        StockCard card,
-        B2CProductListing listing,
-        ProductChannelPrice? b2cPrice,
-        int companyId,
-        Action<ProductChannelPrice>? addPrice)
+    /// <summary>Vitrin listesindeki yayın, sıra ve fiyatı stok kartına yazar; web fiyatının kaynağı karttır.</summary>
+    public static void MirrorListingToCard(StockCard card, B2CProductListing listing)
     {
         card.IsPublishedOnB2C = listing.IsPublished;
         card.IsFeaturedOnB2C = listing.IsPublished && listing.IsFeatured;
         card.B2CDisplayOrder = listing.DisplayOrder;
-
-        if (b2cPrice is null)
-        {
-            b2cPrice = new ProductChannelPrice
-            {
-                CompanyId = companyId,
-                StockCardId = card.Id,
-                Channel = SalesChannel.B2C
-            };
-            addPrice?.Invoke(b2cPrice);
-        }
-
-        b2cPrice.SalePrice = listing.B2CPrice;
-        b2cPrice.VatRate = card.SalesVatRate;
-        b2cPrice.IsActive = listing.B2CPrice > 0;
+        card.WebPrice = listing.B2CPrice < 0 ? 0m : listing.B2CPrice;
     }
 
     public static void MirrorCategoryToLegacy(StockCategory category, B2CCategorySetting setting)

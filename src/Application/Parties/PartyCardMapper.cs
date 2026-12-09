@@ -18,9 +18,6 @@ public static class PartyCardMapper
         string defaultCategory,
         CancellationToken cancellationToken)
     {
-        await EnsurePriceListAsync(context, companyId, input.SalesPriceListId, PriceKind.Sales, nameof(input.SalesPriceListId), cancellationToken);
-        await EnsurePriceListAsync(context, companyId, input.PurchasePriceListId, PriceKind.Purchase, nameof(input.PurchasePriceListId), cancellationToken);
-
         card.PartyKind = input.PartyKind == 0 ? PartyKind.Company : input.PartyKind;
         card.AccountCategory = Clean(input.AccountCategory) ?? defaultCategory;
         card.AccountType = Clean(input.AccountType);
@@ -44,8 +41,6 @@ public static class PartyCardMapper
         card.DefaultPaymentMethod = input.DefaultPaymentMethod;
         card.DiscountRate = input.DiscountRate;
         card.VatExempt = input.VatExempt;
-        card.SalesPriceListId = input.SalesPriceListId is > 0 ? input.SalesPriceListId : null;
-        card.PurchasePriceListId = input.PurchasePriceListId is > 0 ? input.PurchasePriceListId : null;
         card.Note = Clean(input.Note);
 
         card.Addresses = input.Addresses.Select(ToEntity).ToList();
@@ -131,8 +126,6 @@ public static class PartyCardMapper
         dto.DefaultPaymentMethod = card.DefaultPaymentMethod;
         dto.DiscountRate = card.DiscountRate;
         dto.VatExempt = card.VatExempt;
-        dto.SalesPriceListId = card.SalesPriceListId;
-        dto.PurchasePriceListId = card.PurchasePriceListId;
         dto.Note = card.Note;
         dto.IsActive = card.IsActive;
         dto.Addresses = card.Addresses.Select(address => new PartyAddressDto
@@ -200,29 +193,6 @@ public static class PartyCardMapper
         FreeText = Clean(address.FreeText),
         PostalCode = Clean(address.PostalCode)
     };
-
-    private static async Task EnsurePriceListAsync(
-        IApplicationDbContext context,
-        int companyId,
-        int? priceListId,
-        PriceKind kind,
-        string field,
-        CancellationToken cancellationToken)
-    {
-        if (priceListId is not > 0)
-        {
-            return;
-        }
-
-        var exists = await context.PriceLists.AnyAsync(
-            list => list.Id == priceListId && list.CompanyId == companyId && list.Kind == kind,
-            cancellationToken);
-        if (!exists)
-        {
-            var label = kind == PriceKind.Sales ? "Satış" : "Alış";
-            throw new ValidationException([new ValidationFailure(field, $"{label} fiyat listesi bulunamadı.")]);
-        }
-    }
 
     private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }

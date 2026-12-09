@@ -84,6 +84,41 @@ public class StockEntryApiTests
     }
 
     [Test]
+    public async Task ManualEntryWithoutUnitCostUsesCardPurchasePrice()
+    {
+        using var client = await LoginAsync();
+        var lookups = await client.GetFromJsonAsync<StockEntryLookupsDto>("/api/StockEntries/lookups");
+        var warehouseId = lookups!.Warehouses[0].Id;
+        var stockCardId = lookups.StockCards[0].Id;
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            db.StockCards.Single(card => card.Id == stockCardId).PurchasePrice = 12.5m;
+            await db.SaveChangesAsync();
+        }
+
+        var refreshed = await client.GetFromJsonAsync<StockEntryLookupsDto>("/api/StockEntries/lookups");
+        refreshed!.StockCards.Single(card => card.Id == stockCardId).PurchasePrice.ShouldBe(12.5m);
+
+        var created = await client.PostAsJsonAsync("/api/StockEntries", new CreateStockEntryCommand
+        {
+            DocumentType = StockDocumentType.ManualEntry,
+            DocumentDate = new DateOnly(2026, 11, 14),
+            WarehouseId = warehouseId,
+            Lines =
+            [
+                new Tasko.Application.Inventory.StockEntries.StockEntryLineInput { StockCardId = stockCardId, Quantity = 2m }
+            ]
+        });
+        created.StatusCode.ShouldBe(HttpStatusCode.Created);
+        var id = await created.Content.ReadFromJsonAsync<int>();
+
+        using var check = _factory.Services.CreateScope();
+        check.ServiceProvider.GetRequiredService<ApplicationDbContext>().StockDocumentLines
+            .Single(line => line.StockDocumentId == id).UnitCost.ShouldBe(12.5m);
+    }
+
+    [Test]
     public async Task OpeningExcelCreatesDraftAndDoesNotIncreaseStockUntilPost()
     {
         using var client = await LoginAsync();

@@ -97,7 +97,13 @@ public class SaveChannelPricesCommandHandler : IRequestHandler<SaveChannelPrices
                     _context.ProductChannelPrices.Add(row);
                 }
 
-                row.SalePrice = input.SalePrice;
+                if (input.Channel == SalesChannel.Store)
+                {
+                    // Mağaza satış fiyatının kaynağı stok kartıdır; satır yalnız kâr parametrelerini tutar.
+                    card.StorePrice = input.SalePrice;
+                }
+
+                row.SalePrice = input.Channel == SalesChannel.Store ? 0m : input.SalePrice;
                 row.VatRate = input.VatRate;
                 row.CommissionRate = input.CommissionRate;
                 row.OutgoingShippingCost = input.OutgoingShippingCost;

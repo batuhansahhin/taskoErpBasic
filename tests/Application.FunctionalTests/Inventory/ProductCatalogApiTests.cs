@@ -126,7 +126,7 @@ public class ProductCatalogApiTests
             criticalStockLevel = 5m,
             maxStockLevel = 100m,
             description = "Laboratuvar sınıfı",
-            purchaseUnitPrice = 42.5m,
+            purchasePrice = 42.5m,
             purchaseDiscountRate = 5m,
             salesDiscountRate = 2.5m
         });
@@ -138,7 +138,7 @@ public class ProductCatalogApiTests
         detail.Description.ShouldBe("Laboratuvar sınıfı");
         detail.CriticalStockLevel.ShouldBe(5m);
         detail.MaxStockLevel.ShouldBe(100m);
-        detail.PurchaseUnitPrice.ShouldBe(42.5m);
+        detail.PurchasePrice.ShouldBe(42.5m);
         detail.PurchaseDiscountRate.ShouldBe(5m);
         detail.SalesDiscountRate.ShouldBe(2.5m);
         detail.PurchaseVatRate.ShouldBe(10m);

@@ -86,9 +86,6 @@ public class SyncB2CProductsExternalCommandHandler : IRequestHandler<SyncB2CProd
             .Where(listing => cardIds.Contains(listing.ProductId))
             .ToListAsync(cancellationToken);
         var listingByProduct = listings.ToDictionary(listing => listing.ProductId);
-        var prices = await _context.ProductChannelPrices
-            .Where(price => price.CompanyId == companyId && cardIds.Contains(price.StockCardId) && price.Channel == SalesChannel.B2C)
-            .ToListAsync(cancellationToken);
 
         var errors = new List<string>();
         var updated = 0;
@@ -112,7 +109,7 @@ public class SyncB2CProductsExternalCommandHandler : IRequestHandler<SyncB2CProd
 
             if (!listingByProduct.TryGetValue(card.Id, out var listing))
             {
-                listing = await B2CIsolatedStore.GetOrCreateListingAsync(_context, card, prices, B2CIsolatedStore.SourceExternalApi, cancellationToken);
+                listing = await B2CIsolatedStore.GetOrCreateListingAsync(_context, card, B2CIsolatedStore.SourceExternalApi, cancellationToken);
                 listingByProduct[card.Id] = listing;
             }
 
@@ -120,7 +117,7 @@ public class SyncB2CProductsExternalCommandHandler : IRequestHandler<SyncB2CProd
             {
                 await StockCardStorefront.ApplyAsync(
                     _context, card, card.Slug, card.WebDescription, publish, card.IsPublishedOnB2B,
-                    card.B2BWholesalePrice, card.B2BMinOrderQuantity, cancellationToken);
+                    card.B2BMinOrderQuantity, cancellationToken);
                 listing.IsPublished = publish;
                 if (!publish)
                 {
@@ -164,12 +161,7 @@ public class SyncB2CProductsExternalCommandHandler : IRequestHandler<SyncB2CProd
 
             listing.SyncSource = B2CIsolatedStore.SourceExternalApi;
             listing.LastSyncedAt = DateTimeOffset.UtcNow;
-            var channelPrice = prices.FirstOrDefault(price => price.StockCardId == card.Id);
-            B2CIsolatedStore.MirrorListingToLegacy(card, listing, channelPrice, companyId, created =>
-            {
-                _context.ProductChannelPrices.Add(created);
-                prices.Add(created);
-            });
+            B2CIsolatedStore.MirrorListingToCard(card, listing);
             updated++;
         }
 

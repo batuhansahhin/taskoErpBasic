@@ -36,8 +36,6 @@ export type PartyCardDraft = {
   defaultPaymentMethod: PaymentMethod | '';
   discountRate: string;
   vatExempt: boolean;
-  salesPriceListId: string;
-  purchasePriceListId: string;
   note: string;
   addresses: PartyAddress[];
   contacts: PartyContact[];
@@ -53,7 +51,6 @@ export type PartyCardDraft = {
   dealerPassword: string;
 };
 
-export type PriceListOption = { id: number; label: string };
 
 type SectionProps = {
   draft: PartyCardDraft;
@@ -496,24 +493,11 @@ function formatTl(value: number) {
   return `${Number(value || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} TL`;
 }
 
-export function TermsSection({ draft, patch, isCustomer, salesLists, purchaseLists, dealer, riskSummary }: SectionProps & {
+export function TermsSection({ draft, patch, isCustomer, dealer, riskSummary }: SectionProps & {
   isCustomer: boolean;
-  salesLists: PriceListOption[];
-  purchaseLists: PriceListOption[];
   dealer?: ReactNode;
   riskSummary?: { balance: number; openOrderTotal: number };
 }) {
-  const listSelect = (id: string, label: string, value: string, options: PriceListOption[], key: 'salesPriceListId' | 'purchasePriceListId') => (
-    <div className="col-sm-6">
-      <Field id={id} label={label}>
-        <CFormSelect id={id} size="sm" value={value} onChange={event => patch({ [key]: event.target.value })}>
-          <option value="">Seçilmedi</option>
-          {options.map(option => <option key={option.id} value={String(option.id)}>{option.label}</option>)}
-        </CFormSelect>
-      </Field>
-    </div>
-  );
-
   const limitNum = Number(draft.creditLimit || 0);
   const totalRisk = (riskSummary?.balance ?? 0) + (riskSummary?.openOrderTotal ?? 0);
   const remainingLimit = limitNum > 0 ? limitNum - totalRisk : null;
@@ -542,8 +526,6 @@ export function TermsSection({ draft, patch, isCustomer, salesLists, purchaseLis
         <div className="col-sm-4">
           <ChoiceToggle id="party-terms-vat-exempt" label="KDV Uygulanmaz" value={draft.vatExempt} onChange={vatExempt => patch({ vatExempt })} />
         </div>
-        {listSelect('party-terms-sales-list', 'Satış fiyat listesi', draft.salesPriceListId, salesLists, 'salesPriceListId')}
-        {listSelect('party-terms-purchase-list', 'Alış fiyat listesi', draft.purchasePriceListId, purchaseLists, 'purchasePriceListId')}
       </div>
 
       {isCustomer && (

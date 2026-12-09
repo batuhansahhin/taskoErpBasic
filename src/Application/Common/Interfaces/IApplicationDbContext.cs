@@ -18,8 +18,6 @@ public interface IApplicationDbContext
 
     DbSet<StockCardBarcode> StockCardBarcodes { get; }
 
-    DbSet<StockCardPrice> StockCardPrices { get; }
-
     DbSet<ProductChannelPrice> ProductChannelPrices { get; }
 
     DbSet<Customer> Customers { get; }
@@ -89,10 +87,6 @@ public interface IApplicationDbContext
     DbSet<CardCategory> CardCategories { get; }
 
     DbSet<BankTransaction> BankTransactions { get; }
-
-    DbSet<PriceList> PriceLists { get; }
-
-    DbSet<PriceListItem> PriceListItems { get; }
 
     Task ExecuteInTransactionAsync(Func<CancellationToken, Task> action, CancellationToken cancellationToken);
 

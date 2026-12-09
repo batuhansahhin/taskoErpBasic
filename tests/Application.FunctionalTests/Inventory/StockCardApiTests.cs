@@ -1,12 +1,11 @@
 using System.Net;
 using System.Net.Http.Json;
 using Tasko.Application.Inventory.StockCards.Commands.AddSalesPlace;
-using Tasko.Application.Inventory.StockCards.Commands.AddStockCardPrice;
 using Tasko.Application.Inventory.StockCards.Commands.AddSupplyPlace;
 using Tasko.Application.Inventory.StockCards.Commands.CreateStockCard;
 using Tasko.Application.Inventory.StockCards.Queries.GetSalesPlaces;
 using Tasko.Application.Inventory.StockCards.Queries.GetStockCardForm;
-using Tasko.Application.Inventory.StockCards.Queries.GetStockCardPrices;
+using Tasko.Application.Inventory.StockCards.Queries.GetStockCardDetail;
 using Tasko.Application.Inventory.StockCards.Queries.GetStockCards;
 using Tasko.Application.Inventory.StockCards.Queries.GetSupplyPlaces;
 using Tasko.Application.Parties;
@@ -73,49 +72,49 @@ public class StockCardApiTests
     }
 
     [Test]
-    public async Task PurchaseAndSalesPricesStayOnSeparateTabs()
+    public async Task CardKeepsPurchaseStoreWebAndDealerPrices()
     {
         using var client = await LoginAsync();
-        var cards = await client.GetFromJsonAsync<List<StockCardListItemDto>>("/api/StockCards");
-        var card = cards!.Single(item => item.Code == "150.01-0001");
-
-        var missingDate = await client.PostAsJsonAsync($"/api/StockCards/{card.Id}/prices", new AddStockCardPriceCommand
+        var form = await client.GetFromJsonAsync<StockCardFormDto>("/api/StockCards/form");
+        var category = form!.Categories.Single(item => item.Code == "150.01");
+        CreateStockCardCommand Command(decimal store) => new()
         {
-            Kind = PriceKind.Purchase,
-            Amount = 10m
-        });
-        missingDate.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+            CategoryId = category.Id,
+            Name = "Fiyatlı Kart",
+            CardType = category.CardType,
+            UnitCode = category.UnitCode,
+            CanPurchase = category.CanPurchase,
+            CanSell = category.CanSell,
+            PurchaseVatRate = category.PurchaseVatRate,
+            SalesVatRate = category.SalesVatRate,
+            PurchasePrice = 40m,
+            StorePrice = store,
+            WebPrice = 95m,
+            DealerPrice = 70m
+        };
 
-        var purchase = await client.PostAsJsonAsync($"/api/StockCards/{card.Id}/prices", new AddStockCardPriceCommand
-        {
-            Kind = PriceKind.Purchase,
-            Amount = 12.5m,
-            ValidFrom = new DateOnly(2026, 11, 1)
-        });
-        purchase.StatusCode.ShouldBe(HttpStatusCode.Created);
+        var negative = await client.PostAsJsonAsync("/api/StockCards", Command(-1m));
+        negative.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
 
-        var sales = await client.PostAsJsonAsync($"/api/StockCards/{card.Id}/prices", new AddStockCardPriceCommand
-        {
-            Kind = PriceKind.Sales,
-            Amount = 9m,
-            ValidFrom = new DateOnly(2026, 11, 14)
-        });
-        sales.StatusCode.ShouldBe(HttpStatusCode.Created);
+        var created = await client.PostAsJsonAsync("/api/StockCards", Command(100m));
+        created.StatusCode.ShouldBe(HttpStatusCode.Created);
+        var id = await created.Content.ReadFromJsonAsync<int>();
 
-        var purchaseRows = await client.GetFromJsonAsync<List<StockCardPriceDto>>($"/api/StockCards/{card.Id}/prices?kind=Purchase");
-        purchaseRows!.Count.ShouldBe(1);
-        purchaseRows[0].Amount.ShouldBe(12.5m);
-        purchaseRows[0].ValidFrom.ShouldBe(new DateOnly(2026, 11, 1));
-        purchaseRows[0].Kind.ShouldBe(PriceKind.Purchase);
+        var card = (await client.GetFromJsonAsync<List<StockCardListItemDto>>("/api/StockCards"))!.Single(item => item.Id == id);
+        card.PurchasePrice.ShouldBe(40m);
+        card.StorePrice.ShouldBe(100m);
+        card.WebPrice.ShouldBe(95m);
+        card.DealerPrice.ShouldBe(70m);
 
-        var salesRows = await client.GetFromJsonAsync<List<StockCardPriceDto>>($"/api/StockCards/{card.Id}/prices?kind=Sales");
-        salesRows!.Count.ShouldBe(1);
-        salesRows[0].Amount.ShouldBe(9m);
-        salesRows[0].Kind.ShouldBe(PriceKind.Sales);
+        var detail = (await client.GetFromJsonAsync<StockCardDetailDto>($"/api/StockCards/{id}"))!;
+        detail.PurchasePrice.ShouldBe(40m);
+        detail.StorePrice.ShouldBe(100m);
+        detail.WebPrice.ShouldBe(95m);
+        detail.DealerPrice.ShouldBe(70m);
     }
 
     [Test]
-    public async Task PricesAndPlacesBindSeparateCustomerAndSupplierCards()
+    public async Task PlacesBindSeparateCustomerAndSupplierCards()
     {
         using var client = await LoginAsync();
 
@@ -148,23 +147,6 @@ public class StockCardApiTests
         });
         supply.StatusCode.ShouldBe(HttpStatusCode.Created);
 
-        var purchase = await client.PostAsJsonAsync($"/api/StockCards/{card.Id}/prices", new AddStockCardPriceCommand
-        {
-            Kind = PriceKind.Purchase,
-            Amount = 15m,
-            ValidFrom = new DateOnly(2026, 11, 14),
-            SupplierId = seededSupplier.Id
-        });
-        purchase.StatusCode.ShouldBe(HttpStatusCode.Created);
-
-        var crossed = await client.PostAsJsonAsync($"/api/StockCards/{card.Id}/prices", new AddStockCardPriceCommand
-        {
-            Kind = PriceKind.Purchase,
-            Amount = 1m,
-            ValidFrom = new DateOnly(2026, 11, 14),
-            CustomerId = seededCustomer.Id
-        });
-        crossed.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
 
         var salesPlace = await client.PostAsJsonAsync($"/api/StockCards/{card.Id}/sales-places", new AddSalesPlaceCommand
         {
@@ -173,14 +155,6 @@ public class StockCardApiTests
         });
         salesPlace.StatusCode.ShouldBe(HttpStatusCode.Created);
 
-        var sales = await client.PostAsJsonAsync($"/api/StockCards/{card.Id}/prices", new AddStockCardPriceCommand
-        {
-            Kind = PriceKind.Sales,
-            Amount = 20m,
-            ValidFrom = new DateOnly(2026, 11, 14),
-            CustomerId = seededCustomer.Id
-        });
-        sales.StatusCode.ShouldBe(HttpStatusCode.Created);
 
         var supplyRows = (await client.GetFromJsonAsync<List<StockSupplyPlaceDto>>($"/api/StockCards/{card.Id}/supply-places"))!;
         supplyRows.Single().SupplierName.ShouldBe("Demo Tedarikçi");
@@ -189,14 +163,6 @@ public class StockCardApiTests
         var salesPlaceRows = (await client.GetFromJsonAsync<List<StockSalesPlaceDto>>($"/api/StockCards/{card.Id}/sales-places"))!;
         salesPlaceRows.Single().CustomerName.ShouldBe("Demo Müşteri");
         salesPlaceRows.Single().CustomerStockCode.ShouldBe("MUS-01");
-
-        var purchaseRows = (await client.GetFromJsonAsync<List<StockCardPriceDto>>($"/api/StockCards/{card.Id}/prices?kind=Purchase"))!;
-        purchaseRows.Single(item => item.Amount == 15m).SupplierName.ShouldBe("Demo Tedarikçi");
-        purchaseRows.ShouldAllBe(item => item.CustomerId == null);
-
-        var salesRows = (await client.GetFromJsonAsync<List<StockCardPriceDto>>($"/api/StockCards/{card.Id}/prices?kind=Sales"))!;
-        salesRows.Single(item => item.Amount == 20m).CustomerName.ShouldBe("Demo Müşteri");
-        salesRows.ShouldAllBe(item => item.SupplierId == null);
     }
 
     [Test]

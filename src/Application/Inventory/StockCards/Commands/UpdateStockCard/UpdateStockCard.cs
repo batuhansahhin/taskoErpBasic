@@ -48,7 +48,13 @@ public record UpdateStockCardCommand : IRequest
 
     public string? Description { get; init; }
 
-    public decimal PurchaseUnitPrice { get; init; }
+    public decimal PurchasePrice { get; init; }
+
+    public decimal StorePrice { get; init; }
+
+    public decimal WebPrice { get; init; }
+
+    public decimal DealerPrice { get; init; }
 
     public decimal PurchaseDiscountRate { get; init; }
 
@@ -67,8 +73,6 @@ public record UpdateStockCardCommand : IRequest
     public bool IsPublishedOnB2C { get; init; }
 
     public bool IsPublishedOnB2B { get; init; }
-
-    public decimal B2BWholesalePrice { get; init; }
 
     public int B2BMinOrderQuantity { get; init; } = 1;
 }
@@ -102,12 +106,14 @@ public class UpdateStockCardCommandValidator : AbstractValidator<UpdateStockCard
         RuleFor(v => v.CriticalStockLevel).GreaterThanOrEqualTo(0);
         RuleFor(v => v.MaxStockLevel).GreaterThanOrEqualTo(0).When(v => v.MaxStockLevel.HasValue);
         RuleFor(v => v.Description).MaximumLength(500);
-        RuleFor(v => v.PurchaseUnitPrice).GreaterThanOrEqualTo(0);
+        RuleFor(v => v.PurchasePrice).GreaterThanOrEqualTo(0).WithMessage("Alış fiyatı negatif olamaz.");
+        RuleFor(v => v.StorePrice).GreaterThanOrEqualTo(0).WithMessage("Mağaza satış fiyatı negatif olamaz.");
+        RuleFor(v => v.WebPrice).GreaterThanOrEqualTo(0).WithMessage("Web satış fiyatı negatif olamaz.");
+        RuleFor(v => v.DealerPrice).GreaterThanOrEqualTo(0).WithMessage("Bayi fiyatı negatif olamaz.");
         RuleFor(v => v.PurchaseDiscountRate).InclusiveBetween(0, 100);
         RuleFor(v => v.SalesDiscountRate).InclusiveBetween(0, 100);
         RuleFor(v => v.SupplierProductCode).MaximumLength(64);
         RuleFor(v => v.Slug).MaximumLength(150);
-        RuleFor(v => v.B2BWholesalePrice).GreaterThanOrEqualTo(0).WithMessage("Toptan fiyat negatif olamaz.");
         RuleFor(v => v.SalesVatRate).Must(rate => rate is 1m or 10m or 20m).WithMessage("KDV %1, %10 veya %20 olabilir.");
         RuleFor(v => v.ParentProductId).MustAsync(ParentIsSellableRoot).When(v => v.ParentProductId is > 0)
             .WithMessage("Ana ürün bulunamadı, kendisi varyant ya da bir set.");
@@ -225,7 +231,10 @@ public class UpdateStockCardCommandHandler : IRequestHandler<UpdateStockCardComm
         card.CriticalStockLevel = request.CriticalStockLevel;
         card.MaxStockLevel = request.MaxStockLevel;
         card.Description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim();
-        card.PurchaseUnitPrice = request.PurchaseUnitPrice;
+        card.PurchasePrice = request.PurchasePrice;
+        card.StorePrice = request.StorePrice;
+        card.WebPrice = request.WebPrice;
+        card.DealerPrice = request.DealerPrice;
         card.PurchaseDiscountRate = request.PurchaseDiscountRate;
         card.SalesDiscountRate = request.SalesDiscountRate;
         card.PreferredSupplierId = request.PreferredSupplierId is > 0 ? request.PreferredSupplierId : null;
@@ -238,7 +247,6 @@ public class UpdateStockCardCommandHandler : IRequestHandler<UpdateStockCardComm
             request.WebDescription,
             request.IsPublishedOnB2C,
             request.IsPublishedOnB2B,
-            request.B2BWholesalePrice,
             request.B2BMinOrderQuantity,
             cancellationToken);
 

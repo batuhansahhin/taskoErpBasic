@@ -261,7 +261,10 @@ export type StockCardListItem = {
   size: string | null;
   isBundle: boolean;
   onHand: number;
+  purchasePrice: number;
   storePrice: number;
+  webPrice: number;
+  dealerPrice: number;
   isActive: boolean;
 };
 
@@ -326,7 +329,10 @@ export type StockCardDetailDto = {
   criticalStockLevel: number;
   maxStockLevel: number | null;
   description: string | null;
-  purchaseUnitPrice: number;
+  purchasePrice: number;
+  storePrice: number;
+  webPrice: number;
+  dealerPrice: number;
   purchaseDiscountRate: number;
   salesDiscountRate: number;
   preferredSupplierId: number | null;
@@ -340,11 +346,7 @@ export type StockCardDetailDto = {
   slug: string | null;
   webDescription: string | null;
   isPublishedOnB2C: boolean;
-  b2CSalePrice?: number;
-  b2cSalePrice?: number;
   isPublishedOnB2B: boolean;
-  b2bWholesalePrice?: number;
-  b2BWholesalePrice?: number;
   b2bMinOrderQuantity?: number;
   b2BMinOrderQuantity?: number;
   balances: StockCardBalanceDto[];
@@ -469,96 +471,3 @@ export function listSuppliers() {
   return http<SupplierLookupItem[]>('/api/Suppliers');
 }
 
-export type PriceKind = 'Purchase' | 'Sales';
-
-export type PriceListSummaryDto = {
-  id: number;
-  code: string;
-  name: string;
-  kind: PriceKind;
-  validFrom: string | null;
-  validTo: string | null;
-  isActive: boolean;
-  itemCount: number;
-  description: string | null;
-};
-
-export type PriceListItemDto = {
-  id: number;
-  stockCardId: number;
-  stockCardCode: string;
-  stockCardName: string;
-  unitCode: string;
-  unitPrice: number;
-  discountRate: number;
-};
-
-export type PriceListDetailDto = {
-  id: number;
-  code: string;
-  name: string;
-  kind: PriceKind;
-  validFrom: string | null;
-  validTo: string | null;
-  isActive: boolean;
-  description: string | null;
-  items: PriceListItemDto[];
-};
-
-export type PriceListItemPayload = {
-  stockCardId: number;
-  unitPrice: number;
-  discountRate: number;
-};
-
-export function listPriceLists(kind: PriceKind) {
-  return http<PriceListSummaryDto[]>(`/api/PriceLists?kind=${kind}`);
-}
-
-export function getPriceList(id: number) {
-  return http<PriceListDetailDto>(`/api/PriceLists/${id}`);
-}
-
-export function createPriceList(body: {
-  code: string;
-  name: string;
-  kind: PriceKind;
-  validFrom: string | null;
-  validTo: string | null;
-  isActive: boolean;
-  description: string | null;
-  items: PriceListItemPayload[];
-}) {
-  return http<number>('/api/PriceLists', { method: 'POST', body: JSON.stringify(body) });
-}
-
-export function updatePriceList(
-  id: number,
-  body: {
-    name: string;
-    validFrom: string | null;
-    validTo: string | null;
-    isActive: boolean;
-    description: string | null;
-    items: PriceListItemPayload[];
-  },
-) {
-  return http(`/api/PriceLists/${id}`, { method: 'PUT', body: JSON.stringify(body) });
-}
-
-export function copyPriceList(
-  id: number,
-  body: {
-    newCode: string;
-    newName: string;
-    adjustmentPercent: number;
-    validFrom: string | null;
-    validTo: string | null;
-  },
-) {
-  return http<number>(`/api/PriceLists/${id}/copy`, { method: 'POST', body: JSON.stringify(body) });
-}
-
-export function deletePriceList(id: number) {
-  return http(`/api/PriceLists/${id}`, { method: 'DELETE' });
-}

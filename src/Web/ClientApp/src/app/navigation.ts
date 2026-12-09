@@ -61,15 +61,6 @@ export function navigation(isDev: boolean): NavItem[] {
             { id: 'kabul', title: 'Manuel Giriş', to: panelPath('/stok/mal-kabul'), roles: stock },
           ],
         },
-        {
-          id: 'fiyat-listeleri-grubu',
-          title: 'Fiyat Listeleri',
-          roles: stockAndFinance,
-          children: [
-            { id: 'satis-fiyat', title: 'Satış Fiyat Listesi', to: panelPath('/stok/satis-fiyat-listesi'), roles: stockAndFinance },
-            { id: 'satinalma-fiyat', title: 'Satınalma Fiyat Listesi', to: panelPath('/stok/satinalma-fiyat-listesi'), roles: stockAndFinance },
-          ],
-        },
       ],
     },
     {

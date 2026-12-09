@@ -39,14 +39,13 @@ public class GetB2BCatalogQueryHandler : IRequestHandler<GetB2BCatalogQuery, IRe
 
     public async Task<IReadOnlyList<B2BCatalogItemDto>> Handle(GetB2BCatalogQuery request, CancellationToken cancellationToken)
     {
-        var dealer = await B2BDealers.RequireAsync(_context, _portal.DealerCustomerId, cancellationToken);
+        await B2BDealers.RequireAsync(_context, _portal.DealerCustomerId, cancellationToken);
         var cards = await _context.StockCards.AsNoTracking()
             .Where(card => card.IsActive && card.IsPublishedOnB2B)
             .OrderBy(card => card.Code)
             .ToListAsync(cancellationToken);
         var snapshot = await B2BStock.LoadAsync(_context, cards, cancellationToken);
-        var today = DateOnly.FromDateTime(_timeProvider.GetUtcNow().UtcDateTime);
-        var prices = await B2BDealerPrices.LoadAsync(_context, dealer, today, cards, cancellationToken);
+        var prices = B2BDealerPrices.Load(cards);
         return cards.Select(card => new B2BCatalogItemDto
         {
             Id = card.Id,

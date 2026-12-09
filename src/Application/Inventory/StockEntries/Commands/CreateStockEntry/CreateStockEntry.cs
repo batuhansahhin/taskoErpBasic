@@ -87,14 +87,35 @@ public class CreateStockEntryCommandHandler : IRequestHandler<CreateStockEntryCo
         document.TargetWarehouseId = request.DocumentType == StockDocumentType.Transfer ? request.TargetWarehouseId : null;
         document.MovementSign = request.MovementSign;
 
+        // Manuel girişte birim maliyet girilmezse kartın alış fiyatı kullanılır.
+        var purchasePrices = request.DocumentType == StockDocumentType.ManualEntry
+            ? await PurchasePricesAsync(companyId, request.Lines, cancellationToken)
+            : new Dictionary<int, decimal>();
         foreach (var line in request.Lines)
         {
-            document.AddLine(line.StockCardId, line.Quantity, line.UnitCost);
+            var unitCost = line.UnitCost > 0 ? line.UnitCost : purchasePrices.GetValueOrDefault(line.StockCardId);
+            document.AddLine(line.StockCardId, line.Quantity, unitCost);
         }
 
         _context.StockDocuments.Add(document);
         await _context.SaveChangesAsync(cancellationToken);
 
         return document.Id;
+    }
+
+    private async Task<Dictionary<int, decimal>> PurchasePricesAsync(
+        int companyId,
+        IReadOnlyList<StockEntryLineInput> lines,
+        CancellationToken cancellationToken)
+    {
+        var ids = lines.Where(line => line.UnitCost <= 0).Select(line => line.StockCardId).Distinct().ToList();
+        if (ids.Count == 0)
+        {
+            return [];
+        }
+
+        return await _context.StockCards.AsNoTracking()
+            .Where(card => card.CompanyId == companyId && ids.Contains(card.Id))
+            .ToDictionaryAsync(card => card.Id, card => card.PurchasePrice, cancellationToken);
     }
 }

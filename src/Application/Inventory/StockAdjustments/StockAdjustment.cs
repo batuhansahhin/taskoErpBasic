@@ -97,21 +97,6 @@ internal static class StockAdjustment
         }
     }
 
-    public static async Task<decimal> StorePriceAsync(
-        IApplicationDbContext context,
-        int companyId,
-        int stockCardId,
-        CancellationToken cancellationToken)
-    {
-        return await context.ProductChannelPrices
-            .Where(price => price.CompanyId == companyId
-                && price.StockCardId == stockCardId
-                && price.Channel == SalesChannel.Store
-                && price.IsActive)
-            .Select(price => price.SalePrice)
-            .FirstOrDefaultAsync(cancellationToken);
-    }
-
     public static async Task<StockMovementResultDto> SaveDraftAsync(
         IApplicationDbContext context,
         TimeProvider time,

@@ -1,8 +1,6 @@
 using Tasko.Application.Common;
 using Tasko.Application.Common.Interfaces;
 using Tasko.Application.Common.Security;
-using Tasko.Domain.Entities;
-using Tasko.Domain.Enums;
 
 namespace Tasko.Application.Sales.Storefront.Commands.SaveStorefrontPrice;
 
@@ -39,22 +37,14 @@ public class SaveStorefrontPriceCommandHandler : IRequestHandler<SaveStorefrontP
             .SingleOrDefaultAsync(item => item.Id == request.StockCardId && item.CompanyId == companyId, cancellationToken);
         Guard.Against.NotFound(request.StockCardId, card);
 
-        var row = await _context.ProductChannelPrices
-            .SingleOrDefaultAsync(item => item.StockCardId == card.Id && item.Channel == SalesChannel.B2C, cancellationToken);
-        if (row is null)
+        card.WebPrice = request.SalePrice;
+        var listing = await _context.B2CProductListings
+            .SingleOrDefaultAsync(item => item.ProductId == card.Id, cancellationToken);
+        if (listing is not null)
         {
-            row = new ProductChannelPrice
-            {
-                CompanyId = companyId,
-                StockCardId = card.Id,
-                Channel = SalesChannel.B2C
-            };
-            _context.ProductChannelPrices.Add(row);
+            listing.B2CPrice = request.SalePrice;
         }
 
-        row.SalePrice = request.SalePrice;
-        row.VatRate = card.SalesVatRate;
-        row.IsActive = request.SalePrice > 0;
         await _context.SaveChangesAsync(cancellationToken);
     }
 }

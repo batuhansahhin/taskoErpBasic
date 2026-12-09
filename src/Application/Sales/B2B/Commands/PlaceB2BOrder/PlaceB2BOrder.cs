@@ -113,7 +113,7 @@ public class PlaceB2BOrderCommandHandler : IRequestHandler<PlaceB2BOrderCommand,
         }
 
         var snapshot = await B2BStock.LoadAsync(_context, cards, cancellationToken);
-        var prices = await B2BDealerPrices.LoadAsync(_context, customer, today, cards, cancellationToken);
+        var prices = B2BDealerPrices.Load(cards);
         decimal total = 0;
         foreach (var line in requested)
         {

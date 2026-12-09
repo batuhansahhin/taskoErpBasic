@@ -40,7 +40,13 @@ public class StockCardDetailDto
 
     public string Description { get; init; } = string.Empty;
 
-    public decimal PurchaseUnitPrice { get; init; }
+    public decimal PurchasePrice { get; init; }
+
+    public decimal StorePrice { get; init; }
+
+    public decimal WebPrice { get; init; }
+
+    public decimal DealerPrice { get; init; }
 
     public decimal PurchaseDiscountRate { get; init; }
 
@@ -98,11 +104,7 @@ public class StockCardDetailDto
 
     public bool IsPublishedOnB2C { get; init; }
 
-    public decimal B2CSalePrice { get; init; }
-
     public bool IsPublishedOnB2B { get; init; }
-
-    public decimal B2BWholesalePrice { get; init; }
 
     public int B2BMinOrderQuantity { get; init; } = 1;
 
@@ -242,11 +244,6 @@ public class GetStockCardDetailQueryHandler : IRequestHandler<GetStockCardDetail
             })
             .ToList();
 
-        var b2cSalePrice = await _context.ProductChannelPrices.AsNoTracking()
-            .Where(price => price.StockCardId == card.Id && price.Channel == SalesChannel.B2C && price.IsActive)
-            .Select(price => price.SalePrice)
-            .FirstOrDefaultAsync(cancellationToken);
-
         var images = await _context.ProductImages.AsNoTracking()
             .Where(image => image.ProductId == card.Id)
             .OrderBy(image => image.DisplayOrder)
@@ -295,7 +292,10 @@ public class GetStockCardDetailQueryHandler : IRequestHandler<GetStockCardDetail
             CriticalStockLevel = card.CriticalStockLevel,
             MaxStockLevel = card.MaxStockLevel,
             Description = card.Description ?? string.Empty,
-            PurchaseUnitPrice = card.PurchaseUnitPrice,
+            PurchasePrice = card.PurchasePrice,
+            StorePrice = card.StorePrice,
+            WebPrice = card.WebPrice,
+            DealerPrice = card.DealerPrice,
             PurchaseDiscountRate = card.PurchaseDiscountRate,
             SalesDiscountRate = card.SalesDiscountRate,
             IsActive = card.IsActive,
@@ -324,9 +324,7 @@ public class GetStockCardDetailQueryHandler : IRequestHandler<GetStockCardDetail
             Slug = card.Slug ?? string.Empty,
             WebDescription = card.WebDescription ?? string.Empty,
             IsPublishedOnB2C = card.IsPublishedOnB2C,
-            B2CSalePrice = b2cSalePrice,
             IsPublishedOnB2B = card.IsPublishedOnB2B,
-            B2BWholesalePrice = card.B2BWholesalePrice,
             B2BMinOrderQuantity = card.B2BMinOrderQuantity,
             Images = images
         };

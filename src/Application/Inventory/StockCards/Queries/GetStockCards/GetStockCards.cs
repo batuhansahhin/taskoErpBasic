@@ -1,7 +1,6 @@
 using Tasko.Application.Common;
 using Tasko.Application.Common.Interfaces;
 using Tasko.Application.Common.Security;
-using Tasko.Domain.Enums;
 
 namespace Tasko.Application.Inventory.StockCards.Queries.GetStockCards;
 
@@ -42,7 +41,11 @@ public class GetStockCardsQueryHandler : IRequestHandler<GetStockCardsQuery, IRe
                 CanPurchase = card.CanPurchase,
                 CanSell = card.CanSell,
                 PurchaseVatRate = card.PurchaseVatRate,
-                SalesVatRate = card.SalesVatRate
+                SalesVatRate = card.SalesVatRate,
+                PurchasePrice = card.PurchasePrice,
+                StorePrice = card.StorePrice,
+                WebPrice = card.WebPrice,
+                DealerPrice = card.DealerPrice
             })
             .ToListAsync(cancellationToken);
 
@@ -54,19 +57,9 @@ public class GetStockCardsQueryHandler : IRequestHandler<GetStockCardsQuery, IRe
             .ToListAsync(cancellationToken);
         var onHandByCard = onHand.ToDictionary(row => row.StockCardId, row => row.Quantity);
 
-        var storePrices = await _context.ProductChannelPrices
-            .AsNoTracking()
-            .Where(price => price.CompanyId == companyId && price.Channel == SalesChannel.Store && price.IsActive)
-            .Select(price => new { price.StockCardId, price.SalePrice })
-            .ToListAsync(cancellationToken);
-        var priceByCard = storePrices
-            .GroupBy(price => price.StockCardId)
-            .ToDictionary(group => group.Key, group => group.First().SalePrice);
-
         foreach (var card in cards)
         {
             card.OnHand = onHandByCard.GetValueOrDefault(card.Id);
-            card.StorePrice = priceByCard.GetValueOrDefault(card.Id);
         }
 
         return cards;
