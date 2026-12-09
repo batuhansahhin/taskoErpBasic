@@ -1,12 +1,10 @@
 import { type FormEvent, useEffect, useState } from 'react';
 import {
-  CAlert,
   CButton,
-  CCard,
-  CCardBody,
-  CCardFooter,
   CCol,
   CFormInput,
+  CFormLabel,
+  CFormSelect,
   CRow,
   CTable,
   CTableBody,
@@ -15,12 +13,27 @@ import {
   CTableHeaderCell,
   CTableRow,
 } from '@coreui/react';
-import { Info, Link2, Package, Unlink } from 'lucide-react';
-import { ErpPageHeader, ErpStatusBadge } from '../../shared/components/coreui';
+import { Link2, ListOrdered, Package, Pencil, Plus } from 'lucide-react';
+import { useUiPreferences } from '../../components/UiPreferencesContext';
 import { errorText } from '../../shared/api/httpClient';
+import {
+  ErpFormShell,
+  ErpListView,
+  ErpQuickModal,
+  ErpStatusBadge,
+  type ErpActiveFilterChip,
+  type ErpListColumn,
+} from '../../shared/components/coreui';
 import { EntityLookupModal, productLookupColumns } from '../../shared/components/EntityLookupModal';
+import { isString, usePreference } from '../../shared/storage/preferences';
 import { type StockCardListItem, listStockCards } from '../inventory/api/inventoryApi';
-import { listMappings, listMappingSyncs, saveMapping } from './api/marketplaceApi';
+import {
+  type MarketplaceMapping,
+  type MarketplaceSyncQueueItem,
+  listMappings,
+  listMappingSyncs,
+  saveMapping,
+} from './api/marketplaceApi';
 
 type ChannelKey = 'Trendyol' | 'Hepsiburada' | 'Ciceksepeti';
 
@@ -31,26 +44,7 @@ const channels: [ChannelKey, string][] = [
 ];
 
 type MappingFormState = Record<ChannelKey, { barcode: string; sku: string }>;
-
-type MappingRow = {
-  id: number;
-  stockCardId: number;
-  code: string;
-  name: string;
-  channel: string;
-  externalBarcode: string;
-  externalSku?: string | null;
-  lastSyncedQuantity: number;
-  syncStatus: string;
-};
-
-type SyncQueueRow = {
-  id: number;
-  code: string;
-  name: string;
-  quantity: number;
-  status: string;
-};
+type SelectedProduct = { id: number; code: string; name: string; barcode?: string | null };
 
 function emptyForm(): MappingFormState {
   return {
@@ -60,23 +54,38 @@ function emptyForm(): MappingFormState {
   };
 }
 
+function channelLabel(value: string) {
+  return channels.find(([key]) => key === value)?.[1] ?? value;
+}
+
+function matches(row: MarketplaceMapping, term: string) {
+  if (!term) return true;
+  const needle = term.toLocaleLowerCase('tr-TR');
+  return [row.code, row.name, row.externalBarcode, row.externalSku ?? '']
+    .some(value => value.toLocaleLowerCase('tr-TR').includes(needle));
+}
+
 export function MarketplaceMappingsPage() {
-  const [mappings, setMappings] = useState<MappingRow[]>([]);
-  const [queue, setQueue] = useState<SyncQueueRow[]>([]);
-  const [selected, setSelected] = useState<StockCardListItem | null>(null);
+  const { formDisplayMode } = useUiPreferences();
+  const [channelFilter, setChannelFilter, resetChannelFilter] = usePreference('filters.marketplaceMappings.channel', '', isString);
+  const [mappings, setMappings] = useState<MarketplaceMapping[]>([]);
+  const [queue, setQueue] = useState<MarketplaceSyncQueueItem[]>([]);
+  const [search, setSearch] = useState('');
+  const [selected, setSelected] = useState<SelectedProduct | null>(null);
   const [form, setForm] = useState<MappingFormState>(emptyForm);
-  const [listTab, setListTab] = useState<'mappings' | 'queue'>('mappings');
+  const [queueOpen, setQueueOpen] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [pickerRows, setPickerRows] = useState<StockCardListItem[]>([]);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
 
   const load = () => {
     Promise.all([listMappings(), listMappingSyncs()])
       .then(([rows, syncs]) => {
-        setMappings((rows ?? []) as MappingRow[]);
-        setQueue((syncs ?? []) as SyncQueueRow[]);
+        setMappings(rows ?? []);
+        setQueue(syncs ?? []);
       })
       .catch(reason => setError(errorText(reason)));
   };
@@ -84,35 +93,41 @@ export function MarketplaceMappingsPage() {
   useEffect(load, []);
 
   useEffect(() => {
-    if (!pickerOpen) return undefined;
+    if (!pickerOpen) return;
     listStockCards()
       .then(rows => setPickerRows(rows ?? []))
       .catch(reason => setError(errorText(reason)));
-    return undefined;
   }, [pickerOpen]);
 
-  const choose = (row: StockCardListItem) => {
+  const openFor = (product: SelectedProduct) => {
     const next = emptyForm();
     mappings
-      .filter(item => item.stockCardId === row.id)
+      .filter(item => item.stockCardId === product.id)
       .forEach(item => {
         const key = item.channel as ChannelKey;
-        if (next[key]) {
-          next[key] = { barcode: item.externalBarcode, sku: item.externalSku || '' };
-        }
+        if (next[key]) next[key] = { barcode: item.externalBarcode, sku: item.externalSku || '' };
       });
-    setSelected(row);
+    setSelected(product);
     setForm(next);
-    setPickerOpen(false);
+    setFormError('');
     setMessage('');
-    setError('');
+  };
+
+  const choose = (row: StockCardListItem) => {
+    setPickerOpen(false);
+    openFor({ id: row.id, code: row.code, name: row.name, barcode: row.barcode });
+  };
+
+  const close = () => {
+    setSelected(null);
+    setFormError('');
   };
 
   const save = async (event: FormEvent) => {
     event.preventDefault();
     if (!selected) return;
     setSaving(true);
-    setError('');
+    setFormError('');
     setMessage('');
     try {
       for (const [channel, values] of Object.entries(form)) {
@@ -125,51 +140,122 @@ export function MarketplaceMappingsPage() {
         });
       }
       setMessage(`${selected.name} eşlemeleri kaydedildi.`);
+      close();
       load();
     } catch (reason) {
-      setError(errorText(reason));
+      setFormError(errorText(reason));
     } finally {
       setSaving(false);
     }
   };
 
+  const setField = (channel: ChannelKey, field: 'barcode' | 'sku', value: string) => {
+    setForm(current => ({ ...current, [channel]: { ...current[channel], [field]: value } }));
+  };
+
+  const visibleRows = mappings
+    .filter(row => !channelFilter || row.channel === channelFilter)
+    .filter(row => matches(row, search.trim()));
+
+  const activeFilters: ErpActiveFilterChip[] = channelFilter
+    ? [{ key: 'channel', label: `Pazaryeri: ${channelLabel(channelFilter)}`, onRemove: resetChannelFilter }]
+    : [];
+
+  const columns: ErpListColumn<MarketplaceMapping>[] = [
+    { key: 'code', label: 'Stok Kodu', locked: true, render: row => <span className="tasko-code-link">{row.code}</span> },
+    { key: 'name', label: 'Ürün', locked: true, render: row => <strong>{row.name}</strong> },
+    {
+      key: 'channel',
+      label: 'Pazaryeri',
+      render: row => (
+        <span className="d-inline-flex align-items-center gap-2">
+          <span className={`tasko-brand-dot brand-${row.channel}`} aria-hidden="true" />
+          <span>{channelLabel(row.channel)}</span>
+        </span>
+      ),
+    },
+    { key: 'barcode', label: 'Pazaryeri Barkodu', render: row => <span className="font-monospace">{row.externalBarcode}</span> },
+    { key: 'sku', label: 'SKU', render: row => <span className="font-monospace">{row.externalSku || '—'}</span> },
+    { key: 'qty', label: 'Son Adet', align: 'end', render: row => row.lastSyncedQuantity },
+    { key: 'status', label: 'Durum', render: row => <ErpStatusBadge tone="info" label={row.syncStatus} /> },
+  ];
+
+  const showList = selected === null || formDisplayMode === 'drawer';
+
   return (
-    <div className="d-flex flex-column gap-3" style={{ maxWidth: '1200px' }}>
-      <ErpPageHeader
-        icon={<Link2 size={20} strokeWidth={2.1} />}
-        title="Ürünü Pazaryerine Bağla"
-        subtitle="Stok kartlarınızı pazaryeri barkod ve SKU kodlarıyla eşleştirin"
-      />
-
-      {error && <CAlert color="danger" className="mb-0 py-2 small">{error}</CAlert>}
-      {message && <CAlert color="success" className="mb-0 py-2 small">{message}</CAlert>}
-
-      <CCard className="tasko-cui-card">
-        <form onSubmit={save}>
-          <div className="tasko-toolbar" style={{ background: 'var(--cui-body-bg)' }}>
-            <div className="d-flex align-items-center gap-3 flex-wrap">
-              <CButton id="mapping-pick" type="button" color="primary" onClick={() => setPickerOpen(true)}>
-                <Package size={16} style={{ color: 'var(--tasko-gold)' }} aria-hidden="true" />
-                <span>Stoktan Ürün Seç</span>
-              </CButton>
-              <span id="mapping-summary" className="tasko-gold-pill">
-                <Info size={14} aria-hidden="true" />
-                <span>
-                  {selected
-                    ? `${selected.code} · ${selected.name} · ${selected.barcode || 'Barkod yok'}`
-                    : 'Henüz ürün seçilmedi'}
-                </span>
-              </span>
+    <>
+      {showList && (
+        <ErpListView
+          storageKey="marketplaceMappings"
+          tableId="mapping-list"
+          searchId="mapping-list-search"
+          icon={<Link2 size={20} strokeWidth={2.1} />}
+          title="Ürünü Pazaryerine Bağla"
+          subtitle="Stok kartlarını pazaryeri barkod ve SKU kodlarıyla eşleştirin"
+          error={error}
+          message={message}
+          searchValue={search}
+          searchPlaceholder="Stok kodu, ürün, barkod veya SKU ara..."
+          onSearchChange={setSearch}
+          drawerFilters={(
+            <div>
+              <CFormLabel htmlFor="mapping-filter-channel">Pazaryeri</CFormLabel>
+              <CFormSelect id="mapping-filter-channel" size="sm" value={channelFilter} onChange={event => setChannelFilter(event.target.value)}>
+                <option value="">Tümü</option>
+                {channels.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+              </CFormSelect>
             </div>
-          </div>
+          )}
+          activeFilters={activeFilters}
+          onResetFilters={resetChannelFilter}
+          headerActions={(
+            <CButton id="mapping-pick" type="button" size="sm" color="primary" onClick={() => setPickerOpen(true)}>
+              <Plus size={14} aria-hidden="true" />
+              <span>Yeni Eşleme</span>
+            </CButton>
+          )}
+          toolbar={(
+            <CButton id="sync-queue-open" type="button" size="sm" color="light" className="tasko-btn-outline" onClick={() => setQueueOpen(true)}>
+              <ListOrdered size={14} aria-hidden="true" />
+              <span>Senkronizasyon Kuyruğu ({queue.length})</span>
+            </CButton>
+          )}
+          columns={columns}
+          rows={visibleRows}
+          rowKey={row => row.id}
+          onRowClick={row => openFor({ id: row.stockCardId, code: row.code, name: row.name, barcode: row.barcode })}
+          emptyText="Henüz pazaryeri eşleştirmesi yapılmadı."
+          rowActions={row => [
+            {
+              key: 'edit',
+              label: 'Değiştir',
+              icon: <Pencil size={14} aria-hidden="true" />,
+              onClick: () => openFor({ id: row.stockCardId, code: row.code, name: row.name, barcode: row.barcode }),
+            },
+          ]}
+        />
+      )}
 
-          <CCardBody className="tasko-calm-form" id="mapping-form">
+      <ErpFormShell
+        visible={selected !== null}
+        icon={<Package size={18} aria-hidden="true" />}
+        breadcrumb={['Satış Kanalları', 'Ürünü Pazaryerine Bağla']}
+        title={selected?.name ?? 'Eşleme'}
+        subtitle={selected ? `Stok barkodu: ${selected.barcode || 'yok'}` : undefined}
+        codeBadge={selected?.code}
+        formId="mapping-form"
+        saveButtonId="mapping-save"
+        onClose={close}
+        onSubmit={save}
+        error={formError}
+        saving={saving}
+        generalTab={(
+          <div className="d-flex flex-column">
             <CRow className="g-3 pb-2 small fw-semibold text-body-secondary d-none d-md-flex">
-              <CCol md={3}>Pazaryeri Kanalı</CCol>
+              <CCol md={3}>Pazaryeri</CCol>
               <CCol md={5}>Pazaryeri Barkodu</CCol>
               <CCol md={4}>SKU</CCol>
             </CRow>
-
             {channels.map(([channel, label]) => (
               <CRow key={channel} className="g-3 align-items-center py-2 border-top">
                 <CCol md={3} className="d-flex align-items-center gap-2">
@@ -179,140 +265,60 @@ export function MarketplaceMappingsPage() {
                 <CCol md={5}>
                   <CFormInput
                     id={`mapping-barcode-${channel}`}
+                    size="sm"
                     aria-label={`${label} barkod`}
-                    placeholder={`${label} barkodunu girin`}
+                    placeholder={`${label} barkodu`}
                     value={form[channel].barcode}
-                    onChange={event => setForm(current => ({
-                      ...current,
-                      [channel]: { ...current[channel], barcode: event.target.value },
-                    }))}
+                    onChange={event => setField(channel, 'barcode', event.target.value)}
                   />
                 </CCol>
                 <CCol md={4}>
                   <CFormInput
                     id={`mapping-sku-${channel}`}
+                    size="sm"
                     aria-label={`${label} sku`}
-                    placeholder={`${label} SKU kodu`}
+                    placeholder={`${label} SKU`}
                     value={form[channel].sku}
-                    onChange={event => setForm(current => ({
-                      ...current,
-                      [channel]: { ...current[channel], sku: event.target.value },
-                    }))}
+                    onChange={event => setField(channel, 'sku', event.target.value)}
                   />
                 </CCol>
               </CRow>
             ))}
-          </CCardBody>
-
-          <CCardFooter className="tasko-card-action-bar">
-            <CButton id="mapping-save" type="submit" color="primary" disabled={!selected || saving}>
-              Kaydet
-            </CButton>
-          </CCardFooter>
-        </form>
-      </CCard>
-
-      <CCard className="tasko-cui-card">
-        <div className="tasko-underline-tabs" role="tablist">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={listTab === 'mappings'}
-            className={listTab === 'mappings' ? 'is-active' : undefined}
-            onClick={() => setListTab('mappings')}
-          >
-            Kayıtlı Eşlemeler ({mappings.length})
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={listTab === 'queue'}
-            className={listTab === 'queue' ? 'is-active' : undefined}
-            onClick={() => setListTab('queue')}
-          >
-            Senkronizasyon Kuyruğu ({queue.length})
-          </button>
-        </div>
-
-        {listTab === 'mappings' && (
-          mappings.length === 0 ? (
-            <div className="tasko-empty-state" id="mapping-list">
-              <span className="empty-icon" aria-hidden="true">
-                <Unlink size={20} />
-              </span>
-              <span>Henüz pazaryeri eşleştirmesi yapılmadı</span>
-            </div>
-          ) : (
-            <CTable hover responsive className="tasko-cui-table mb-0" id="mapping-list">
-              <CTableHead>
-                <CTableRow>
-                  <CTableHeaderCell>Ürün</CTableHeaderCell>
-                  <CTableHeaderCell>Pazaryeri</CTableHeaderCell>
-                  <CTableHeaderCell>Pazaryeri Barkodu</CTableHeaderCell>
-                  <CTableHeaderCell>SKU</CTableHeaderCell>
-                  <CTableHeaderCell>Son Adet</CTableHeaderCell>
-                  <CTableHeaderCell className="text-end">Durum</CTableHeaderCell>
-                </CTableRow>
-              </CTableHead>
-              <CTableBody>
-                {mappings.map(row => (
-                  <CTableRow key={row.id}>
-                    <CTableDataCell>
-                      <span className="tasko-code-link">{row.code}</span> · <strong>{row.name}</strong>
-                    </CTableDataCell>
-                    <CTableDataCell>
-                      <span className="d-inline-flex align-items-center gap-2">
-                        <span className={`tasko-brand-dot brand-${row.channel}`} aria-hidden="true" />
-                        <span>{row.channel}</span>
-                      </span>
-                    </CTableDataCell>
-                    <CTableDataCell className="font-monospace">{row.externalBarcode}</CTableDataCell>
-                    <CTableDataCell className="font-monospace">{row.externalSku || '—'}</CTableDataCell>
-                    <CTableDataCell>{row.lastSyncedQuantity}</CTableDataCell>
-                    <CTableDataCell className="text-end">
-                      <ErpStatusBadge tone="info" label={row.syncStatus} />
-                    </CTableDataCell>
-                  </CTableRow>
-                ))}
-              </CTableBody>
-            </CTable>
-          )
+            <small className="text-body-secondary pt-2">Barkodu boş bırakılan pazaryeri için eşleme kaydedilmez.</small>
+          </div>
         )}
+      />
 
-        {listTab === 'queue' && (
-          queue.length === 0 ? (
-            <div className="tasko-empty-state" id="sync-queue">
-              <span className="empty-icon" aria-hidden="true">
-                <Link2 size={20} />
-              </span>
-              <span>Senkronizasyon kuyruğu boş</span>
-            </div>
-          ) : (
-            <CTable hover responsive className="tasko-cui-table mb-0" id="sync-queue">
-              <CTableHead>
-                <CTableRow>
-                  <CTableHeaderCell>Ürün</CTableHeaderCell>
-                  <CTableHeaderCell>Adet</CTableHeaderCell>
-                  <CTableHeaderCell className="text-end">Durum</CTableHeaderCell>
+      <ErpQuickModal
+        visible={queueOpen}
+        size="lg"
+        title="Senkronizasyon Kuyruğu"
+        subtitle={`${queue.length} bekleyen stok gönderimi`}
+        onClose={() => setQueueOpen(false)}
+      >
+        {queue.length === 0 ? (
+          <p id="sync-queue" className="text-body-secondary mb-0">Senkronizasyon kuyruğu boş.</p>
+        ) : (
+          <CTable small hover responsive className="mb-0" id="sync-queue">
+            <CTableHead>
+              <CTableRow>
+                <CTableHeaderCell>Ürün</CTableHeaderCell>
+                <CTableHeaderCell className="text-end">Adet</CTableHeaderCell>
+                <CTableHeaderCell className="text-end">Durum</CTableHeaderCell>
+              </CTableRow>
+            </CTableHead>
+            <CTableBody>
+              {queue.map(row => (
+                <CTableRow key={row.id}>
+                  <CTableDataCell><span className="tasko-code-link">{row.code}</span> · <strong>{row.name}</strong></CTableDataCell>
+                  <CTableDataCell className="text-end">{row.quantity}</CTableDataCell>
+                  <CTableDataCell className="text-end"><ErpStatusBadge tone="warning" label={row.status} /></CTableDataCell>
                 </CTableRow>
-              </CTableHead>
-              <CTableBody>
-                {queue.map(row => (
-                  <CTableRow key={row.id}>
-                    <CTableDataCell>
-                      <span className="tasko-code-link">{row.code}</span> · <strong>{row.name}</strong>
-                    </CTableDataCell>
-                    <CTableDataCell>{row.quantity}</CTableDataCell>
-                    <CTableDataCell className="text-end">
-                      <ErpStatusBadge tone="warning" label={row.status} />
-                    </CTableDataCell>
-                  </CTableRow>
-                ))}
-              </CTableBody>
-            </CTable>
-          )
+              ))}
+            </CTableBody>
+          </CTable>
         )}
-      </CCard>
+      </ErpQuickModal>
 
       {pickerOpen && (
         <EntityLookupModal
@@ -328,6 +334,6 @@ export function MarketplaceMappingsPage() {
           onConfirm={choose}
         />
       )}
-    </div>
+    </>
   );
 }
