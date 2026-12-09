@@ -30,7 +30,26 @@ import { ProductPage } from '../features/storefront/pages/ProductPage';
 import { StorefrontLegalPage } from '../features/storefront/pages/StorefrontLegalPage';
 import { B2BLoginPage } from '../features/b2b/pages/B2BLoginPage';
 import { B2BPortalPage } from '../features/b2b/pages/B2BPortalPage';
-import { CustomerReportPage, InventoryReportPage, StockExtractPage } from '../features/reports/ReportPages';
+import { CustomerReportPage, InventoryReportPage, SalesProfitPage, StockExtractPage } from '../features/reports/ReportPages';
+import { CashClosePage } from '../features/finance/CashClosePage';
+import { EArchivePoolPage } from '../features/finance/EArchivePoolPage';
+import { CampaignsPage } from '../features/campaigns/CampaignsPage';
+import { ChannelPricesPage } from '../features/inventory/ChannelPricesPage';
+import { ReturnProcessingPage } from '../features/inventory/ReturnProcessingPage';
+import { IntegrationLogsPage } from '../features/marketplaces/IntegrationLogsPage';
+import { MarketplaceCredentialsPage } from '../features/marketplaces/MarketplaceCredentialsPage';
+import { MarketplaceMappingsPage } from '../features/marketplaces/MarketplaceMappingsPage';
+import { OrdersPoolPage } from '../features/marketplaces/pages/OrdersPoolPage';
+import { MockSimulatorPage } from '../features/marketplaces/MockSimulatorPage';
+import { PackingLabelsPage } from '../features/marketplaces/PackingLabelsPage';
+import { B2CCouponsPage, B2COrdersPage } from '../features/b2c-admin/B2CAdminPages';
+import { B2CCatalogPage } from '../features/b2c-admin/B2CCatalogPage';
+import { B2CCustomersPage } from '../features/b2c-admin/B2CCustomersPage';
+import { B2CIntegrationPage } from '../features/b2c-admin/pages/B2CIntegrationPage';
+import { B2CIntegrationQueriesPage } from '../features/b2c-admin/pages/B2CIntegrationQueriesPage';
+import { B2CSettingsPage } from '../features/b2c-admin/pages/B2CSettingsPage';
+import { B2CSystemParametersPage } from '../features/b2c-admin/pages/B2CSystemParametersPage';
+import { B2CStorefrontCategoriesPage } from '../features/b2c-admin/B2CStorefrontCategoriesPage';
 import { StaffUsersPage } from '../features/staff/StaffUsersPage';
 import { fromLegacyMagaza, panelPath, toPanelFromLegacy } from './surfaces';
 
@@ -67,7 +86,7 @@ export function AppRouter() {
       <Route path="/hesabim/profil" element={<AccountProfilePage />} />
       <Route path="/bilgi/:slug" element={<StorefrontLegalPage />} />
 
-      {/* Active ERP core under /panel (future-sprint modules hidden until their sprint) */}
+      {/* ERP and sales channel screens under /panel */}
       <Route path={panelPath()} element={guard(<DashboardPage />)} />
       <Route path={panelPath('/firma')} element={guard(<CompanyProfilePage />)} />
       <Route path={panelPath('/ayarlar/kullanicilar')} element={guard(<StaffUsersPage />)} />
@@ -89,11 +108,38 @@ export function AppRouter() {
       <Route path={panelPath('/raporlar/ekstre')} element={guard(<StockExtractPage />)} />
       <Route path={panelPath('/raporlar/envanter')} element={guard(<InventoryReportPage />)} />
       <Route path={panelPath('/raporlar/cari')} element={guard(<CustomerReportPage />)} />
+      <Route path={panelPath('/raporlar/karlilik')} element={guard(<SalesProfitPage />)} />
+      <Route path={panelPath('/finans/gun-sonu')} element={guard(<CashClosePage />)} />
+      <Route path={panelPath('/finans/earsiv')} element={guard(<EArchivePoolPage />)} />
+      <Route path={panelPath('/stok/kanal-fiyatlari')} element={guard(<ChannelPricesPage />)} />
+      <Route path={panelPath('/stok/kampanyalar')} element={guard(<CampaignsPage />)} />
+      <Route path={panelPath('/stok/iade')} element={guard(<ReturnProcessingPage />)} />
+      <Route path={panelPath('/pazaryeri/siparisler')} element={guard(<OrdersPoolPage />)} />
+      <Route path={panelPath('/pazaryeri/paketleme')} element={guard(<PackingLabelsPage />)} />
+      <Route path={panelPath('/pazaryeri/esleme')} element={guard(<MarketplaceMappingsPage />)} />
+      <Route path={panelPath('/pazaryeri/magazalar')} element={guard(<MarketplaceCredentialsPage />)} />
+      <Route path={panelPath('/pazaryeri/servis-loglari')} element={guard(<IntegrationLogsPage />)} />
+      <Route path={panelPath('/pazaryeri/simulator')} element={guard(<MockSimulatorPage />)} />
+      <Route path={panelPath('/b2c/ayarlar')} element={guard(<B2CSettingsPage />)} />
+      <Route path={panelPath('/b2c/katalog')} element={guard(<B2CCatalogPage />)} />
+      <Route path={panelPath('/b2c/kategoriler')} element={guard(<B2CStorefrontCategoriesPage />)} />
+      <Route path={panelPath('/b2c/entegrasyon')} element={guard(<B2CIntegrationPage />)} />
+      <Route path={panelPath('/b2c/sorgular')} element={guard(<B2CIntegrationQueriesPage />)} />
+      <Route path={panelPath('/b2c/parametreler')} element={guard(<B2CSystemParametersPage />)} />
+      <Route path={panelPath('/b2c/musteriler')} element={guard(<B2CCustomersPage />)} />
+      <Route path={panelPath('/b2c/siparisler')} element={guard(<B2COrdersPage />)} />
+      <Route path={panelPath('/b2c/kuponlar')} element={guard(<B2CCouponsPage />)} />
       <Route path={panelPath('/login')} element={<LoginPage />} />
       <Route path={panelPath('/register')} element={<RegisterPage />} />
 
       {/* Panel-internal aliases & fallback */}
       <Route path={panelPath('/stok/manuel-giris')} element={<Navigate to={panelPath('/stok/mal-kabul')} replace />} />
+      <Route path={panelPath('/stok/barkod-esleme')} element={<Navigate to={panelPath('/pazaryeri/esleme')} replace />} />
+      <Route path={panelPath('/stok/fire-iade-sayim')} element={<Navigate to={panelPath('/stok/fire')} replace />} />
+      <Route path={panelPath('/kasa/gun-sonu')} element={<Navigate to={panelPath('/finans/gun-sonu')} replace />} />
+      <Route path={panelPath('/pazaryeri/ayarlar')} element={<Navigate to={panelPath('/pazaryeri/magazalar')} replace />} />
+      <Route path={panelPath('/ayarlar/pazaryeri')} element={<Navigate to={panelPath('/pazaryeri/magazalar')} replace />} />
+      <Route path={panelPath('/ayarlar/servis-loglari')} element={<Navigate to={panelPath('/pazaryeri/servis-loglari')} replace />} />
       <Route path={panelPath('/stok/diger-giris')} element={<Navigate to={panelPath('/stok/mal-kabul')} replace />} />
       <Route path={panelPath('/stok/sarf-cikis')} element={<Navigate to={panelPath('/stok/manuel-cikis')} replace />} />
       <Route path={panelPath('/stok/diger-cikis')} element={<Navigate to={panelPath('/stok/manuel-cikis')} replace />} />
@@ -114,6 +160,8 @@ export function AppRouter() {
       <Route path="/finans/*" element={<LegacyPanelRedirect />} />
       <Route path="/raporlar/*" element={<LegacyPanelRedirect />} />
       <Route path="/ayarlar/*" element={<LegacyPanelRedirect />} />
+      <Route path="/pazaryeri/*" element={<LegacyPanelRedirect />} />
+      <Route path="/b2c/*" element={<LegacyPanelRedirect />} />
     </Routes>
   );
 }
