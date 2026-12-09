@@ -2299,3 +2299,63 @@
   --cui-btn-hover-bg: var(--cui-primary);
   --cui-btn-hover-border-color: var(--cui-primary);
 }
+
+/* Liste kolon başlığı sıralama ve filtre satırı (müşteri / tedarikçi referansı) */
+.tasko-sort-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  text-transform: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+
+  svg {
+    opacity: 0.45;
+    flex-shrink: 0;
+  }
+
+  &:hover svg,
+  &.is-active svg {
+    opacity: 1;
+  }
+
+  &.is-active {
+    color: var(--cui-emphasis-color);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--cui-primary);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+}
+
+.tasko-cui-table .tasko-filter-row th {
+  padding-top: 0.25rem;
+  padding-bottom: 0.5rem;
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: normal;
+  min-width: 8.5rem;
+}
+
+/* Kolon filtreli tablolar yatay kayar; başlık ve hücreler tek satırda kalır. */
+.tasko-cui-table.tasko-grid-table th,
+.tasko-cui-table.tasko-grid-table td {
+  white-space: nowrap;
+}
+
+/* Evet/Hayır, Aktif/Pasif düğme çifti */
+.tasko-choice-toggle .btn {
+  min-width: 3.75rem;
+  border: 1px solid var(--cui-border-color);
+}
+
+.tasko-choice-toggle .btn.btn-primary {
+  border-color: var(--cui-btn-bg, var(--cui-primary));
+}

@@ -2,21 +2,9 @@ using Tasko.Domain.Enums;
 
 namespace Tasko.Application.Parties;
 
-public class CustomerListItemDto
+public class CustomerListItemDto : PartyListItemDto
 {
-    public int Id { get; init; }
-
-    public string Code { get; init; } = string.Empty;
-
-    public string Name { get; init; } = string.Empty;
-
-    public string? Phone { get; init; }
-
     public decimal CreditLimit { get; init; }
-
-    public bool IsActive { get; init; }
-
-    public decimal Balance { get; set; }
 }
 
 public class CustomerDetailDto : PartyCardDetailDto

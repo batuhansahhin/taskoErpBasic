@@ -185,7 +185,7 @@ function cardFields(draft: PartyCardDraft): PartyCardFields {
 function matches(row: PartyListItem, term: string) {
   if (!term) return true;
   const needle = term.toLocaleLowerCase('tr-TR');
-  return [row.code, row.name, row.phone ?? ''].some(value => value.toLocaleLowerCase('tr-TR').includes(needle));
+  return [row.code, row.name, row.phone ?? '', row.taxNumber ?? '', row.accountCategory].some(value => value.toLocaleLowerCase('tr-TR').includes(needle));
 }
 
 export function PartyCardsPage({ title, resource }: { title: string; resource: PartyResource }) {
@@ -380,33 +380,130 @@ export function PartyCardsPage({ title, resource }: { title: string; resource: P
     }
   };
 
+  /** Cari tarafı: müşteride pozitif bakiye borçlu (B), tedarikçide pozitif bakiye alacaklı (A). */
+  const side = (row: PartyListItem): 'B' | 'A' | '' => {
+    if (row.balance === 0) return '';
+    return (row.balance > 0) === isCustomer ? 'B' : 'A';
+  };
+  const sideStatus = (row: PartyListItem) => (side(row) === 'B' ? 'Tahsil Edilecek' : side(row) === 'A' ? 'Ödenecek' : '');
+  const yesNo = (value: boolean) => (value
+    ? <ErpStatusBadge tone="success" label="Evet" />
+    : <ErpStatusBadge tone="secondary" label="Hayır" />);
+  const yesNoFilter = (read: (row: PartyListItem) => boolean) => ({
+    type: 'select' as const,
+    options: [{ value: 'yes', label: 'Evet' }, { value: 'no', label: 'Hayır' }],
+    value: (row: PartyListItem) => (read(row) ? 'yes' : 'no'),
+  });
+
   const columns: ErpListColumn<PartyListItem>[] = [
-    { key: 'code', label: 'Kod', locked: true, render: row => <span className="tasko-code-link">{row.code}</span> },
-    { key: 'name', label: 'Ad', locked: true, render: row => <strong>{row.name}</strong> },
+    {
+      key: 'code',
+      label: 'Kod',
+      locked: true,
+      render: row => <span className="tasko-code-link">{row.code}</span>,
+      sortValue: row => row.code,
+      filter: { type: 'text', value: row => row.code },
+    },
+    {
+      key: 'name',
+      label: 'Ad',
+      locked: true,
+      render: row => <strong>{row.name}</strong>,
+      sortValue: row => row.name,
+      filter: { type: 'text', value: row => row.name },
+    },
+    {
+      key: 'partyKind',
+      label: `${noun} Tipi`,
+      render: row => (row.partyKind === 'Person' ? 'Kişi' : 'Şirket'),
+      sortValue: row => row.partyKind,
+      filter: { type: 'select', options: [{ value: 'Company', label: 'Şirket' }, { value: 'Person', label: 'Kişi' }], value: row => row.partyKind },
+    },
+    {
+      key: 'category',
+      label: 'Kategori Kodu',
+      render: row => row.accountCategory || '—',
+      sortValue: row => row.accountCategory,
+      filter: { type: 'text', value: row => row.accountCategory },
+    },
+    {
+      key: 'taxNumber',
+      label: 'VKN / TCKN',
+      defaultHidden: true,
+      render: row => row.taxNumber || '—',
+      sortValue: row => row.taxNumber,
+      filter: { type: 'text', value: row => row.taxNumber },
+    },
+    {
+      key: 'phone',
+      label: 'Telefon',
+      defaultHidden: true,
+      render: row => row.phone || '—',
+      sortValue: row => row.phone,
+      filter: { type: 'text', value: row => row.phone },
+    },
+    {
+      key: 'balance',
+      label: 'Bakiye',
+      align: 'end',
+      render: row => `${money(Math.abs(row.balance))} TL`,
+      sortValue: row => Math.abs(row.balance),
+    },
+    {
+      key: 'side',
+      label: 'B/A',
+      render: row => side(row) || '—',
+      sortValue: side,
+      filter: { type: 'select', options: [{ value: 'B', label: 'B' }, { value: 'A', label: 'A' }], value: side },
+    },
+    {
+      key: 'balanceStatus',
+      label: 'Bakiye Durumu',
+      render: row => sideStatus(row) || '—',
+      sortValue: sideStatus,
+      filter: {
+        type: 'select',
+        options: [{ value: 'Tahsil Edilecek', label: 'Tahsil Edilecek' }, { value: 'Ödenecek', label: 'Ödenecek' }],
+        value: sideStatus,
+      },
+    },
+    {
+      key: 'eInvoice',
+      label: 'E-Fatura',
+      render: row => yesNo(row.isEInvoiceTaxpayer),
+      sortValue: row => row.isEInvoiceTaxpayer,
+      filter: yesNoFilter(row => row.isEInvoiceTaxpayer),
+    },
+    {
+      key: 'eDespatch',
+      label: 'E-İrsaliye',
+      render: row => yesNo(row.isEDespatchTaxpayer),
+      sortValue: row => row.isEDespatchTaxpayer,
+      filter: yesNoFilter(row => row.isEDespatchTaxpayer),
+    },
     ...(isCustomer
-      ? [
-          { key: 'phone', label: 'Telefon', render: (row: PartyListItem) => row.phone || '—' },
-          {
-            key: 'creditLimit',
-            label: 'Kredi Limiti',
-            align: 'end' as const,
-            defaultHidden: true,
-            render: (row: PartyListItem) => (Number(row.creditLimit) > 0 ? `${money(row.creditLimit)} TL` : '—'),
-          },
-        ]
+      ? [{
+          key: 'creditLimit',
+          label: 'Kredi Limiti',
+          align: 'end' as const,
+          defaultHidden: true,
+          render: (row: PartyListItem) => (Number(row.creditLimit) > 0 ? `${money(row.creditLimit)} TL` : '—'),
+          sortValue: (row: PartyListItem) => row.creditLimit ?? 0,
+        }]
       : []),
     {
       key: 'status',
       label: 'Durum',
-      render: row => (row.isActive === false
-        ? <ErpStatusBadge tone="secondary" label="Pasif" />
-        : <ErpStatusBadge tone="success" label="Aktif" />),
+      render: row => (row.isActive
+        ? <ErpStatusBadge tone="success" label="Aktif" />
+        : <ErpStatusBadge tone="secondary" label="Pasif" />),
+      sortValue: row => row.isActive,
+      filter: { type: 'select', options: [{ value: 'active', label: 'Aktif' }, { value: 'passive', label: 'Pasif' }], value: row => (row.isActive ? 'active' : 'passive') },
     },
-    { key: 'balance', label: 'Güncel Borç', align: 'end', render: row => `${money(row.balance)} TL` },
   ];
 
   const visibleRows = rows
-    .filter(row => statusFilter === 'all' || (statusFilter === 'active' ? row.isActive !== false : row.isActive === false))
+    .filter(row => statusFilter === 'all' || (statusFilter === 'active' ? row.isActive : !row.isActive))
     .filter(row => matches(row, search.trim()));
 
   const activeFilters: ErpActiveFilterChip[] = statusFilter === 'all'
@@ -424,6 +521,7 @@ export function PartyCardsPage({ title, resource }: { title: string; resource: P
       codeReadOnly={editor === 'new' || Boolean(existing?.codeLocked)}
       codeHint={existing?.codeLocked ? 'Hareket görmüş kartın kodu kilitli. Kart yalnız pasife alınabilir.' : undefined}
       showActive={Boolean(existing)}
+      kindLabel={`${noun} Tipi`}
     />
   );
 
@@ -527,7 +625,7 @@ export function PartyCardsPage({ title, resource }: { title: string; resource: P
     <>
       {showList && (
         <ErpListView
-          storageKey={`parties.${resource}`}
+          storageKey={`parties.${resource}.v2`}
           tableId="party-card-list"
           searchId="party-card-search"
           icon={<Icon size={20} strokeWidth={2.1} />}
@@ -536,7 +634,7 @@ export function PartyCardsPage({ title, resource }: { title: string; resource: P
           error={error}
           message={message}
           searchValue={search}
-          searchPlaceholder={isCustomer ? 'Kod, ad veya telefon ara...' : 'Kod veya ad ara...'}
+          searchPlaceholder="Kod, ad, VKN/TCKN, telefon ya da kategori ara..."
           onSearchChange={setSearch}
           drawerFilters={(
             <div>

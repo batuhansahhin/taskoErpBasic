@@ -2,16 +2,7 @@ using Tasko.Domain.Enums;
 
 namespace Tasko.Application.Parties;
 
-public class SupplierListItemDto
-{
-    public int Id { get; init; }
-
-    public string Code { get; init; } = string.Empty;
-
-    public string Name { get; init; } = string.Empty;
-
-    public decimal Balance { get; set; }
-}
+public class SupplierListItemDto : PartyListItemDto;
 
 public class SupplierBalanceDto
 {

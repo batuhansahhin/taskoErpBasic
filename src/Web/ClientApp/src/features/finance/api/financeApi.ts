@@ -16,9 +16,15 @@ export type PartyListItem = {
   id: number;
   code: string;
   name: string;
+  partyKind: PartyKind;
+  accountCategory: string;
+  taxNumber?: string | null;
   phone?: string | null;
+  isEInvoiceTaxpayer: boolean;
+  isEDespatchTaxpayer: boolean;
   creditLimit?: number;
-  isActive?: boolean;
+  isActive: boolean;
+  /** Pozitif: müşteri bize borçlu / biz tedarikçiye borçluyuz. */
   balance: number;
 };
 
