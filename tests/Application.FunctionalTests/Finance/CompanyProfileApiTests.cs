@@ -45,6 +45,30 @@ public class CompanyProfileApiTests
         updated.QuantityPrecision.ShouldBe(1);
     }
 
+    [Test]
+    public async Task VatPriceDefaultIsStoredAndOnlyAdministratorCanChangeIt()
+    {
+        using var client = await LoginAsync();
+        var profile = await client.GetFromJsonAsync<CompanyProfileDto>("/api/Company");
+        profile!.PricesExcludeVat.ShouldBeFalse();
+
+        var command = new UpdateCompanyProfileCommand
+        {
+            Name = profile.Name,
+            TaxNumber = profile.TaxNumber,
+            QuantityPrecision = profile.QuantityPrecision,
+            PricePrecision = profile.PricePrecision,
+            PricesExcludeVat = true
+        };
+        var saved = await client.PutAsJsonAsync("/api/Company", command);
+        saved.StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await saved.Content.ReadFromJsonAsync<CompanyProfileDto>())!.PricesExcludeVat.ShouldBeTrue();
+        (await client.GetFromJsonAsync<CompanyProfileDto>("/api/Company"))!.PricesExcludeVat.ShouldBeTrue();
+
+        using var finance = await _factory.LoginAsAsync("Finance");
+        (await finance.PutAsJsonAsync("/api/Company", command with { PricesExcludeVat = false })).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+    }
+
     private async Task<HttpClient> LoginAsync()
     {
         var client = _factory.CreateClient(new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactoryClientOptions

@@ -199,6 +199,31 @@ public class StockCardApiTests
         salesRows.ShouldAllBe(item => item.SupplierId == null);
     }
 
+    [Test]
+    public async Task ParallelCardCreationGetsDistinctSequentialCodes()
+    {
+        using var client = await LoginAsync();
+        var form = await client.GetFromJsonAsync<StockCardFormDto>("/api/StockCards/form");
+        var category = form!.Categories.Single(item => item.Code == "150.01");
+
+        var responses = await Task.WhenAll(Enumerable.Range(1, 5).Select(index => client.PostAsJsonAsync("/api/StockCards", new CreateStockCardCommand
+        {
+            CategoryId = category.Id,
+            Name = $"Paralel {index}",
+            CardType = category.CardType,
+            UnitCode = category.UnitCode,
+            CanPurchase = category.CanPurchase,
+            CanSell = category.CanSell,
+            PurchaseVatRate = category.PurchaseVatRate,
+            SalesVatRate = category.SalesVatRate
+        })));
+        responses.ShouldAllBe(response => response.StatusCode == HttpStatusCode.Created);
+
+        var cards = await client.GetFromJsonAsync<List<StockCardListItemDto>>("/api/StockCards");
+        cards!.Where(item => item.Name.StartsWith("Paralel ")).Select(item => item.Code).OrderBy(code => code)
+            .ShouldBe(["150.01-0002", "150.01-0003", "150.01-0004", "150.01-0005", "150.01-0006"]);
+    }
+
     private async Task<HttpClient> LoginAsync()
     {
         var client = _factory.CreateClient(new WebApplicationFactoryClientOptions

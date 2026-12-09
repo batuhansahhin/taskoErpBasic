@@ -113,6 +113,7 @@ public class PlaceB2BOrderCommandHandler : IRequestHandler<PlaceB2BOrderCommand,
         }
 
         var snapshot = await B2BStock.LoadAsync(_context, cards, cancellationToken);
+        var prices = await B2BDealerPrices.LoadAsync(_context, customer, today, cards, cancellationToken);
         decimal total = 0;
         foreach (var line in requested)
         {
@@ -129,12 +130,13 @@ public class PlaceB2BOrderCommandHandler : IRequestHandler<PlaceB2BOrderCommand,
                 throw new ValidationException([new ValidationFailure(nameof(request.Lines), "Satılabilir stok yetersiz.")]);
             }
 
-            if (card.B2BWholesalePrice <= 0)
+            var unitPrice = prices[card.Id];
+            if (unitPrice <= 0)
             {
                 throw new ValidationException([new ValidationFailure(nameof(request.Lines), $"{card.Name} için toptan fiyat yok.")]);
             }
 
-            total += line.Quantity * card.B2BWholesalePrice;
+            total += line.Quantity * unitPrice;
         }
 
         if (request.PaymentType == B2BPaymentType.OpenAccount)
@@ -159,7 +161,7 @@ public class PlaceB2BOrderCommandHandler : IRequestHandler<PlaceB2BOrderCommand,
         foreach (var line in requested)
         {
             var card = cards.Single(item => item.Id == line.ProductId);
-            await AddLinesAsync(document, card, line.Quantity, companyId, warehouse.Id, cancellationToken);
+            await AddLinesAsync(document, card, line.Quantity, prices[card.Id], companyId, warehouse.Id, cancellationToken);
         }
 
         document.AddPayment(
@@ -226,6 +228,7 @@ public class PlaceB2BOrderCommandHandler : IRequestHandler<PlaceB2BOrderCommand,
         StockDocument document,
         StockCard card,
         decimal quantity,
+        decimal unitSalePrice,
         int companyId,
         int warehouseId,
         CancellationToken cancellationToken)
@@ -236,7 +239,7 @@ public class PlaceB2BOrderCommandHandler : IRequestHandler<PlaceB2BOrderCommand,
                 .Where(item => item.CompanyId == companyId && item.WarehouseId == warehouseId && item.StockCardId == card.Id)
                 .Select(item => item.AverageUnitCost)
                 .FirstOrDefaultAsync(cancellationToken);
-            document.AddLine(card.Id, quantity, cost, card.B2BWholesalePrice);
+            document.AddLine(card.Id, quantity, cost, unitSalePrice);
             return;
         }
 
@@ -253,7 +256,7 @@ public class PlaceB2BOrderCommandHandler : IRequestHandler<PlaceB2BOrderCommand,
         var balances = await _context.StockBalances.AsNoTracking()
             .Where(item => item.CompanyId == companyId && item.WarehouseId == warehouseId && componentIds.Contains(item.StockCardId))
             .ToListAsync(cancellationToken);
-        var saleTotal = quantity * card.B2BWholesalePrice;
+        var saleTotal = quantity * unitSalePrice;
         for (var index = 0; index < recipe.Count; index++)
         {
             var item = recipe[index];

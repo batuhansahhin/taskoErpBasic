@@ -29,6 +29,8 @@ public record UpdateCompanyProfileCommand : IRequest<CompanyProfileDto>
 
     public int PricePrecision { get; init; }
 
+    public bool PricesExcludeVat { get; init; }
+
     public List<UpdateCompanySeriesInput> Series { get; init; } = [];
 }
 
@@ -68,6 +70,7 @@ public class UpdateCompanyProfileCommandHandler : IRequestHandler<UpdateCompanyP
         company.TaxNumber = string.IsNullOrWhiteSpace(request.TaxNumber) ? null : request.TaxNumber.Trim();
         company.QuantityPrecision = request.QuantityPrecision;
         company.PricePrecision = request.PricePrecision;
+        company.PricesExcludeVat = request.PricesExcludeVat;
 
         var series = await _context.NumberSeries.Where(item => item.CompanyId == companyId).ToListAsync(cancellationToken);
         foreach (var input in request.Series)
