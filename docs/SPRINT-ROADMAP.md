@@ -72,9 +72,9 @@ Kapsam kilidi: yalnız TL. B2B bayi portalı, bayi fiyatı ve bayi sipariş/limi
 |---|---|---|---|---|
 | [x] | 3.1 | Tek `StockDocument` ve `DocumentPostingRules` (golden slice) | Backend | Yeni tip tablo açmaz |
 | [x] | 3.2 | Devir giriş (Excel aktarımı dahil) | Fullstack | Testli |
-| [ ] | 3.3 | Manuel giriş: birim maliyet kartın alış fiyatından gelir (boşsa son alış maliyeti); tedarikçi seçilince tedarikçi borcu | Fullstack | Borç tutarı satır toplamıyla eşit |
-| [ ] | 3.4 | Basic ekranları: yalnız Devir Girişi ve Manuel Giriş; diğer stok tipleri menüde yok | Frontend | Menüde Manuel Çıkış, Fire, Sayım, Transfer yok |
-| [ ] | 3.5 | Sayım farkı fişi (depo bazında fiili − kayıtlı) | Fullstack | Giriş birim fiyatı envanter maliyeti |
+| [x] | 3.3 | Manuel giriş: birim maliyet kartın alış fiyatından gelir (boşsa son alış maliyeti); tedarikçi seçilince tedarikçi borcu | Fullstack | Borç tutarı satır toplamıyla eşit; testli |
+| [x] | 3.4 | Basic ekranları: yalnız Devir Girişi, Manuel Giriş ve Sayım; diğer stok tipleri menüde yok | Frontend | Menüde Manuel Çıkış, Fire, Transfer yok; eski adresler yönlenir |
+| [x] | 3.5 | Sayım farkı fişi (depo bazında fiili − kayıtlı) ve Sayım ekranı (`counts/batch`, İşle) | Fullstack | Giriş birim fiyatı envanter maliyeti; ortalama 0 ise alış fiyatı; testli |
 
 ## Sprint 4 — Finans fişi
 

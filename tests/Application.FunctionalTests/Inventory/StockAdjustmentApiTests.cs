@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using Tasko.Application.Inventory.StockAdjustments;
 using Tasko.Application.Inventory.StockAdjustments.Commands.RecordReturn;
 using Tasko.Application.Inventory.StockAdjustments.Commands.RecordStockCount;
+using Tasko.Application.Inventory.StockAdjustments.Commands.RecordStockCountBatch;
 using Tasko.Application.Inventory.StockAdjustments.Commands.RecordWaste;
 using Tasko.Application.Inventory.StockAdjustments.Queries.GetStockLedger;
 using Tasko.Application.Inventory.StockEntries.Commands.CreateStockEntry;
@@ -183,6 +184,49 @@ public class StockAdjustmentApiTests
         scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().StockDocumentLines
             .Single(line => line.StockDocumentId == counted.DocumentId)
             .UnitCost.ShouldBe(12m);
+    }
+
+    [Test]
+    public async Task CountBatchSurplusWithoutBalanceEntersAtCardPurchasePrice()
+    {
+        using var client = await LoginAsync();
+        var lookups = await client.GetFromJsonAsync<StockEntryLookupsDto>("/api/StockEntries/lookups");
+        var warehouseId = lookups!.Warehouses[0].Id;
+        var stockCardId = lookups.StockCards[0].Id;
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            db.StockBalances.Any(item => item.StockCardId == stockCardId && item.WarehouseId == warehouseId && item.Quantity != 0).ShouldBeFalse();
+            db.StockCards.Single(card => card.Id == stockCardId).PurchasePrice = 7m;
+            await db.SaveChangesAsync();
+        }
+
+        var count = await client.PostAsJsonAsync("/api/StockAdjustments/counts/batch", new RecordStockCountBatchCommand
+        {
+            WarehouseId = warehouseId,
+            Lines = [new StockCountLineInput { StockCardId = stockCardId, CountedQuantity = 3m }]
+        });
+        count.StatusCode.ShouldBe(HttpStatusCode.OK, await count.Content.ReadAsStringAsync());
+        var documentId = (await count.Content.ReadFromJsonAsync<List<StockMovementResultDto>>())!.Single().DocumentId;
+        (await client.PostAsync($"/api/StockEntries/{documentId}/post", content: null)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        var balance = Balance(stockCardId, warehouseId);
+        balance.Quantity.ShouldBe(3m);
+        balance.AverageUnitCost.ShouldBe(7m);
+    }
+
+    [Test]
+    public async Task CountBatchRequiresStockRole()
+    {
+        using var finance = await _factory.LoginAsAsync("Finance");
+
+        var response = await finance.PostAsJsonAsync("/api/StockAdjustments/counts/batch", new RecordStockCountBatchCommand
+        {
+            WarehouseId = 1,
+            Lines = [new StockCountLineInput { StockCardId = 1, CountedQuantity = 1m }]
+        });
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
     }
 
     private Tasko.Domain.Entities.StockBalance Balance(int stockCardId, int warehouseId)

@@ -97,7 +97,7 @@ public class CreateStockEntryCommandHandler : IRequestHandler<CreateStockEntryCo
         document.TargetWarehouseId = request.DocumentType == StockDocumentType.Transfer ? request.TargetWarehouseId : null;
         document.MovementSign = request.MovementSign;
 
-        // Manuel girişte birim maliyet girilmezse kartın alış fiyatı kullanılır.
+        // Manuel girişte birim maliyet girilmezse kartın alış fiyatı, o da 0 ise son alış maliyeti kullanılır.
         var purchasePrices = request.DocumentType == StockDocumentType.ManualEntry
             ? await PurchasePricesAsync(companyId, request.Lines, cancellationToken)
             : new Dictionary<int, decimal>();
@@ -124,8 +124,29 @@ public class CreateStockEntryCommandHandler : IRequestHandler<CreateStockEntryCo
             return [];
         }
 
-        return await _context.StockCards.AsNoTracking()
+        var prices = await _context.StockCards.AsNoTracking()
             .Where(card => card.CompanyId == companyId && ids.Contains(card.Id))
             .ToDictionaryAsync(card => card.Id, card => card.PurchasePrice, cancellationToken);
+
+        var missing = prices.Where(item => item.Value <= 0).Select(item => item.Key).ToList();
+        if (missing.Count > 0)
+        {
+            var lastCosts = await _context.StockDocumentLines.AsNoTracking()
+                .Where(line => missing.Contains(line.StockCardId)
+                    && line.UnitCost > 0
+                    && line.StockDocument.CompanyId == companyId
+                    && line.StockDocument.Status == DocumentStatus.Posted
+                    && line.StockDocument.DocumentType == StockDocumentType.ManualEntry)
+                .OrderByDescending(line => line.StockDocument.DocumentDate)
+                .ThenByDescending(line => line.Id)
+                .Select(line => new { line.StockCardId, line.UnitCost })
+                .ToListAsync(cancellationToken);
+            foreach (var cost in lastCosts.DistinctBy(item => item.StockCardId))
+            {
+                prices[cost.StockCardId] = cost.UnitCost;
+            }
+        }
+
+        return prices;
     }
 }

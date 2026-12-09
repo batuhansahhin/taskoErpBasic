@@ -78,7 +78,8 @@ public class RecordStockCountBatchCommandHandler : IRequestHandler<RecordStockCo
                 .SingleOrDefaultAsync(item => item.CompanyId == companyId
                     && item.WarehouseId == request.WarehouseId
                     && item.StockCardId == card.Id, cancellationToken);
-            var unitCost = balance?.AverageUnitCost ?? 0m;
+            var average = balance?.AverageUnitCost ?? 0m;
+            var unitCost = sign > 0 ? StockAdjustment.CountSurplusUnitCost(average, card) : average;
 
             if (document is null)
             {
