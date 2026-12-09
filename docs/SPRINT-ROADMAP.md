@@ -68,14 +68,14 @@ Varsayım: ayrı fatura ekranı açılmaz; alış belgesi mal kabul içinde, sat
 
 | | No | Görev | Katman | Kabul kriteri |
 |---|---|---|---|---|
-| [ ] | 3.1 | Tüm `.jsx` / `.js` (App, main, NavMenu, SideMenu, ThemeContext, ThemeToggle, AuthContext, ProtectedRoute, MarketplaceMockConsole, code128, netProfit) strict TS'e çevrilir | Frontend | `src` altında `.jsx`/`.js` sayısı 0 |
-| [ ] | 3.2 | `any` temizliği (GoodsReceipt, financeApi, inventoryApi, marketplaceApi vb.) | Frontend | `any` sayısı 0; `noImplicitAny` ve `strict` açık |
-| [ ] | 3.3 | `web-api-client` bağımlılığı kalkar (AuthContext → `authApi.ts`); sayfalardaki doğrudan `fetch` → `*Api.ts` | Frontend | `web-api-client` import sayısı 0; sayfalarda `fetch` yok |
-| [ ] | 3.4 | `Depolar` ekranı sabit şablona: satır içi `Kod / Ad / Ekle` formu kalkar, `+ Yeni Depo` çekmecesi, satırda `...` menüsü | Frontend | Stok Kartları Listesi ile görsel ve davranış eşitliği |
-| [ ] | 3.5 | Kalan tüm `/panel` listeleri (kategori, fiyat listesi, kanal fiyatları, cari kartlar, pazaryeri, B2C yönetim, raporlar, kullanıcılar, ayarlar) `ErpListView` + `ErpFilterColumnDrawer` + `ErpRowActions` + `ErpPaginationBar` standardına | Frontend | `/panel` altında `ErpListView` kullanmayan liste sayfası 0; dağınık Düzenle/çöp butonu 0 |
-| [ ] | 3.6 | Form standardı (`ErpFormShell` + `formDisplayMode: 'page' | 'drawer'`): Faz 1 altyapı, Faz 2 (`Depolar`, `Kategoriler`, `GoodsReceiptPage`), **Faz 3** kalan tüm `/panel` form/kart ekranları (`StockCardsPage` özel 5 sekmesiyle, `StockCountPage`, `TransferStockPage`, `WasteEntryPage`, `ReturnProcessingPage`, `StaffUsersPage` vb.); tüm input/select `size="sm"`, dosya alanı `CFormInput type="file" size="sm"`, tekil alt aksiyon barı | Frontend | Tüm `/panel` formları `ErpFormShell` ile hem Tam Sayfa hem Yandan Panel modunda açılır |
-| [ ] | 3.7 | Light/Dark tema tutarlılığı: renkler CoreUI token'larından; sabit hex kalmaz; tüm panel ve vitrin ekranları iki temada denetlenir | Frontend | Kontrast denetimi (WCAG AA) geçer; temada okunmayan bileşen yok |
-| [ ] | 3.8 | Ortak durum: favoriler, kolon tercihleri, filtreler tek `localStorage` yardımcısıyla (sürümlü anahtar) | Frontend | Eski anahtarlar migrate edilir; sayfa yenilemede tercihler korunur |
+| [x] | 3.1 | Tüm `.jsx` / `.js` (App, main, NavMenu, SideMenu, ThemeContext, ThemeToggle, AuthContext, ProtectedRoute, MarketplaceMockConsole, code128, netProfit) strict TS'e çevrilir | Frontend | `src` altında `.jsx`/`.js` sayısı 0 |
+| [x] | 3.2 | `any` temizliği (GoodsReceipt, financeApi, inventoryApi, marketplaceApi vb.) | Frontend | `any` sayısı 0; `noImplicitAny` ve `strict` açık |
+| [x] | 3.3 | `web-api-client` bağımlılığı kalkar (AuthContext → `authApi.ts`); sayfalardaki doğrudan `fetch` → `*Api.ts` | Frontend | `web-api-client` import sayısı 0; sayfalarda `fetch` yok |
+| [x] | 3.4 | `Depolar` ekranı sabit şablona: satır içi `Kod / Ad / Ekle` formu kalkar, `+ Yeni Depo` çekmecesi, satırda `...` menüsü | Frontend | Stok Kartları Listesi ile görsel ve davranış eşitliği |
+| [x] | 3.5 | Kalan tüm `/panel` listeleri (kategori, fiyat listesi, kanal fiyatları, cari kartlar, pazaryeri, B2C yönetim, raporlar, kullanıcılar, ayarlar) `ErpListView` + `ErpFilterColumnDrawer` + `ErpRowActions` + `ErpPaginationBar` standardına | Frontend | `/panel` altında `ErpListView` kullanmayan liste sayfası 0; dağınık Düzenle/çöp butonu 0 |
+| [x] | 3.6 | Form standardı (`ErpFormShell` + `formDisplayMode: 'page' | 'drawer'`): Faz 1 altyapı, Faz 2 (`Depolar`, `Kategoriler`, `GoodsReceiptPage`), **Faz 3** kalan tüm `/panel` form/kart ekranları (`StockCardsPage` özel 5 sekmesiyle, `StockCountPage`, `TransferStockPage`, `WasteEntryPage`, `ReturnProcessingPage`, `StaffUsersPage` vb.); tüm input/select `size="sm"`, dosya alanı `CFormInput type="file" size="sm"`, tekil alt aksiyon barı | Frontend | Tüm `/panel` formları `ErpFormShell` ile hem Tam Sayfa hem Yandan Panel modunda açılır |
+| [x] | 3.7 | Light/Dark tema tutarlılığı: renkler CoreUI token'larından; sabit hex kalmaz; tüm panel ve vitrin ekranları iki temada denetlenir | Frontend | Kontrast denetimi (WCAG AA) geçer; temada okunmayan bileşen yok |
+| [x] | 3.8 | Ortak durum: favoriler, kolon tercihleri, filtreler tek `localStorage` yardımcısıyla (sürümlü anahtar) | Frontend | Eski anahtarlar migrate edilir; sayfa yenilemede tercihler korunur |
 
 ## Sprint 4 — Stok ve Tanım Çekirdeği
 
