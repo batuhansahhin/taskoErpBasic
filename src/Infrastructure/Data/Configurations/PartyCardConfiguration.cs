@@ -21,10 +21,6 @@ internal static class PartyCardConfiguration
         builder.Property(p => p.TaxOffice).HasMaxLength(80);
         builder.Property(p => p.TaxNumber).HasMaxLength(11);
         builder.Property(p => p.DiscountRate).HasPrecision(5, 2);
-        builder.Property(p => p.EInvoiceUrnPostCode).HasMaxLength(150);
-        builder.Property(p => p.MersisNo).HasMaxLength(32);
-        builder.Property(p => p.SpendingUnitTaxNumber).HasMaxLength(20);
-        builder.Property(p => p.SalesNote).HasMaxLength(500);
         builder.Property(p => p.Note).HasMaxLength(1000);
         builder.HasIndex(p => new { p.CompanyId, p.Code }).IsUnique();
         builder.HasOne(p => p.Company).WithMany().HasForeignKey(p => p.CompanyId).OnDelete(DeleteBehavior.Restrict);

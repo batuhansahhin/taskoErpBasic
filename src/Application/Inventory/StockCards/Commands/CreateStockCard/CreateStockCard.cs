@@ -4,6 +4,7 @@ using Tasko.Application.Common.Security;
 using Tasko.Application.Sales.Storefront;
 using Tasko.Domain.Entities;
 using Tasko.Domain.Enums;
+using Tasko.Domain.Inventory;
 
 namespace Tasko.Application.Inventory.StockCards.Commands.CreateStockCard;
 
@@ -113,8 +114,8 @@ public class CreateStockCardCommandHandler : IRequestHandler<CreateStockCardComm
             CanSell = request.CanSell,
             PurchaseVatRate = request.PurchaseVatRate,
             SalesVatRate = request.SalesVatRate,
-            CriticalStockLevel = request.CriticalStockLevel,
-            MaxStockLevel = request.MaxStockLevel,
+            CriticalStockLevel = StockCardKinds.TracksStock(request.CardType) ? request.CriticalStockLevel : 0m,
+            MaxStockLevel = StockCardKinds.TracksStock(request.CardType) ? request.MaxStockLevel : null,
             Description = BlankToNull(request.Description),
             PurchasePrice = request.PurchasePrice,
             StorePrice = request.StorePrice,

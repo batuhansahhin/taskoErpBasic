@@ -27,10 +27,6 @@ export type PartyCardDraft = {
   onlineReconciliation: boolean;
   isEInvoiceTaxpayer: boolean;
   isEDespatchTaxpayer: boolean;
-  eInvoiceUrnPostCode: string;
-  mersisNo: string;
-  spendingUnitTaxNumber: string;
-  salesNote: string;
   isActive: boolean;
   paymentTermDays: string;
   defaultPaymentMethod: PaymentMethod | '';
@@ -225,33 +221,6 @@ export function IdentitySection({ draft, patch, codeReadOnly, codeHint, showActi
         </div>
         <div className={quarter}>
           <ChoiceToggle id="party-card-e-despatch" label="E-İrsaliye" value={draft.isEDespatchTaxpayer} onChange={isEDespatchTaxpayer => patch({ isEDespatchTaxpayer })} />
-        </div>
-      </div>
-
-      {/* Ek Bilgiler */}
-      <div className="d-flex flex-column gap-2 pt-2 border-top">
-        <h3 className="h6 mb-0">Ek Bilgiler</h3>
-        <div className="row g-3">
-          <div className="col-lg-4 col-sm-6">
-            <Field id="party-card-urn" label="E-Fatura URN Posta Kodu">
-              <CFormInput id="party-card-urn" size="sm" maxLength={120} placeholder="urn:mail:defaultpk@..." value={draft.eInvoiceUrnPostCode} onChange={event => patch({ eInvoiceUrnPostCode: event.target.value })} />
-            </Field>
-          </div>
-          <div className="col-lg-4 col-sm-6">
-            <Field id="party-card-mersis" label="Mersis No">
-              <CFormInput id="party-card-mersis" size="sm" maxLength={32} value={draft.mersisNo} onChange={event => patch({ mersisNo: event.target.value })} />
-            </Field>
-          </div>
-          <div className="col-lg-4 col-sm-6">
-            <Field id="party-card-spending-vkn" label="Harcama Birimi VKN">
-              <CFormInput id="party-card-spending-vkn" size="sm" maxLength={20} inputMode="numeric" value={draft.spendingUnitTaxNumber} onChange={event => patch({ spendingUnitTaxNumber: event.target.value.replace(/\D/g, '') })} />
-            </Field>
-          </div>
-          <div className="col-12">
-            <Field id="party-card-sales-note" label="Satış Notu">
-              <CFormTextarea id="party-card-sales-note" rows={2} maxLength={1000} value={draft.salesNote} onChange={event => patch({ salesNote: event.target.value })} />
-            </Field>
-          </div>
         </div>
       </div>
 

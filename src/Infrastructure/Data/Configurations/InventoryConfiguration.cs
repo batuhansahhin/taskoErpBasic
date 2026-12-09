@@ -185,28 +185,6 @@ public class EArchiveCredentialConfiguration : IEntityTypeConfiguration<EArchive
     }
 }
 
-public class StockSupplyPlaceConfiguration : IEntityTypeConfiguration<StockSupplyPlace>
-{
-    public void Configure(EntityTypeBuilder<StockSupplyPlace> builder)
-    {
-        builder.Property(p => p.SupplierStockCode).HasMaxLength(64).IsRequired();
-        builder.HasIndex(p => new { p.StockCardId, p.SupplierId }).IsUnique();
-        builder.HasOne(p => p.StockCard).WithMany().HasForeignKey(p => p.StockCardId).OnDelete(DeleteBehavior.Cascade);
-        builder.HasOne(p => p.Supplier).WithMany().HasForeignKey(p => p.SupplierId).OnDelete(DeleteBehavior.Restrict);
-    }
-}
-
-public class StockSalesPlaceConfiguration : IEntityTypeConfiguration<StockSalesPlace>
-{
-    public void Configure(EntityTypeBuilder<StockSalesPlace> builder)
-    {
-        builder.Property(p => p.CustomerStockCode).HasMaxLength(64).IsRequired();
-        builder.HasIndex(p => new { p.StockCardId, p.CustomerId }).IsUnique();
-        builder.HasOne(p => p.StockCard).WithMany().HasForeignKey(p => p.StockCardId).OnDelete(DeleteBehavior.Cascade);
-        builder.HasOne(p => p.Customer).WithMany().HasForeignKey(p => p.CustomerId).OnDelete(DeleteBehavior.Restrict);
-    }
-}
-
 public class NumberSeriesConfiguration : IEntityTypeConfiguration<NumberSeries>
 {
     public void Configure(EntityTypeBuilder<NumberSeries> builder)

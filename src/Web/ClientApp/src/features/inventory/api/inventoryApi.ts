@@ -195,7 +195,7 @@ export function importOpeningStock(file: File, warehouseId: number, documentDate
   return http<OpeningStockImport>(`/api/StockEntries/opening-import?warehouseId=${warehouseId}&documentDate=${documentDate}&dryRun=${dryRun}`, { method: 'POST', body });
 }
 
-export type StockCardType = 'Commercial' | 'RawMaterial' | 'SemiFinished' | 'Finished';
+export type StockCardType = 'Commercial' | 'RawMaterial' | 'SemiFinished' | 'Finished' | 'Service';
 
 export type StockCategoryItem = {
   id: number;

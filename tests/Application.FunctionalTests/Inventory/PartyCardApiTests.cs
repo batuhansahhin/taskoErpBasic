@@ -250,10 +250,6 @@ public class PartyCardApiTests
             AccountType = "Alıcı + Satıcı",
             Sector = "Hediyelik Eşya",
             VatExempt = true,
-            EInvoiceUrnPostCode = "urn:mail:defaultpk@deneme.com.tr",
-            MersisNo = "0123456789000019",
-            SpendingUnitTaxNumber = "9876543210",
-            SalesNote = "Kırılacak ürün özenli paketlensin",
             CreditLimit = 50000m,
             RiskLimitAction = RiskLimitAction.Block,
             IsBlacklisted = true,
@@ -310,10 +306,6 @@ public class PartyCardApiTests
         detail.AccountType.ShouldBe("Alıcı + Satıcı");
         detail.Sector.ShouldBe("Hediyelik Eşya");
         detail.VatExempt.ShouldBeTrue();
-        detail.EInvoiceUrnPostCode.ShouldBe("urn:mail:defaultpk@deneme.com.tr");
-        detail.MersisNo.ShouldBe("0123456789000019");
-        detail.SpendingUnitTaxNumber.ShouldBe("9876543210");
-        detail.SalesNote.ShouldBe("Kırılacak ürün özenli paketlensin");
         detail.CreditLimit.ShouldBe(50000m);
         detail.RiskLimitAction.ShouldBe(RiskLimitAction.Block);
         detail.IsBlacklisted.ShouldBeTrue();
@@ -339,7 +331,6 @@ public class PartyCardApiTests
             AccountType = "Alıcı",
             Sector = "Perakende",
             VatExempt = false,
-            SalesNote = "Güncel not",
             InfoNotes = detail.InfoNotes,
             Contracts = detail.Contracts
         });

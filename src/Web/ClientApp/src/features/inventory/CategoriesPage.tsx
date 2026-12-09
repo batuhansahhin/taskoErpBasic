@@ -36,6 +36,7 @@ const cardTypeLabels: Record<StockCardType, string> = {
   RawMaterial: 'Hammadde',
   SemiFinished: 'Yarı mamul',
   Finished: 'Mamul',
+  Service: 'Hizmet',
 };
 
 const commonUnits = ['AD', 'KG', 'GR', 'LT', 'MT', 'PK', 'KT', 'KL'];

@@ -75,6 +75,7 @@ const cardTypeLabels: Record<StockCardType, string> = {
   RawMaterial: 'Hammadde',
   SemiFinished: 'Yarı mamul',
   Finished: 'Mamul',
+  Service: 'Hizmet',
 };
 
 const documentLabels: Record<string, string> = {
@@ -1007,7 +1008,11 @@ export function StockCardsPage() {
                     onCancelEdit={cancelEdit}
                   />
 
-                  {isReadOnly ? (
+                  {draft.cardType === 'Service' ? (
+                    <CAlert color="info" className="mb-0 py-2 small">
+                      Hizmet kartı stok ve maliyet tutmaz; stok fişine eklenmez, satışta stok bakiyesi oluşmaz.
+                    </CAlert>
+                  ) : isReadOnly ? (
                     <CRow className="g-3">
                       <CCol md={3}><ReadField label="Minimum / Kritik Stok" value={`${qty(draft.criticalStockLevel)} ${draft.unitCode}`} /></CCol>
                       <CCol md={3}><ReadField label="Maksimum Stok" value={draft.maxStockLevel ? `${qty(draft.maxStockLevel)} ${draft.unitCode}` : 'Sınırsız'} /></CCol>

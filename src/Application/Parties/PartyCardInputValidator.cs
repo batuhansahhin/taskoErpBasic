@@ -12,10 +12,6 @@ public class PartyCardInputValidator : AbstractValidator<PartyCardInput>
         RuleFor(v => v.AccountCategory).MaximumLength(16);
         RuleFor(v => v.AccountType).MaximumLength(40);
         RuleFor(v => v.Sector).MaximumLength(80);
-        RuleFor(v => v.EInvoiceUrnPostCode).MaximumLength(120);
-        RuleFor(v => v.MersisNo).MaximumLength(32);
-        RuleFor(v => v.SpendingUnitTaxNumber).MaximumLength(20);
-        RuleFor(v => v.SalesNote).MaximumLength(1000);
 
         When(v => v.PartyKind != PartyKind.Person, () =>
         {

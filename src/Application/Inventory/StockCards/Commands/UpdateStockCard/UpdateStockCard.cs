@@ -4,6 +4,7 @@ using Tasko.Application.Common.Security;
 using Tasko.Application.Inventory.StockCards.Commands.CreateStockCard;
 using Tasko.Domain.Entities;
 using Tasko.Domain.Enums;
+using Tasko.Domain.Inventory;
 using FluentValidation.Results;
 using ValidationException = Tasko.Application.Common.Exceptions.ValidationException;
 
@@ -114,6 +115,10 @@ public class UpdateStockCardCommandValidator : AbstractValidator<UpdateStockCard
         RuleFor(v => v.SalesDiscountRate).InclusiveBetween(0, 100);
         RuleFor(v => v.SupplierProductCode).MaximumLength(64);
         RuleFor(v => v.Slug).MaximumLength(150);
+        RuleFor(v => v.IsBundle)
+            .Equal(false)
+            .When(v => v.CardType == StockCardType.Service)
+            .WithMessage("Hizmet kartı set olamaz.");
         RuleFor(v => v.SalesVatRate).Must(rate => rate is 1m or 10m or 20m).WithMessage("KDV %1, %10 veya %20 olabilir.");
         RuleFor(v => v.ParentProductId).MustAsync(ParentIsSellableRoot).When(v => v.ParentProductId is > 0)
             .WithMessage("Ana ürün bulunamadı, kendisi varyant ya da bir set.");
@@ -228,8 +233,9 @@ public class UpdateStockCardCommandHandler : IRequestHandler<UpdateStockCardComm
         card.CanSell = request.CanSell;
         card.PurchaseVatRate = request.PurchaseVatRate;
         card.SalesVatRate = request.SalesVatRate;
-        card.CriticalStockLevel = request.CriticalStockLevel;
-        card.MaxStockLevel = request.MaxStockLevel;
+        var tracksStock = StockCardKinds.TracksStock(request.CardType);
+        card.CriticalStockLevel = tracksStock ? request.CriticalStockLevel : 0m;
+        card.MaxStockLevel = tracksStock ? request.MaxStockLevel : null;
         card.Description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim();
         card.PurchasePrice = request.PurchasePrice;
         card.StorePrice = request.StorePrice;

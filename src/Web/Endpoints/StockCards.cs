@@ -1,15 +1,11 @@
 using Tasko.Application.Inventory.StockCards.Commands.AttachStockCardBarcode;
-using Tasko.Application.Inventory.StockCards.Commands.AddSalesPlace;
-using Tasko.Application.Inventory.StockCards.Commands.AddSupplyPlace;
 using Tasko.Application.Inventory.StockCards.Commands.CreateStockCard;
 using Tasko.Application.Inventory.StockCards.Commands.UpdateStockCard;
 using Tasko.Application.Sales.Storefront.Commands.SaveStorefrontPrice;
 using Tasko.Application.Inventory.StockCards.Queries.GetBundleComponents;
-using Tasko.Application.Inventory.StockCards.Queries.GetSalesPlaces;
 using Tasko.Application.Inventory.StockCards.Queries.GetStockCardDetail;
 using Tasko.Application.Inventory.StockCards.Queries.GetStockCardForm;
 using Tasko.Application.Inventory.StockCards.Queries.GetStockCards;
-using Tasko.Application.Inventory.StockCards.Queries.GetSupplyPlaces;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace Tasko.Web.Endpoints;
@@ -25,13 +21,9 @@ public class StockCards : IEndpointGroup
         groupBuilder.MapGet(GetStockCardDetail, "{id:int}");
         groupBuilder.MapPut(UpdateStockCard, "{id:int}");
         groupBuilder.MapPut(SaveStorefrontPrice, "{id:int}/storefront-price");
-        groupBuilder.MapGet(GetSupplyPlaces, "{id}/supply-places");
-        groupBuilder.MapGet(GetSalesPlaces, "{id}/sales-places");
         groupBuilder.MapGet(GetBundleComponents, "{id}/components");
         groupBuilder.MapPost(CreateStockCard);
         groupBuilder.MapPost(AttachStockCardBarcode, "{id}/barcodes");
-        groupBuilder.MapPost(AddSupplyPlace, "{id}/supply-places");
-        groupBuilder.MapPost(AddSalesPlace, "{id}/sales-places");
     }
 
     [EndpointSummary("List stock cards")]
@@ -84,30 +76,8 @@ public class StockCards : IEndpointGroup
         return TypedResults.Created($"/api/StockCards/{id}", id);
     }
 
-    public static async Task<Ok<IReadOnlyList<StockSupplyPlaceDto>>> GetSupplyPlaces(ISender sender, int id)
-    {
-        return TypedResults.Ok(await sender.Send(new GetSupplyPlacesQuery(id)));
-    }
-
-    public static async Task<Created<int>> AddSupplyPlace(ISender sender, int id, AddSupplyPlaceCommand command)
-    {
-        var placeId = await sender.Send(command with { StockCardId = id });
-        return TypedResults.Created($"/api/StockCards/{id}/supply-places/{placeId}", placeId);
-    }
-
-    public static async Task<Ok<IReadOnlyList<StockSalesPlaceDto>>> GetSalesPlaces(ISender sender, int id)
-    {
-        return TypedResults.Ok(await sender.Send(new GetSalesPlacesQuery(id)));
-    }
-
     public static async Task<Ok<IReadOnlyList<BundleComponentDto>>> GetBundleComponents(ISender sender, int id)
     {
         return TypedResults.Ok(await sender.Send(new GetBundleComponentsQuery(id)));
-    }
-
-    public static async Task<Created<int>> AddSalesPlace(ISender sender, int id, AddSalesPlaceCommand command)
-    {
-        var placeId = await sender.Send(command with { StockCardId = id });
-        return TypedResults.Created($"/api/StockCards/{id}/sales-places/{placeId}", placeId);
     }
 }

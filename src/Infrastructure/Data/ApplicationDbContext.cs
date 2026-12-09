@@ -42,9 +42,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
 
     public DbSet<EArchiveCredential> EArchiveCredentials => Set<EArchiveCredential>();
 
-    public DbSet<StockSupplyPlace> StockSupplyPlaces => Set<StockSupplyPlace>();
 
-    public DbSet<StockSalesPlace> StockSalesPlaces => Set<StockSalesPlace>();
 
     public DbSet<NumberSequence> NumberSequences => Set<NumberSequence>();
 

@@ -33,10 +33,6 @@ public static class PartyCardMapper
         card.OnlineReconciliation = input.OnlineReconciliation;
         card.IsEInvoiceTaxpayer = input.IsEInvoiceTaxpayer;
         card.IsEDespatchTaxpayer = input.IsEDespatchTaxpayer;
-        card.EInvoiceUrnPostCode = Clean(input.EInvoiceUrnPostCode);
-        card.MersisNo = Clean(input.MersisNo);
-        card.SpendingUnitTaxNumber = Clean(input.SpendingUnitTaxNumber);
-        card.SalesNote = Clean(input.SalesNote);
         card.PaymentTermDays = input.PaymentTermDays;
         card.DefaultPaymentMethod = input.DefaultPaymentMethod;
         card.DiscountRate = input.DiscountRate;
@@ -118,10 +114,6 @@ public static class PartyCardMapper
         dto.OnlineReconciliation = card.OnlineReconciliation;
         dto.IsEInvoiceTaxpayer = card.IsEInvoiceTaxpayer;
         dto.IsEDespatchTaxpayer = card.IsEDespatchTaxpayer;
-        dto.EInvoiceUrnPostCode = card.EInvoiceUrnPostCode;
-        dto.MersisNo = card.MersisNo;
-        dto.SpendingUnitTaxNumber = card.SpendingUnitTaxNumber;
-        dto.SalesNote = card.SalesNote;
         dto.PaymentTermDays = card.PaymentTermDays;
         dto.DefaultPaymentMethod = card.DefaultPaymentMethod;
         dto.DiscountRate = card.DiscountRate;

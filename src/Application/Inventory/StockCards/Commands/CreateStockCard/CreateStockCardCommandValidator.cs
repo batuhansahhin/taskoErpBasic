@@ -1,6 +1,7 @@
 using Tasko.Application.Common;
 using Tasko.Application.Common.Interfaces;
 using Tasko.Domain.Enums;
+using Tasko.Domain.Inventory;
 
 namespace Tasko.Application.Inventory.StockCards.Commands.CreateStockCard;
 
@@ -107,6 +108,10 @@ public class CreateStockCardCommandValidator : AbstractValidator<CreateStockCard
             .When(v => v.ParentProductId is > 0)
             .WithMessage("Varyant için renk veya boyut girin.");
 
+        RuleFor(v => v.IsBundle)
+            .Equal(false)
+            .When(v => v.CardType == StockCardType.Service)
+            .WithMessage("Hizmet kartı set olamaz.");
         RuleFor(v => v.IsBundle)
             .Equal(false)
             .When(v => v.ParentProductId is > 0)
