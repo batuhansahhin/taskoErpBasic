@@ -50,14 +50,6 @@ public abstract class PartyCard : BaseAuditableEntity
 
     public bool VatExempt { get; set; }
 
-    public string? EInvoiceUrnPostCode { get; set; }
-
-    public string? MersisNo { get; set; }
-
-    public string? SpendingUnitTaxNumber { get; set; }
-
-    public string? SalesNote { get; set; }
-
     public string? Note { get; set; }
 
     public bool IsActive { get; set; } = true;

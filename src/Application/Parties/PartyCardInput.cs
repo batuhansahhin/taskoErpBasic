@@ -34,14 +34,6 @@ public abstract record PartyCardInput
 
     public bool IsEDespatchTaxpayer { get; init; }
 
-    public string? EInvoiceUrnPostCode { get; init; }
-
-    public string? MersisNo { get; init; }
-
-    public string? SpendingUnitTaxNumber { get; init; }
-
-    public string? SalesNote { get; init; }
-
     public int PaymentTermDays { get; init; }
 
     public PaymentMethod? DefaultPaymentMethod { get; init; }
@@ -185,14 +177,6 @@ public abstract class PartyCardDetailDto
     public bool IsEInvoiceTaxpayer { get; set; }
 
     public bool IsEDespatchTaxpayer { get; set; }
-
-    public string? EInvoiceUrnPostCode { get; set; }
-
-    public string? MersisNo { get; set; }
-
-    public string? SpendingUnitTaxNumber { get; set; }
-
-    public string? SalesNote { get; set; }
 
     public int PaymentTermDays { get; set; }
 

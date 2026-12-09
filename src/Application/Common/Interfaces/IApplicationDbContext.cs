@@ -30,9 +30,7 @@ public interface IApplicationDbContext
 
     DbSet<EArchiveCredential> EArchiveCredentials { get; }
 
-    DbSet<StockSupplyPlace> StockSupplyPlaces { get; }
 
-    DbSet<StockSalesPlace> StockSalesPlaces { get; }
 
     DbSet<NumberSequence> NumberSequences { get; }
 

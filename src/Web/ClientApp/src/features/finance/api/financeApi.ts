@@ -117,10 +117,6 @@ export type PartyCardFields = {
   onlineReconciliation: boolean;
   isEInvoiceTaxpayer: boolean;
   isEDespatchTaxpayer: boolean;
-  eInvoiceUrnPostCode?: string | null;
-  mersisNo?: string | null;
-  spendingUnitTaxNumber?: string | null;
-  salesNote?: string | null;
   paymentTermDays: number;
   defaultPaymentMethod?: PaymentMethod | null;
   discountRate: number;

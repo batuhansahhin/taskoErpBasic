@@ -1,13 +1,9 @@
 using System.Net;
 using System.Net.Http.Json;
-using Tasko.Application.Inventory.StockCards.Commands.AddSalesPlace;
-using Tasko.Application.Inventory.StockCards.Commands.AddSupplyPlace;
 using Tasko.Application.Inventory.StockCards.Commands.CreateStockCard;
-using Tasko.Application.Inventory.StockCards.Queries.GetSalesPlaces;
 using Tasko.Application.Inventory.StockCards.Queries.GetStockCardForm;
 using Tasko.Application.Inventory.StockCards.Queries.GetStockCardDetail;
 using Tasko.Application.Inventory.StockCards.Queries.GetStockCards;
-using Tasko.Application.Inventory.StockCards.Queries.GetSupplyPlaces;
 using Tasko.Application.Parties;
 using Tasko.Application.Parties.Customers.Commands.CreateCustomer;
 using Tasko.Application.Parties.Suppliers.Commands.CreateSupplier;
@@ -111,58 +107,6 @@ public class StockCardApiTests
         detail.StorePrice.ShouldBe(100m);
         detail.WebPrice.ShouldBe(95m);
         detail.DealerPrice.ShouldBe(70m);
-    }
-
-    [Test]
-    public async Task PlacesBindSeparateCustomerAndSupplierCards()
-    {
-        using var client = await LoginAsync();
-
-        var customerForm = await client.GetFromJsonAsync<PartyFormDto>("/api/Customers/form");
-        customerForm!.NextCode.ShouldBe("0000000002");
-        var supplierForm = await client.GetFromJsonAsync<PartyFormDto>("/api/Suppliers/form");
-        supplierForm!.NextCode.ShouldBe("0000000002");
-
-        var createdCustomer = await client.PostAsJsonAsync("/api/Customers", new CreateCustomerCommand { Name = "Yeni Müşteri", TaxNumber = "1234567890" });
-        createdCustomer.StatusCode.ShouldBe(HttpStatusCode.Created);
-        var createdSupplier = await client.PostAsJsonAsync("/api/Suppliers", new CreateSupplierCommand { Name = "Yeni Tedarikçi", TaxNumber = "1234567890" });
-        createdSupplier.StatusCode.ShouldBe(HttpStatusCode.Created);
-
-        var customers = (await client.GetFromJsonAsync<List<PartyCardDto>>("/api/Customers"))!;
-        var suppliers = (await client.GetFromJsonAsync<List<PartyCardDto>>("/api/Suppliers"))!;
-        customers.Select(item => item.Code).ShouldBe(["0000000001", "0000000002"]);
-        suppliers.Select(item => item.Code).ShouldBe(["0000000001", "0000000002"]);
-        customers.ShouldNotContain(item => item.Name == "Demo Tedarikçi");
-        suppliers.ShouldNotContain(item => item.Name == "Demo Müşteri");
-
-        var seededCustomer = customers.Single(item => item.Code == "0000000001");
-        var seededSupplier = suppliers.Single(item => item.Code == "0000000001");
-        var cards = await client.GetFromJsonAsync<List<StockCardListItemDto>>("/api/StockCards");
-        var card = cards!.Single(item => item.Code == "150.01-0001");
-
-        var supply = await client.PostAsJsonAsync($"/api/StockCards/{card.Id}/supply-places", new AddSupplyPlaceCommand
-        {
-            SupplierId = seededSupplier.Id,
-            SupplierStockCode = "TED-01"
-        });
-        supply.StatusCode.ShouldBe(HttpStatusCode.Created);
-
-
-        var salesPlace = await client.PostAsJsonAsync($"/api/StockCards/{card.Id}/sales-places", new AddSalesPlaceCommand
-        {
-            CustomerId = seededCustomer.Id,
-            CustomerStockCode = "MUS-01"
-        });
-        salesPlace.StatusCode.ShouldBe(HttpStatusCode.Created);
-
-
-        var supplyRows = (await client.GetFromJsonAsync<List<StockSupplyPlaceDto>>($"/api/StockCards/{card.Id}/supply-places"))!;
-        supplyRows.Single().SupplierName.ShouldBe("Demo Tedarikçi");
-        supplyRows.Single().SupplierStockCode.ShouldBe("TED-01");
-
-        var salesPlaceRows = (await client.GetFromJsonAsync<List<StockSalesPlaceDto>>($"/api/StockCards/{card.Id}/sales-places"))!;
-        salesPlaceRows.Single().CustomerName.ShouldBe("Demo Müşteri");
-        salesPlaceRows.Single().CustomerStockCode.ShouldBe("MUS-01");
     }
 
     [Test]
