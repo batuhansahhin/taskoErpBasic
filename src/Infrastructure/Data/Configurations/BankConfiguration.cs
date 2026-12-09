@@ -13,6 +13,9 @@ public class BankAccountConfiguration : IEntityTypeConfiguration<BankAccount>
         builder.Property(account => account.Name).HasMaxLength(200).IsRequired();
         builder.Property(account => account.BankName).HasMaxLength(120).IsRequired();
         builder.Property(account => account.Iban).HasMaxLength(34).IsRequired();
+        builder.Property(account => account.AccountCategory).HasMaxLength(32).IsRequired().HasDefaultValue("102.01");
+        builder.Property(account => account.BranchName).HasMaxLength(120);
+        builder.Property(account => account.Description).HasMaxLength(500);
 
         builder.HasIndex(account => new { account.CompanyId, account.Iban }).IsUnique();
         builder.HasIndex(account => new { account.CompanyId, account.Code }).IsUnique();
