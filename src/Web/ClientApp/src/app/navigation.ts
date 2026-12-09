@@ -59,6 +59,7 @@ export function navigation(isDev: boolean): NavItem[] {
           children: [
             { id: 'devir-giris', title: 'Devir Girişi', to: panelPath('/stok/devir-giris'), roles: stock },
             { id: 'kabul', title: 'Manuel Giriş', to: panelPath('/stok/mal-kabul'), roles: stock },
+            { id: 'sayim', title: 'Sayım', to: panelPath('/stok/sayim'), roles: stock },
           ],
         },
       ],

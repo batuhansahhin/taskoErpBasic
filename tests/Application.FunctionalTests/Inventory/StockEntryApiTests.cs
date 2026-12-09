@@ -6,6 +6,7 @@ using Tasko.Application.Inventory.StockEntries.Commands.ImportOpeningStock;
 using Tasko.Application.Inventory.StockEntries.Commands.CreateStockEntry;
 using Tasko.Application.Inventory.StockEntries.Queries.GetStockEntries;
 using Tasko.Application.Inventory.StockEntries.Queries.GetStockEntryLookups;
+using Tasko.Application.Parties.Suppliers.Commands.CreateSupplier;
 using Tasko.Domain.Enums;
 using Tasko.Infrastructure.Data;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -116,6 +117,100 @@ public class StockEntryApiTests
         using var check = _factory.Services.CreateScope();
         check.ServiceProvider.GetRequiredService<ApplicationDbContext>().StockDocumentLines
             .Single(line => line.StockDocumentId == id).UnitCost.ShouldBe(12.5m);
+    }
+
+    [Test]
+    public async Task ManualEntryWithSupplierPostsPayableEqualToLineTotal()
+    {
+        using var client = await LoginAsync();
+        var lookups = await client.GetFromJsonAsync<StockEntryLookupsDto>("/api/StockEntries/lookups");
+        var supplier = await client.PostAsJsonAsync("/api/Suppliers", new CreateSupplierCommand { Name = "Sprint3 Tedarikçi", TaxNumber = "1234567890" });
+        supplier.StatusCode.ShouldBe(HttpStatusCode.Created);
+        var supplierId = await supplier.Content.ReadFromJsonAsync<int>();
+
+        var created = await client.PostAsJsonAsync("/api/StockEntries", new CreateStockEntryCommand
+        {
+            DocumentType = StockDocumentType.ManualEntry,
+            DocumentDate = new DateOnly(2026, 12, 9),
+            WarehouseId = lookups!.Warehouses[0].Id,
+            SupplierId = supplierId,
+            Lines =
+            [
+                new Tasko.Application.Inventory.StockEntries.StockEntryLineInput { StockCardId = lookups.StockCards[0].Id, Quantity = 2m, UnitCost = 10m },
+                new Tasko.Application.Inventory.StockEntries.StockEntryLineInput { StockCardId = lookups.StockCards[1].Id, Quantity = 3m, UnitCost = 5m }
+            ]
+        });
+        created.StatusCode.ShouldBe(HttpStatusCode.Created, await created.Content.ReadAsStringAsync());
+        var id = await created.Content.ReadFromJsonAsync<int>();
+
+        using (var draft = _factory.Services.CreateScope())
+        {
+            draft.ServiceProvider.GetRequiredService<ApplicationDbContext>().SupplierLedgerEntries
+                .Any(entry => entry.SupplierId == supplierId).ShouldBeFalse();
+        }
+
+        (await client.PostAsync($"/api/StockEntries/{id}/post", content: null)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        using var scope = _factory.Services.CreateScope();
+        var entry = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().SupplierLedgerEntries
+            .Single(item => item.SupplierId == supplierId);
+        entry.EntryType.ShouldBe(SupplierLedgerEntryType.PurchasePayable);
+        entry.Amount.ShouldBe(35m);
+        entry.StockDocumentId.ShouldBe(id);
+    }
+
+    [Test]
+    public async Task ManualEntryFallsBackToLastPurchaseCostWhenCardHasNoPurchasePrice()
+    {
+        using var client = await LoginAsync();
+        var lookups = await client.GetFromJsonAsync<StockEntryLookupsDto>("/api/StockEntries/lookups");
+        var warehouseId = lookups!.Warehouses[0].Id;
+        var stockCardId = lookups.StockCards[0].Id;
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            db.StockCards.Single(card => card.Id == stockCardId).PurchasePrice = 0m;
+            await db.SaveChangesAsync();
+        }
+
+        async Task<int> EntryAsync(decimal unitCost)
+        {
+            var created = await client.PostAsJsonAsync("/api/StockEntries", new CreateStockEntryCommand
+            {
+                DocumentType = StockDocumentType.ManualEntry,
+                DocumentDate = new DateOnly(2026, 12, 9),
+                WarehouseId = warehouseId,
+                Lines = [new Tasko.Application.Inventory.StockEntries.StockEntryLineInput { StockCardId = stockCardId, Quantity = 1m, UnitCost = unitCost }]
+            });
+            created.StatusCode.ShouldBe(HttpStatusCode.Created, await created.Content.ReadAsStringAsync());
+            return await created.Content.ReadFromJsonAsync<int>();
+        }
+
+        var first = await EntryAsync(9m);
+        (await client.PostAsync($"/api/StockEntries/{first}/post", content: null)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        var unposted = await EntryAsync(99m);
+        var second = await EntryAsync(0m);
+
+        using var check = _factory.Services.CreateScope();
+        var lines = check.ServiceProvider.GetRequiredService<ApplicationDbContext>().StockDocumentLines;
+        lines.Single(line => line.StockDocumentId == second).UnitCost.ShouldBe(9m);
+        lines.Single(line => line.StockDocumentId == unposted).UnitCost.ShouldBe(99m);
+    }
+
+    [Test]
+    public async Task StockEntriesRequireStockRole()
+    {
+        using var finance = await _factory.LoginAsAsync("Finance");
+
+        var response = await finance.PostAsJsonAsync("/api/StockEntries", new CreateStockEntryCommand
+        {
+            DocumentType = StockDocumentType.ManualEntry,
+            DocumentDate = new DateOnly(2026, 12, 9),
+            WarehouseId = 1,
+            Lines = [new Tasko.Application.Inventory.StockEntries.StockEntryLineInput { StockCardId = 1, Quantity = 1m, UnitCost = 1m }]
+        });
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
     }
 
     [Test]

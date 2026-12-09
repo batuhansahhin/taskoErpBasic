@@ -107,6 +107,10 @@ internal static class StockAdjustment
         }
     }
 
+    /// <summary>Sayım fazlası depo ortalama maliyetiyle girer; ortalama 0 ise kartın alış fiyatı kullanılır.</summary>
+    public static decimal CountSurplusUnitCost(decimal averageUnitCost, StockCard card)
+        => averageUnitCost > 0 ? averageUnitCost : card.PurchasePrice;
+
     public static async Task<StockMovementResultDto> SaveDraftAsync(
         IApplicationDbContext context,
         TimeProvider time,
@@ -127,7 +131,9 @@ internal static class StockAdjustment
             .SingleOrDefaultAsync(item => item.CompanyId == companyId
                 && item.WarehouseId == warehouseId
                 && item.StockCardId == card.Id, cancellationToken);
-        var unitCost = balance?.AverageUnitCost ?? 0m;
+        var unitCost = documentType == StockDocumentType.CountDiff && movementSign == 1
+            ? CountSurplusUnitCost(balance?.AverageUnitCost ?? 0m, card)
+            : balance?.AverageUnitCost ?? 0m;
         var documentNo = await DocumentNumbers.NextAsync(context, companyId, documentType, cancellationToken);
         var document = StockDocument.CreateDraft(
             companyId,

@@ -24,6 +24,7 @@ import { OrderConfirmationPage } from '../features/storefront/pages/OrderConfirm
 import { OrderTrackingPage } from '../features/storefront/pages/OrderTrackingPage';
 import { ProductPage } from '../features/storefront/pages/ProductPage';
 import { StorefrontLegalPage } from '../features/storefront/pages/StorefrontLegalPage';
+import { StockCountPage } from '../features/inventory/StockCountPage';
 import { CustomerReportPage, InventoryReportPage, SalesProfitPage, StockExtractPage } from '../features/reports/ReportPages';
 import { BankAccountsPage } from '../features/finance/BankAccountsPage';
 import { BanksPage } from '../features/finance/BanksPage';
@@ -95,7 +96,7 @@ export function AppRouter() {
       <Route path={panelPath('/stok/manuel-cikis')} element={<Navigate to={panelPath('/stok/mal-kabul')} replace />} />
       <Route path={panelPath('/stok/transfer')} element={<Navigate to={panelPath('/stok/mal-kabul')} replace />} />
       <Route path={panelPath('/stok/fire')} element={<Navigate to={panelPath('/stok/mal-kabul')} replace />} />
-      <Route path={panelPath('/stok/sayim')} element={<Navigate to={panelPath('/stok/mal-kabul')} replace />} />
+      <Route path={panelPath('/stok/sayim')} element={guard(<StockCountPage />)} />
       <Route path={panelPath('/finans/musteriler')} element={guard(<PartyCardsPage title="Müşteri Kartları" resource="Customers" />)} />
       <Route path={panelPath('/finans/tedarikciler')} element={guard(<PartyCardsPage title="Tedarikçi Kartları" resource="Suppliers" />)} />
       <Route path={panelPath('/finans/cari-hareketler')} element={guard(<PartyTransactionsPage />)} />
