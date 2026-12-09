@@ -39,7 +39,7 @@ Bu proje hediyelik eşya, toptan bayi (B2B), e-ticaret vitrini (B2C) ve pazaryer
 13. E-arşiv / e-fatura gönderim havuzu
 14. B2C Vitrin & B2B Bayi yönetim ekranları
 
-Menüde bu ekranlar ve temel tanımlar (stok kartı, müşteri, tedarikçi) dışında ölü link, "Yakında" sayfası veya şablon sayfası bırakma. Henüz yazılmamış ekran için boş rota açma.
+Menüde yalnız teslim edilmiş ekranlar bulunur: ölü link, "Yakında" sayfası veya şablon sayfası bırakma. Henüz yazılmamış ekran için boş rota açma.
 
 ## Korunan altyapı
 

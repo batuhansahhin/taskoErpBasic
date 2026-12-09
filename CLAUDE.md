@@ -21,7 +21,7 @@ Katman kuralları yalnızca ilgili dosyalarda çalışırken yüklenir:
 | Para birimi | Yalnızca TL (tek para birimi) |
 | Kapsam önceliği | `.cursor/rules/cleanup-and-scope.mdc` > `erp-po.md` / `logo-lite-logic.mdc` > BMAD çıktıları |
 | Paket | Satılan ürün B2B + B2C + pazaryeri; ERP **Basic** (stok, müşteri, tedarikçi, kasa, banka, havale, masraf, cari ekstre). **Lite** ayrı üründür; `docs/LITE-BACKLOG.md` dosyasında bekler, bu projede yapılmaz |
-| Ekranlar | Yalnızca 14 çekirdek ekran + temel tanımlar (stok kartı, hizmet kartı, müşteri, tedarikçi, kasa, banka). Ölü link, "Yakında" sayfası, boş rota yok |
+| Ekranlar | Ölü link, "Yakında" sayfası, boş rota yok. Menüye ekran yalnız teslim edildiğinde eklenir |
 | Fatura | Ayrı fatura ekranı açılmaz; mal kabul ve kanal satışı içinde, e-arşiv havuzuna bağlı ele alınır |
 | Kapsam dışı | Yazar kasa/POS, döviz/kur farkı, çek/senet, teminat, ÖTV, tevkifat, konaklama, seri/lot, alternatif birim/birim çevrimi, ithalat/ihracat, fason, konsinye |
 

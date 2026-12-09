@@ -50,7 +50,7 @@ Basic: belge no belge türü başına otomatik bir artar, tekildir, önek gömü
 | Tek belge | Tüm stok fişleri tek `StockDocument`; tip `StockDocumentType` ile ayrılır |
 | Giriş tipleri | Manuel giriş, devir giriş (Excel aktarımı kabul eder), sayım farkı giriş, iade giriş, diğer giriş |
 | Çıkış tipleri | Manuel çıkış, fire, işletme içi sarf, sayım farkı çıkış, diğer çıkış |
-| Basic ekranları | Yalnız devir giriş ve manuel giriş (tedarikçi seçilirse tedarikçi borcu). Diğer tipler arka planda kalır, menüde ekranı yoktur |
+| Basic ekranları | Yalnız devir giriş ve manuel giriş (tedarikçi seçilirse tedarikçi borcu). Diğer tipler arka planda kalır |
 | Muhasebe | Manuel giriş/çıkış depoyu günceller, cari satırı yazmaz |
 | Çıkış maliyeti | Çıkış fişlerinin birim fiyatı maliyet çalışınca güncellenir |
 | Depo transferi | Kaynak depoyu azaltır, hedef depoyu artırır |
