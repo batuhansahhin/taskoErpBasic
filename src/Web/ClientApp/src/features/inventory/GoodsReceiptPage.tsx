@@ -173,6 +173,7 @@ export function GoodsReceiptPage({ initialType = 'ManualEntry' }: { initialType?
   const [salePrices, setSalePrices] = useState<Record<number, number>>({});
   const [supplierOpen, setSupplierOpen] = useState(false);
   const [supplierName, setSupplierName] = useState('');
+  const [supplierTaxNumber, setSupplierTaxNumber] = useState('');
   const [newOpen, setNewOpen] = useState(false);
   const [categories, setCategories] = useState<StockCardFormCategory[]>([]);
   const [newCard, setNewCard] = useState({ categoryId: '', name: '' });
@@ -359,7 +360,22 @@ export function GoodsReceiptPage({ initialType = 'ManualEntry' }: { initialType?
     setSaving(true);
     setError('');
     try {
-      const id = await saveParty('Suppliers', { name: supplierName.trim(), partyKind: 'Company' });
+      const id = await saveParty('Suppliers', {
+        name: supplierName.trim(),
+        title: supplierName.trim(),
+        partyKind: 'Company',
+        taxNumber: supplierTaxNumber,
+        usedOnInvoice: true,
+        onlineReconciliation: false,
+        isEInvoiceTaxpayer: false,
+        isEDespatchTaxpayer: false,
+        paymentTermDays: 0,
+        discountRate: 0,
+        addresses: [],
+        contacts: [],
+        contactPersons: [],
+        bankAccounts: [],
+      });
       const lookupResult = await load();
       setSupplierId(String(id));
       if (id != null && !lookupResult.suppliers?.some(item => item.id === id)) {
@@ -369,6 +385,7 @@ export function GoodsReceiptPage({ initialType = 'ManualEntry' }: { initialType?
         }));
       }
       setSupplierName('');
+      setSupplierTaxNumber('');
       setSupplierOpen(false);
     } catch (reason) {
       setError(errorText(reason));
@@ -677,7 +694,7 @@ export function GoodsReceiptPage({ initialType = 'ManualEntry' }: { initialType?
         footer={(
           <>
             <CButton size="sm" color="light" className="tasko-btn-outline" onClick={() => setSupplierOpen(false)}>Vazgeç</CButton>
-            <CButton size="sm" color="primary" disabled={saving || !supplierName.trim()} onClick={addSupplier}>Kaydet</CButton>
+            <CButton size="sm" color="primary" disabled={saving || !supplierName.trim() || supplierTaxNumber.length !== 10} onClick={addSupplier}>Kaydet</CButton>
           </>
         )}
       >
@@ -690,6 +707,16 @@ export function GoodsReceiptPage({ initialType = 'ManualEntry' }: { initialType?
             maxLength={200}
             onChange={event => setSupplierName(event.target.value)}
           />
+          <CFormLabel htmlFor="supplier-quick-tax-number" className="mt-3">VKN</CFormLabel>
+          <CFormInput
+            id="supplier-quick-tax-number"
+            size="sm"
+            inputMode="numeric"
+            maxLength={10}
+            value={supplierTaxNumber}
+            onChange={event => setSupplierTaxNumber(event.target.value.replace(/\D/g, ''))}
+          />
+          <div className="form-text">10 hane. Diğer kart bilgileri Tedarikçi Kartları ekranından tamamlanır.</div>
         </div>
       </ErpQuickModal>
 

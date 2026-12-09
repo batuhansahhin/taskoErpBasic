@@ -2,6 +2,8 @@ import { http } from '../../../shared/api/httpClient';
 import type {
   CustomerLedgerEntryType,
   EArchiveProvider,
+  PartyAddressType,
+  PartyContactType,
   PartyKind,
   PaymentMethod,
   StockDocumentType,
@@ -41,38 +43,80 @@ export type LedgerItem<TEntryType extends string> = {
 export type CustomerLedgerItem = LedgerItem<CustomerLedgerEntryType>;
 export type SupplierLedgerItem = LedgerItem<SupplierLedgerEntryType>;
 
-export type SupplierDetail = {
-  id: number;
-  code: string;
+export type PartyAddress = {
+  addressType: PartyAddressType;
+  isPrimary: boolean;
+  country?: string | null;
+  city?: string | null;
+  district?: string | null;
+  neighbourhood?: string | null;
+  street?: string | null;
+  buildingNo?: string | null;
+  doorNo?: string | null;
+  freeText?: string | null;
+  postalCode?: string | null;
+};
+
+export type PartyContact = { contactType: PartyContactType; value: string };
+
+export type PartyContactPerson = {
+  fullName: string;
+  role?: string | null;
+  phone?: string | null;
+  email?: string | null;
+};
+
+export type PartyBankAccount = { bankName: string; iban: string };
+
+/** Müşteri ve tedarikçi kartının ortak alanları (4.11, Logo Cloud Lite kart yapısı). */
+export type PartyCardFields = {
   name: string;
   partyKind: PartyKind;
-  invoiceCity?: string | null;
-  invoiceDistrict?: string | null;
-  invoiceAddress?: string | null;
+  accountCategory?: string | null;
+  title?: string | null;
+  firstName?: string | null;
+  lastName?: string | null;
+  taxOffice?: string | null;
+  taxNumber?: string | null;
+  usedOnInvoice: boolean;
+  onlineReconciliation: boolean;
+  isEInvoiceTaxpayer: boolean;
+  isEDespatchTaxpayer: boolean;
+  paymentTermDays: number;
+  defaultPaymentMethod?: PaymentMethod | null;
+  discountRate: number;
+  salesPriceListId?: number | null;
+  purchasePriceListId?: number | null;
+  note?: string | null;
+  addresses: PartyAddress[];
+  contacts: PartyContact[];
+  contactPersons: PartyContactPerson[];
+  bankAccounts: PartyBankAccount[];
+};
+
+export type SupplierDetail = PartyCardFields & {
+  id: number;
+  code: string;
+  accountCategory: string;
   isActive: boolean;
   codeLocked: boolean;
   balance: number;
   entries: SupplierLedgerItem[];
 };
 
-export type CustomerDetail = {
-  id: number;
-  code: string;
-  name: string;
-  phone?: string | null;
+export type CustomerDetail = SupplierDetail & {
   creditLimit: number;
-  note?: string | null;
   isB2BDealer: boolean;
   dealerLoginCode?: string | null;
   hasDealerPassword: boolean;
-  isActive: boolean;
-  codeLocked: boolean;
-  partyKind: PartyKind;
-  invoiceCity?: string | null;
-  invoiceDistrict?: string | null;
-  invoiceAddress?: string | null;
-  balance: number;
   entries: CustomerLedgerItem[];
+};
+
+export type CustomerSaveBody = PartyCardFields & {
+  creditLimit: number;
+  isB2BDealer?: boolean;
+  dealerLoginCode?: string;
+  dealerPassword?: string;
 };
 
 export type PartyBalance = { balance: number };
@@ -124,7 +168,7 @@ export function getPartyForm(resource: PartyResource) {
   return http<PartyForm>(`/api/${resource}/form`);
 }
 
-export function saveParty(resource: PartyResource, body: unknown, id?: number) {
+export function saveParty(resource: PartyResource, body: PartyCardFields | CustomerSaveBody, id?: number) {
   return http<number | null>(id ? `/api/${resource}/${id}` : `/api/${resource}`, {
     method: id ? 'PUT' : 'POST',
     body: JSON.stringify(body),
@@ -135,7 +179,7 @@ export function getSupplier(id: number) {
   return http<SupplierDetail>(`/api/Suppliers/${id}`);
 }
 
-export function updateSupplier(id: number, body: unknown) {
+export function updateSupplier(id: number, body: PartyCardFields & { code: string; isActive: boolean }) {
   return http(`/api/Suppliers/${id}`, { method: 'PUT', body: JSON.stringify(body) });
 }
 
@@ -159,7 +203,7 @@ export function recordSupplierOpeningBalance(id: number, body: unknown) {
   return http<PartyBalance>(`/api/Suppliers/${id}/opening-balance`, { method: 'POST', body: JSON.stringify(body) });
 }
 
-export function updateCustomer(id: number, body: unknown) {
+export function updateCustomer(id: number, body: CustomerSaveBody & { code: string; isActive: boolean }) {
   return http(`/api/Customers/${id}`, { method: 'PUT', body: JSON.stringify(body) });
 }
 
