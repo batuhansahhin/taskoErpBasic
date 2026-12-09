@@ -125,8 +125,6 @@ export type PartyCardFields = {
   defaultPaymentMethod?: PaymentMethod | null;
   discountRate: number;
   vatExempt: boolean;
-  salesPriceListId?: number | null;
-  purchasePriceListId?: number | null;
   note?: string | null;
   addresses: PartyAddress[];
   contacts: PartyContact[];

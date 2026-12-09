@@ -268,23 +268,7 @@ public class ApplicationDbContextInitialiser
                 Name = "Demo Tedarikçi"
             });
 
-            _context.StockCardPrices.Add(new StockCardPrice
-            {
-                CompanyId = company.Id,
-                StockCard = demoMaterial,
-                Kind = PriceKind.Sales,
-                Amount = 80m,
-                ValidFrom = new DateOnly(2026, 11, 1)
-            });
-            _context.ProductChannelPrices.Add(new ProductChannelPrice
-            {
-                CompanyId = company.Id,
-                StockCard = demoMaterial,
-                Channel = SalesChannel.Store,
-                SalePrice = 80m,
-                VatRate = 20m,
-                IsActive = true
-            });
+            demoMaterial.StorePrice = 80m;
 
             await SeedGiftShop(company, warehouse);
 
@@ -360,15 +344,7 @@ public class ApplicationDbContextInitialiser
             return;
         }
 
-        _context.ProductChannelPrices.Add(new ProductChannelPrice
-        {
-            CompanyId = company.Id,
-            StockCard = card,
-            Channel = SalesChannel.B2C,
-            SalePrice = price,
-            VatRate = card.SalesVatRate,
-            IsActive = true
-        });
+        card.WebPrice = price;
     }
 
     private static StockCategory Category(Company company, string code, string name, decimal packaging, decimal commission)
@@ -445,6 +421,7 @@ public class ApplicationDbContextInitialiser
 
     private void Prices(Company company, StockCategory category, StockCard card, decimal storePrice, decimal marketPrice)
     {
+        card.StorePrice = storePrice;
         foreach (var channel in new[] { SalesChannel.Store, SalesChannel.Trendyol, SalesChannel.Hepsiburada, SalesChannel.Ciceksepeti })
         {
             var market = channel != SalesChannel.Store;
@@ -453,7 +430,7 @@ public class ApplicationDbContextInitialiser
                 CompanyId = company.Id,
                 StockCard = card,
                 Channel = channel,
-                SalePrice = market ? marketPrice : storePrice,
+                SalePrice = market ? marketPrice : 0m,
                 VatRate = category.DefaultVatRate,
                 CommissionRate = market ? category.DefaultCommissionRate : 0m,
                 PackagingCost = category.DefaultPackagingCost,

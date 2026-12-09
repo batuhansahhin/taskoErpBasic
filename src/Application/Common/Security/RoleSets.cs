@@ -26,9 +26,6 @@ public static class RoleSets
     /// <summary>Stok hareketleri (giriş, çıkış, sayım, fire, iade) okuma ve yazma.</summary>
     public const string StockMovements = Roles.Administrator + "," + Roles.StockClerk;
 
-    /// <summary>Alış ve satış fiyat listeleri.</summary>
-    public const string PriceLists = Roles.Administrator + "," + Roles.StockClerk + "," + Roles.Finance;
-
     /// <summary>Stok raporları (stok ekstresi, envanter değeri, stok defteri).</summary>
     public const string StockReports = Roles.Administrator + "," + Roles.StockClerk + "," + Roles.Finance;
 

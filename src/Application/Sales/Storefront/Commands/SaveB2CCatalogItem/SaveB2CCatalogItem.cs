@@ -64,11 +64,10 @@ public class SaveB2CCatalogItemCommandHandler : IRequestHandler<SaveB2CCatalogIt
             card.WebDescription,
             request.IsPublished,
             card.IsPublishedOnB2B,
-            card.B2BWholesalePrice,
             card.B2BMinOrderQuantity,
             cancellationToken);
 
-        var listing = await B2CIsolatedStore.GetOrCreateListingAsync(_context, card, null, B2CIsolatedStore.SourcePanel, cancellationToken);
+        var listing = await B2CIsolatedStore.GetOrCreateListingAsync(_context, card, B2CIsolatedStore.SourcePanel, cancellationToken);
         listing.IsPublished = request.IsPublished;
         listing.IsFeatured = request.IsPublished && request.IsFeatured;
         listing.DisplayOrder = request.DisplayOrder;
@@ -76,13 +75,7 @@ public class SaveB2CCatalogItemCommandHandler : IRequestHandler<SaveB2CCatalogIt
         listing.SyncSource = B2CIsolatedStore.SourcePanel;
         listing.LastSyncedAt = DateTimeOffset.UtcNow;
 
-        var price = await _context.ProductChannelPrices
-            .SingleOrDefaultAsync(item => item.StockCardId == card.Id && item.Channel == SalesChannel.B2C, cancellationToken);
-        B2CIsolatedStore.MirrorListingToLegacy(card, listing, price, companyId, created =>
-        {
-            _context.ProductChannelPrices.Add(created);
-            price = created;
-        });
+        B2CIsolatedStore.MirrorListingToCard(card, listing);
 
         await _context.SaveChangesAsync(cancellationToken);
         await B2CIsolatedStore.WriteLogAsync(

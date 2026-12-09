@@ -25,6 +25,9 @@ public class StockEntryCardLookupDto
 
     public decimal LastUnitCost { get; init; }
 
+    /// <summary>Kartın alış fiyatı; manuel girişte varsayılan birim maliyet.</summary>
+    public decimal PurchasePrice { get; init; }
+
     public IReadOnlyList<StockEntryBalanceDto> Balances { get; init; } = [];
 }
 
@@ -74,7 +77,8 @@ public class GetStockEntryLookupsQueryHandler : IRequestHandler<GetStockEntryLoo
                 Code = c.Code,
                 Name = c.Name,
                 Barcode = c.Barcode ?? string.Empty,
-                Title = c.Code + " — " + c.Name
+                Title = c.Code + " — " + c.Name,
+                PurchasePrice = c.PurchasePrice
             })
             .ToListAsync(cancellationToken);
 
@@ -131,6 +135,7 @@ public class GetStockEntryLookupsQueryHandler : IRequestHandler<GetStockEntryLoo
                     Title = card.Title,
                     Barcodes = barcodes,
                     LastUnitCost = lastCosts.GetValueOrDefault(card.Id),
+                    PurchasePrice = card.PurchasePrice,
                     Balances = balanceLookup.GetValueOrDefault(card.Id) ?? []
                 };
             })

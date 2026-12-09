@@ -5,6 +5,7 @@ using Tasko.Application.Sales.Marketplace;
 using Tasko.Application.Sales.Orders.Commands.CreateManualOrder;
 using Tasko.Domain.Entities;
 using Tasko.Domain.Enums;
+using Tasko.Domain.Inventory;
 using FluentValidation.Results;
 using ValidationException = Tasko.Application.Common.Exceptions.ValidationException;
 
@@ -103,7 +104,7 @@ public class ImportOrdersExcelCommandHandler : IRequestHandler<ImportOrdersExcel
 
                 var price = row.Source.UnitPrice is > 0
                     ? row.Source.UnitPrice
-                    : prices.FirstOrDefault(item => item.StockCardId == card.Id && item.Channel == row.Channel && item.SalePrice > 0)?.SalePrice;
+                    : CardPrices.Marketplace(prices.FirstOrDefault(item => item.StockCardId == card.Id && item.Channel == row.Channel && item.SalePrice > 0)?.SalePrice, card);
                 if (price is not > 0)
                 {
                     row.Error = $"{card.Name} için kanal satış fiyatı yok.";

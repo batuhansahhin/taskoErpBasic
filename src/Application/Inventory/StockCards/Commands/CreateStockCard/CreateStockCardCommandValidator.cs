@@ -60,9 +60,10 @@ public class CreateStockCardCommandValidator : AbstractValidator<CreateStockCard
         RuleFor(v => v.Description)
             .MaximumLength(500);
 
-        RuleFor(v => v.PurchaseUnitPrice)
-            .GreaterThanOrEqualTo(0)
-            .WithMessage("Alış birim fiyatı negatif olamaz.");
+        RuleFor(v => v.PurchasePrice).GreaterThanOrEqualTo(0).WithMessage("Alış fiyatı negatif olamaz.");
+        RuleFor(v => v.StorePrice).GreaterThanOrEqualTo(0).WithMessage("Mağaza satış fiyatı negatif olamaz.");
+        RuleFor(v => v.WebPrice).GreaterThanOrEqualTo(0).WithMessage("Web satış fiyatı negatif olamaz.");
+        RuleFor(v => v.DealerPrice).GreaterThanOrEqualTo(0).WithMessage("Bayi fiyatı negatif olamaz.");
 
         RuleFor(v => v.PurchaseDiscountRate)
             .InclusiveBetween(0, 100)
@@ -82,7 +83,6 @@ public class CreateStockCardCommandValidator : AbstractValidator<CreateStockCard
             .WithMessage("Tedarikçi ürün kodu 64 karakteri aşamaz.");
 
         RuleFor(v => v.Slug).MaximumLength(150);
-        RuleFor(v => v.B2BWholesalePrice).GreaterThanOrEqualTo(0).WithMessage("Toptan fiyat negatif olamaz.");
 
         RuleFor(v => v.Color)
             .MaximumLength(32)

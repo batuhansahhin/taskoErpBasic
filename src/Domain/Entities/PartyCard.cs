@@ -58,10 +58,6 @@ public abstract class PartyCard : BaseAuditableEntity
 
     public string? SalesNote { get; set; }
 
-    public int? SalesPriceListId { get; set; }
-
-    public int? PurchasePriceListId { get; set; }
-
     public string? Note { get; set; }
 
     public bool IsActive { get; set; } = true;
@@ -79,10 +75,6 @@ public abstract class PartyCard : BaseAuditableEntity
     public List<PartyContract> Contracts { get; set; } = [];
 
     public Company Company { get; set; } = null!;
-
-    public PriceList? SalesPriceList { get; set; }
-
-    public PriceList? PurchasePriceList { get; set; }
 
     public PartyAddress? PrimaryAddress(PartyAddressType type) =>
         Addresses.FirstOrDefault(address => address.AddressType == type && address.IsPrimary)

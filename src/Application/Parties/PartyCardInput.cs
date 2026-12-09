@@ -50,10 +50,6 @@ public abstract record PartyCardInput
 
     public bool VatExempt { get; init; }
 
-    public int? SalesPriceListId { get; init; }
-
-    public int? PurchasePriceListId { get; init; }
-
     public string? Note { get; init; }
 
     public IReadOnlyList<PartyAddressDto> Addresses { get; init; } = [];
@@ -205,10 +201,6 @@ public abstract class PartyCardDetailDto
     public decimal DiscountRate { get; set; }
 
     public bool VatExempt { get; set; }
-
-    public int? SalesPriceListId { get; set; }
-
-    public int? PurchasePriceListId { get; set; }
 
     public string? Note { get; set; }
 

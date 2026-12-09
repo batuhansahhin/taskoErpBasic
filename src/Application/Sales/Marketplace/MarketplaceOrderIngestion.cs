@@ -114,13 +114,7 @@ public class MarketplaceOrderIngestion : IMarketplaceOrderIngestion
 
             mappings = [];
             var cardIds = resolved.Values.Select(item => item.Id).Distinct().ToList();
-            prices = await _context.ProductChannelPrices
-                .AsNoTracking()
-                .Where(item => item.CompanyId == companyId
-                    && item.IsActive
-                    && cardIds.Contains(item.StockCardId)
-                    && (item.Channel == SalesChannel.B2C || item.Channel == SalesChannel.Store))
-                .ToListAsync(cancellationToken);
+            prices = [];
             b2cCampaigns = await CampaignCatalog.LoadActiveAsync(
                 _context,
                 companyId,
@@ -161,9 +155,17 @@ public class MarketplaceOrderIngestion : IMarketplaceOrderIngestion
             var barcode = line.ExternalBarcode.Trim();
             var card = resolved[barcode];
             var channel = request.Channel == SalesChannel.B2C
-                ? prices.FirstOrDefault(item => item.StockCardId == card.Id && item.Channel == SalesChannel.B2C && item.SalePrice > 0)
-                    ?? prices.FirstOrDefault(item => item.StockCardId == card.Id && item.Channel == SalesChannel.Store && item.SalePrice > 0)
+                ? null
                 : prices.SingleOrDefault(item => item.StockCardId == card.Id);
+            var cardPrice = request.Channel == SalesChannel.B2C
+                ? CardPrices.Web(card)
+                : CardPrices.Marketplace(channel?.SalePrice, card);
+            if (cardPrice > 0 && (channel is null || channel.SalePrice <= 0))
+            {
+                channel ??= new ProductChannelPrice { VatRate = card.SalesVatRate };
+                channel.SalePrice = cardPrice;
+            }
+
             if (line.UnitPrice is > 0)
             {
                 channel ??= new ProductChannelPrice { SalePrice = line.UnitPrice.Value, VatRate = card.SalesVatRate };

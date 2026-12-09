@@ -121,8 +121,7 @@ public class B2CCatalogBulkApiTests
             var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
             var first = await db.StockCards.SingleAsync(card => card.Id == createdIds[0]);
             first.CategoryId = sourceCategory.Id;
-            var price = await db.ProductChannelPrices.SingleAsync(item => item.StockCardId == first.Id && item.Channel == SalesChannel.B2C);
-            price.SalePrice = 50m;
+            first.WebPrice = 50m;
             await db.SaveChangesAsync();
         }
 

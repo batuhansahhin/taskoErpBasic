@@ -38,7 +38,14 @@ public class StockCard : BaseAuditableEntity
 
     public string? Description { get; set; }
 
-    public decimal PurchaseUnitPrice { get; set; }
+    /// <summary>Alış fiyatı (TL); manuel girişte varsayılan birim maliyet.</summary>
+    public decimal PurchasePrice { get; set; }
+
+    /// <summary>Mağaza satış fiyatı (TL).</summary>
+    public decimal StorePrice { get; set; }
+
+    /// <summary>Web / vitrin satış fiyatı (TL); 0 ise mağaza fiyatı kullanılır.</summary>
+    public decimal WebPrice { get; set; }
 
     public decimal PurchaseDiscountRate { get; set; }
 
@@ -62,7 +69,8 @@ public class StockCard : BaseAuditableEntity
 
     public bool IsPublishedOnB2B { get; set; }
 
-    public decimal B2BWholesalePrice { get; set; }
+    /// <summary>Bayi (B2B) satış fiyatı (TL); 0 ise mağaza fiyatı kullanılır.</summary>
+    public decimal DealerPrice { get; set; }
 
     public int B2BMinOrderQuantity { get; set; } = 1;
 

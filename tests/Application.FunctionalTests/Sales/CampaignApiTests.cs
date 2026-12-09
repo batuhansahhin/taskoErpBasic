@@ -133,6 +133,10 @@ public class CampaignApiTests
             PreferredSupplierId = detail.PreferredSupplierId,
             SupplierProductCode = detail.SupplierProductCode,
             IsActive = detail.IsActive,
+            PurchasePrice = detail.PurchasePrice,
+            StorePrice = detail.StorePrice,
+            WebPrice = detail.WebPrice,
+            DealerPrice = detail.DealerPrice,
             Slug = slug,
             WebDescription = "Kampanya",
             IsPublishedOnB2C = true

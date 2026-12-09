@@ -108,7 +108,7 @@ public class GetChannelPricesQueryHandler : IRequestHandler<GetChannelPricesQuer
             var input = new ChannelPriceInput
             {
                 Channel = channel,
-                SalePrice = price?.SalePrice ?? 0m,
+                SalePrice = channel == SalesChannel.Store ? card.StorePrice : price?.SalePrice ?? 0m,
                 VatRate = price?.VatRate ?? defaultVat,
                 CommissionRate = price?.CommissionRate ?? category.DefaultCommissionRate,
                 OutgoingShippingCost = price?.OutgoingShippingCost ?? 0m,

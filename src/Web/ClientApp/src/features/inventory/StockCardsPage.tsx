@@ -65,7 +65,6 @@ import {
   getStockCardForm,
   listStockCards,
   listSuppliers,
-  saveStorefrontPrice,
   setProductCover,
   updateStockCard,
 } from './api/inventoryApi';
@@ -129,7 +128,10 @@ type StockCardDraft = {
   criticalStockLevel: string;
   maxStockLevel: string;
   description: string;
-  purchaseUnitPrice: string;
+  purchasePrice: string;
+  storePrice: string;
+  webPrice: string;
+  dealerPrice: string;
   purchaseDiscountRate: string;
   salesDiscountRate: string;
   preferredSupplierId: string;
@@ -139,9 +141,7 @@ type StockCardDraft = {
   slugTouched: boolean;
   webDescription: string;
   isPublishedOnB2C: boolean;
-  b2cSalePrice: string;
   isPublishedOnB2B: boolean;
-  b2bWholesalePrice: string;
   b2bMinOrderQuantity: string;
   imageUrl: string;
   imageCover: boolean;
@@ -198,7 +198,10 @@ function blankDraft(category?: StockCardFormCategory): StockCardDraft {
     criticalStockLevel: '3',
     maxStockLevel: '',
     description: '',
-    purchaseUnitPrice: '0',
+    purchasePrice: '0',
+    storePrice: '0',
+    webPrice: '0',
+    dealerPrice: '0',
     purchaseDiscountRate: '0',
     salesDiscountRate: '0',
     preferredSupplierId: '',
@@ -208,9 +211,7 @@ function blankDraft(category?: StockCardFormCategory): StockCardDraft {
     slugTouched: false,
     webDescription: '',
     isPublishedOnB2C: false,
-    b2cSalePrice: '0',
     isPublishedOnB2B: false,
-    b2bWholesalePrice: '0',
     b2bMinOrderQuantity: '1',
     imageUrl: '',
     imageCover: false,
@@ -243,7 +244,10 @@ function draftFromDetail(detail: StockCardDetailDto): StockCardDraft {
     criticalStockLevel: String(detail.criticalStockLevel ?? 3),
     maxStockLevel: detail.maxStockLevel !== null && detail.maxStockLevel !== undefined ? String(detail.maxStockLevel) : '',
     description: detail.description ?? '',
-    purchaseUnitPrice: String(detail.purchaseUnitPrice ?? 0),
+    purchasePrice: String(detail.purchasePrice ?? 0),
+    storePrice: String(detail.storePrice ?? 0),
+    webPrice: String(detail.webPrice ?? 0),
+    dealerPrice: String(detail.dealerPrice ?? 0),
     purchaseDiscountRate: String(detail.purchaseDiscountRate ?? 0),
     salesDiscountRate: String(detail.salesDiscountRate ?? 0),
     preferredSupplierId: detail.preferredSupplierId ? String(detail.preferredSupplierId) : '',
@@ -253,9 +257,7 @@ function draftFromDetail(detail: StockCardDetailDto): StockCardDraft {
     slugTouched: Boolean(detail.slug),
     webDescription: detail.webDescription ?? '',
     isPublishedOnB2C: Boolean(detail.isPublishedOnB2C),
-    b2cSalePrice: String(detail.b2CSalePrice ?? detail.b2cSalePrice ?? 0),
     isPublishedOnB2B: Boolean(detail.isPublishedOnB2B),
-    b2bWholesalePrice: String(detail.b2bWholesalePrice ?? detail.b2BWholesalePrice ?? 0),
     b2bMinOrderQuantity: String(detail.b2bMinOrderQuantity ?? detail.b2BMinOrderQuantity ?? 1),
     imageUrl: '',
     imageCover: false,
@@ -469,7 +471,10 @@ export function StockCardsPage() {
         criticalStockLevel: Number(d.criticalStockLevel || 0),
         maxStockLevel: d.maxStockLevel.trim() === '' ? null : Number(d.maxStockLevel),
         description: d.description.trim() || null,
-        purchaseUnitPrice: Number(d.purchaseUnitPrice || 0),
+        purchasePrice: Number(d.purchasePrice || 0),
+        storePrice: Number(d.storePrice || 0),
+        webPrice: Number(d.webPrice || 0),
+        dealerPrice: Number(d.dealerPrice || 0),
         purchaseDiscountRate: Number(d.purchaseDiscountRate || 0),
         salesDiscountRate: Number(d.salesDiscountRate || 0),
         preferredSupplierId: d.preferredSupplierId ? Number(d.preferredSupplierId) : null,
@@ -479,7 +484,6 @@ export function StockCardsPage() {
         webDescription: d.webDescription,
         isPublishedOnB2C: false,
         isPublishedOnB2B: false,
-        b2bWholesalePrice: Number(d.b2bWholesalePrice || 0),
         b2bMinOrderQuantity: Number(d.b2bMinOrderQuantity || 1),
       });
       await load();
@@ -505,7 +509,10 @@ export function StockCardsPage() {
       criticalStockLevel: current.criticalStockLevel,
       maxStockLevel: current.maxStockLevel,
       description: current.description,
-      purchaseUnitPrice: current.purchaseUnitPrice,
+      purchasePrice: current.purchasePrice,
+      storePrice: current.storePrice,
+      webPrice: current.webPrice,
+      dealerPrice: current.dealerPrice,
       purchaseDiscountRate: current.purchaseDiscountRate,
       salesDiscountRate: current.salesDiscountRate,
       preferredSupplierId: current.preferredSupplierId,
@@ -514,9 +521,7 @@ export function StockCardsPage() {
       slugTouched: current.slugTouched,
       webDescription: current.webDescription,
       isPublishedOnB2C: current.isPublishedOnB2C,
-      b2cSalePrice: current.b2cSalePrice,
       isPublishedOnB2B: current.isPublishedOnB2B,
-      b2bWholesalePrice: current.b2bWholesalePrice,
       b2bMinOrderQuantity: current.b2bMinOrderQuantity,
     }));
   };
@@ -568,7 +573,10 @@ export function StockCardsPage() {
     criticalStockLevel: Number(draft.criticalStockLevel || 0),
     maxStockLevel: draft.maxStockLevel.trim() === '' ? null : Number(draft.maxStockLevel),
     description: draft.description.trim() || null,
-    purchaseUnitPrice: Number(draft.purchaseUnitPrice || 0),
+    purchasePrice: Number(draft.purchasePrice || 0),
+    storePrice: Number(draft.storePrice || 0),
+    webPrice: Number(draft.webPrice || 0),
+    dealerPrice: Number(draft.dealerPrice || 0),
     purchaseDiscountRate: Number(draft.purchaseDiscountRate || 0),
     salesDiscountRate: Number(draft.salesDiscountRate || 0),
     preferredSupplierId: draft.preferredSupplierId ? Number(draft.preferredSupplierId) : null,
@@ -578,7 +586,6 @@ export function StockCardsPage() {
     webDescription: draft.webDescription,
     isPublishedOnB2C: draft.isPublishedOnB2C,
     isPublishedOnB2B: draft.isPublishedOnB2B,
-    b2bWholesalePrice: Number(draft.b2bWholesalePrice || 0),
     b2bMinOrderQuantity: Number(draft.b2bMinOrderQuantity || 1),
   });
 
@@ -597,7 +604,6 @@ export function StockCardsPage() {
       } else {
         return;
       }
-      await saveStorefrontPrice(cardId, Number(draft.b2cSalePrice || 0));
       const loaded = await load();
       const card = await getStockCard(cardId);
       setDetail(card);
@@ -1120,9 +1126,10 @@ export function StockCardsPage() {
 
                   {isReadOnly ? (
                     <CRow className="g-3">
-                      <CCol md={3}><ReadField label="Baz Alış Fiyatı" value={`${money(draft.purchaseUnitPrice)} TL`} /></CCol>
-                      <CCol md={3}><ReadField label="Satış Fiyatı (B2C)" value={`${money(draft.b2cSalePrice)} TL`} /></CCol>
-                      <CCol md={3}><ReadField label="B2B Toptan Fiyat" value={`${money(draft.b2bWholesalePrice)} TL`} /></CCol>
+                      <CCol md={3}><ReadField label="Alış Fiyatı" value={`${money(draft.purchasePrice)} TL`} /></CCol>
+                      <CCol md={3}><ReadField label="Mağaza Satış Fiyatı" value={`${money(draft.storePrice)} TL`} /></CCol>
+                      <CCol md={3}><ReadField label="Web Satış Fiyatı" value={`${money(draft.webPrice)} TL`} /></CCol>
+                      <CCol md={3}><ReadField label="Bayi Fiyatı" value={`${money(draft.dealerPrice)} TL`} /></CCol>
                       <CCol md={3}><ReadField label="B2B Min. Sipariş" value={draft.b2bMinOrderQuantity} /></CCol>
                       <CCol md={3}><ReadField label="B2C Vitrin" value={draft.isPublishedOnB2C ? 'Yayında' : 'Kapalı'} /></CCol>
                       <CCol md={3}><ReadField label="B2B Portal" value={draft.isPublishedOnB2B ? 'Yayında' : 'Kapalı'} /></CCol>
@@ -1132,40 +1139,55 @@ export function StockCardsPage() {
                     <div id="stock-card-prices">
                       <CRow className="g-2">
                         <CCol md={3}>
-                          <CFormLabel htmlFor="stock-card-purchase-price">Baz Alış (TL)</CFormLabel>
+                          <CFormLabel htmlFor="stock-card-purchase-price">Alış Fiyatı (TL)</CFormLabel>
                           <CFormInput
                             size="sm"
                             id="stock-card-purchase-price"
                             type="number"
                             min="0"
                             step="0.01"
-                            value={draft.purchaseUnitPrice}
-                            onChange={event => setDraft(current => ({ ...current, purchaseUnitPrice: event.target.value }))}
+                            value={draft.purchasePrice}
+                            onChange={event => setDraft(current => ({ ...current, purchasePrice: event.target.value }))}
                           />
+                          <div className="form-text">Manuel girişte varsayılan birim maliyet</div>
                         </CCol>
                         <CCol md={3}>
-                          <CFormLabel htmlFor="stock-card-b2c-price">Satış Fiyatı (TL)</CFormLabel>
+                          <CFormLabel htmlFor="stock-card-store-price">Mağaza Satış Fiyatı (TL)</CFormLabel>
                           <CFormInput
                             size="sm"
-                            id="stock-card-b2c-price"
+                            id="stock-card-store-price"
                             type="number"
                             min="0"
                             step="0.01"
-                            value={draft.b2cSalePrice}
-                            onChange={event => setDraft(current => ({ ...current, b2cSalePrice: event.target.value }))}
+                            value={draft.storePrice}
+                            onChange={event => setDraft(current => ({ ...current, storePrice: event.target.value }))}
                           />
                         </CCol>
                         <CCol md={3}>
-                          <CFormLabel htmlFor="stock-card-wholesale">B2B Toptan (TL)</CFormLabel>
+                          <CFormLabel htmlFor="stock-card-web-price">Web Satış Fiyatı (TL)</CFormLabel>
                           <CFormInput
                             size="sm"
-                            id="stock-card-wholesale"
+                            id="stock-card-web-price"
                             type="number"
                             min="0"
                             step="0.01"
-                            value={draft.b2bWholesalePrice}
-                            onChange={event => setDraft(current => ({ ...current, b2bWholesalePrice: event.target.value }))}
+                            value={draft.webPrice}
+                            onChange={event => setDraft(current => ({ ...current, webPrice: event.target.value }))}
                           />
+                          <div className="form-text">0 ise mağaza fiyatı kullanılır</div>
+                        </CCol>
+                        <CCol md={3}>
+                          <CFormLabel htmlFor="stock-card-dealer-price">Bayi Fiyatı (TL)</CFormLabel>
+                          <CFormInput
+                            size="sm"
+                            id="stock-card-dealer-price"
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            value={draft.dealerPrice}
+                            onChange={event => setDraft(current => ({ ...current, dealerPrice: event.target.value }))}
+                          />
+                          <div className="form-text">0 ise mağaza fiyatı kullanılır</div>
                         </CCol>
                         <CCol md={3}>
                           <CFormLabel htmlFor="stock-card-min-order">B2B Min. Adet</CFormLabel>
@@ -1565,11 +1587,32 @@ export function StockCardsPage() {
       sortValue: row => row.onHand,
     },
     {
+      key: 'purchasePrice',
+      label: 'Alış Fiyatı',
+      align: 'end',
+      render: row => `${money(row.purchasePrice)} TL`,
+      sortValue: row => row.purchasePrice,
+    },
+    {
       key: 'storePrice',
-      label: 'Satış Fiyatı',
+      label: 'Mağaza Fiyatı',
       align: 'end',
       render: row => <strong>{money(row.storePrice)} TL</strong>,
       sortValue: row => row.storePrice,
+    },
+    {
+      key: 'webPrice',
+      label: 'Web Fiyatı',
+      align: 'end',
+      render: row => `${money(row.webPrice)} TL`,
+      sortValue: row => row.webPrice,
+    },
+    {
+      key: 'dealerPrice',
+      label: 'Bayi Fiyatı',
+      align: 'end',
+      render: row => `${money(row.dealerPrice)} TL`,
+      sortValue: row => row.dealerPrice,
     },
     {
       key: 'status',

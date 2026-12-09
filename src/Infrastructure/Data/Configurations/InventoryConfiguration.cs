@@ -81,13 +81,15 @@ public class StockCardConfiguration : IEntityTypeConfiguration<StockCard>
         builder.Property(c => c.CriticalStockLevel).HasPrecision(18, 4);
         builder.Property(c => c.MaxStockLevel).HasPrecision(18, 4);
         builder.Property(c => c.Description).HasMaxLength(500);
-        builder.Property(c => c.PurchaseUnitPrice).HasPrecision(18, 4);
+        builder.Property(c => c.PurchasePrice).HasPrecision(18, 4).HasColumnName("PurchaseUnitPrice");
+        builder.Property(c => c.StorePrice).HasPrecision(18, 4);
+        builder.Property(c => c.WebPrice).HasPrecision(18, 4);
         builder.Property(c => c.PurchaseDiscountRate).HasPrecision(5, 2);
         builder.Property(c => c.SalesDiscountRate).HasPrecision(5, 2);
         builder.Property(c => c.SupplierProductCode).HasMaxLength(64);
         builder.Property(c => c.Slug).HasMaxLength(150);
         builder.Property(c => c.WebDescription);
-        builder.Property(c => c.B2BWholesalePrice).HasPrecision(18, 4);
+        builder.Property(c => c.DealerPrice).HasPrecision(18, 4).HasColumnName("B2BWholesalePrice");
         builder.Property(c => c.B2BMinOrderQuantity).HasDefaultValue(1);
         builder.Property(c => c.B2CDisplayOrder).HasDefaultValue(100);
         builder.HasIndex(c => c.Slug).IsUnique();
@@ -119,18 +121,6 @@ public class StockCardBarcodeConfiguration : IEntityTypeConfiguration<StockCardB
         builder.Property(b => b.Barcode).HasMaxLength(32).IsRequired();
         builder.HasIndex(b => new { b.CompanyId, b.Barcode }).IsUnique();
         builder.HasOne(b => b.StockCard).WithMany().HasForeignKey(b => b.StockCardId).OnDelete(DeleteBehavior.Cascade);
-    }
-}
-
-public class StockCardPriceConfiguration : IEntityTypeConfiguration<StockCardPrice>
-{
-    public void Configure(EntityTypeBuilder<StockCardPrice> builder)
-    {
-        builder.Property(p => p.Amount).HasPrecision(18, 4);
-        builder.HasIndex(p => new { p.StockCardId, p.Kind, p.ValidFrom });
-        builder.HasOne(p => p.StockCard).WithMany().HasForeignKey(p => p.StockCardId).OnDelete(DeleteBehavior.Cascade);
-        builder.HasOne(p => p.Supplier).WithMany().HasForeignKey(p => p.SupplierId).OnDelete(DeleteBehavior.Restrict);
-        builder.HasOne(p => p.Customer).WithMany().HasForeignKey(p => p.CustomerId).OnDelete(DeleteBehavior.Restrict);
     }
 }
 
