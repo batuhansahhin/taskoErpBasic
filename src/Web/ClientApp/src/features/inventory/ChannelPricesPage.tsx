@@ -259,15 +259,15 @@ export function ChannelPricesPage({ fixedStockCardId = '' }: { fixedStockCardId?
         <CRow className="g-3 align-items-end">
           <CCol md={3}>
             <CFormLabel htmlFor="channel-cost">Alış Maliyeti (TL)</CFormLabel>
-            <CFormInput id="channel-cost" type="number" min="0" step="0.01" value={unitCost} onChange={event => setUnitCost(event.target.value)} />
+            <CFormInput size="sm" id="channel-cost" type="number" min="0" step="0.01" value={unitCost} onChange={event => setUnitCost(event.target.value)} />
           </CCol>
           <CCol md={3}>
             <CFormLabel htmlFor="target-margin">Hedef Net Marj (%)</CFormLabel>
-            <CFormInput id="target-margin" type="number" step="0.01" placeholder="Örn. 25" value={targetMargin} onChange={event => setTargetMargin(event.target.value)} />
+            <CFormInput size="sm" id="target-margin" type="number" step="0.01" placeholder="Örn. 25" value={targetMargin} onChange={event => setTargetMargin(event.target.value)} />
           </CCol>
           <CCol md={3}>
             <CFormLabel htmlFor="target-profit">Hedef Net Kâr (TL)</CFormLabel>
-            <CFormInput id="target-profit" type="number" step="0.01" placeholder="Örn. 50,00" value={targetProfit} onChange={event => setTargetProfit(event.target.value)} />
+            <CFormInput size="sm" id="target-profit" type="number" step="0.01" placeholder="Örn. 50,00" value={targetProfit} onChange={event => setTargetProfit(event.target.value)} />
           </CCol>
           <CCol md={3} className="pb-2">
             <CFormSwitch

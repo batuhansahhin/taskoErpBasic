@@ -1,4 +1,8 @@
 import { useEffect, useState } from 'react';
+import { CButton, CFormCheck, CFormSelect } from '@coreui/react';
+import { PackageCheck, Printer } from 'lucide-react';
+import { ErpListView, type ErpListColumn } from '../../shared/components/coreui';
+import { oneOf, usePreference } from '../../shared/storage/preferences';
 import { code128Bars } from '../../code128';
 import { errorText } from '../../shared/api/httpClient';
 import { listPackingLabels, type PackingLabel } from './api/marketplaceApi';
@@ -29,7 +33,8 @@ function hasGift(label: PackingLabel) {
 export function PackingLabelsPage() {
   const [labels, setLabels] = useState<PackingLabel[]>([]);
   const [selected, setSelected] = useState<number[]>([]);
-  const [size, setSize] = useState('100');
+  const [size, setSize] = usePreference<'100' | '80'>('packing.labelSize', '100', oneOf('100', '80'));
+  const [search, setSearch] = useState('');
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -50,62 +55,91 @@ export function PackingLabelsPage() {
   const chosen = labels.filter(item => selected.includes(item.id));
   const giftCount = chosen.filter(hasGift).length;
 
+  const needle = search.trim().toLocaleLowerCase('tr-TR');
+  const visible = labels.filter(label => !needle || [label.orderNumber, label.customerName, label.cargoTrackingCode]
+    .some(value => (value ?? '').toLocaleLowerCase('tr-TR').includes(needle)));
+  const allSelected = visible.length > 0 && visible.every(label => selected.includes(label.id));
+
+  const columns: ErpListColumn<PackingLabel>[] = [
+    {
+      key: 'select',
+      label: '',
+      locked: true,
+      render: label => (
+        <span onClick={event => event.stopPropagation()}>
+          <CFormCheck aria-label={`${label.orderNumber} seç`} checked={selected.includes(label.id)} onChange={() => toggle(label.id)} />
+        </span>
+      ),
+    },
+    { key: 'order', label: 'Sipariş', locked: true, render: label => <span className="tasko-code-link">{label.orderNumber}</span> },
+    { key: 'channel', label: 'Kanal', render: label => channelLabels[label.channel] ?? label.channel },
+    {
+      key: 'customer',
+      label: 'Müşteri',
+      render: label => (
+        <>
+          <strong>{label.customerName}</strong>
+          {label.invoiceType === 'Kurumsal' && (
+            <div className="small text-body-secondary">{[label.companyTitle, label.taxId && `VKN ${label.taxId}`].filter(Boolean).join(' · ')}</div>
+          )}
+        </>
+      ),
+    },
+    {
+      key: 'gift',
+      label: 'Hediye',
+      render: label => hasGift(label) ? (
+        <span className="badge packing-gift-badge" title={label.giftNote || 'Hediye paketi'}>
+          {label.wantGiftPackage ? 'Hediye paketi' : 'Hediye notu'}
+          {label.giftNote ? ` — ${label.giftNote}` : ''}
+        </span>
+      ) : '—',
+    },
+    { key: 'cargo', label: 'Kargo', render: label => label.cargoTrackingCode || '—' },
+  ];
+
   return (
     <section>
       <div className="no-print">
-        <h2>Paketle ve Etiket Bas</h2>
-        {error && <p role="alert">{error}</p>}
-        <div className="credential-actions">
-          <label>
-            Ölçü
-            <select id="label-size" value={size} onChange={event => setSize(event.target.value)}>
-              <option value="100">100 × 100 mm</option>
-              <option value="80">80 × 50 mm</option>
-            </select>
-          </label>
-          <button id="label-print" type="button" disabled={chosen.length === 0} onClick={print}>
-            {giftCount > 0 ? 'Etiket ve hediye kartı yazdır' : 'Etiket yazdır'}
-          </button>
-        </div>
-        <div className="table-scroll">
-          <table id="label-list">
-            <thead>
-              <tr>
-                <th></th>
-                <th>Sipariş</th>
-                <th>Kanal</th>
-                <th>Müşteri</th>
-                <th>Hediye</th>
-                <th>Kargo</th>
-              </tr>
-            </thead>
-            <tbody>
-              {labels.length === 0 && <tr><td colSpan={6}>Yazdırılacak paket yok.</td></tr>}
-              {labels.map(label => (
-                <tr key={label.id}>
-                  <td><input type="checkbox" aria-label={`${label.orderNumber} seç`} checked={selected.includes(label.id)} onChange={() => toggle(label.id)} /></td>
-                  <td>{label.orderNumber}</td>
-                  <td>{channelLabels[label.channel] ?? label.channel}</td>
-                  <td>{label.customerName}</td>
-                  <td>
-                    {hasGift(label) ? (
-                      <span className="badge packing-gift-badge" title={label.giftNote || 'Hediye paketi'}>
-                        {label.wantGiftPackage ? 'Hediye paketi' : 'Hediye notu'}
-                        {label.giftNote ? ` — ${label.giftNote}` : ''}
-                      </span>
-                    ) : '—'}
-                    {label.invoiceType === 'Kurumsal' && (
-                      <div className="packing-invoice">
-                        {[label.companyTitle, label.taxId && `VKN ${label.taxId}`].filter(Boolean).join(' · ')}
-                      </div>
-                    )}
-                  </td>
-                  <td>{label.cargoTrackingCode || '—'}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <ErpListView
+          storageKey="packingLabels"
+          tableId="label-list"
+          searchId="label-search"
+          icon={<PackageCheck size={20} strokeWidth={2.1} />}
+          title="Paketle ve Etiket Bas"
+          subtitle="Paketlenecek siparişler için kargo etiketi ve hediye notu kartı"
+          error={error}
+          searchValue={search}
+          searchPlaceholder="Sipariş, müşteri veya kargo kodu ara..."
+          onSearchChange={setSearch}
+          toolbar={(
+            <>
+              <CFormSelect id="label-size" size="sm" aria-label="Etiket ölçüsü" style={{ width: 150 }} value={size} onChange={event => setSize(event.target.value === '80' ? '80' : '100')}>
+                <option value="100">100 × 100 mm</option>
+                <option value="80">80 × 50 mm</option>
+              </CFormSelect>
+              <CButton
+                type="button"
+                size="sm"
+                color="light"
+                className="tasko-btn-outline"
+                disabled={visible.length === 0}
+                onClick={() => setSelected(allSelected ? [] : visible.map(label => label.id))}
+              >
+                {allSelected ? 'Seçimi Kaldır' : 'Tümünü Seç'}
+              </CButton>
+              <CButton id="label-print" type="button" size="sm" color="primary" disabled={chosen.length === 0} onClick={print}>
+                <Printer size={14} aria-hidden="true" />
+                <span>{giftCount > 0 ? `Etiket + Hediye Kartı (${chosen.length})` : `Etiket Yazdır (${chosen.length})`}</span>
+              </CButton>
+            </>
+          )}
+          columns={columns}
+          rows={visible}
+          rowKey={label => label.id}
+          onRowClick={label => toggle(label.id)}
+          emptyText="Yazdırılacak paket yok."
+        />
       </div>
       <div id="packing-labels">
         {chosen.map(label => (

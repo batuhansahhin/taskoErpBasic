@@ -97,19 +97,19 @@ export function CompanyProfilePage() {
             <CRow className="g-3">
               <CCol md={6}>
                 <CFormLabel htmlFor="company-name">Şirket Adı</CFormLabel>
-                <CFormInput id="company-name" value={name} maxLength={200} onChange={event => setName(event.target.value)} required />
+                <CFormInput size="sm" id="company-name" value={name} maxLength={200} onChange={event => setName(event.target.value)} required />
               </CCol>
               <CCol md={6}>
                 <CFormLabel htmlFor="company-tax">VKN</CFormLabel>
-                <CFormInput id="company-tax" value={taxNumber} maxLength={11} onChange={event => setTaxNumber(event.target.value)} />
+                <CFormInput size="sm" id="company-tax" value={taxNumber} maxLength={11} onChange={event => setTaxNumber(event.target.value)} />
               </CCol>
               <CCol md={6}>
                 <CFormLabel htmlFor="company-quantity-precision">Miktar Hassasiyeti</CFormLabel>
-                <CFormInput id="company-quantity-precision" type="number" min="0" max="5" value={quantityPrecision} onChange={event => setQuantityPrecision(event.target.value)} required />
+                <CFormInput size="sm" id="company-quantity-precision" type="number" min="0" max="5" value={quantityPrecision} onChange={event => setQuantityPrecision(event.target.value)} required />
               </CCol>
               <CCol md={6}>
                 <CFormLabel htmlFor="company-price-precision">Birim Fiyat Hassasiyeti</CFormLabel>
-                <CFormInput id="company-price-precision" type="number" min="0" max="5" value={pricePrecision} onChange={event => setPricePrecision(event.target.value)} required />
+                <CFormInput size="sm" id="company-price-precision" type="number" min="0" max="5" value={pricePrecision} onChange={event => setPricePrecision(event.target.value)} required />
               </CCol>
               <CCol xs={12}>
                 <small className="text-body-secondary">
@@ -152,7 +152,7 @@ export function CompanyProfilePage() {
             </CTable>
           </CCardBody>
           <CCardFooter className="bg-transparent d-flex justify-content-end px-4 py-3">
-            <CButton id="company-save" type="submit" color="primary" disabled={saving}>
+            <CButton id="company-save" type="submit" size="sm" color="primary" disabled={saving}>
               {saving ? 'Kaydediliyor...' : 'Kaydet'}
             </CButton>
           </CCardFooter>

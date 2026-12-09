@@ -873,7 +873,7 @@ export function StockCardsPage() {
                         <CRow className="g-3">
                           <CCol md={4}>
                             <CFormLabel htmlFor="stock-card-code">Kod</CFormLabel>
-                            <CFormInput id="stock-card-code" value={displayCode} readOnly />
+                            <CFormInput size="sm" id="stock-card-code" value={displayCode} readOnly />
                           </CCol>
                           <CCol md={4}>
                             <CFormLabel htmlFor="stock-card-category">Kategori</CFormLabel>
@@ -903,7 +903,7 @@ export function StockCardsPage() {
                           </CCol>
                           <CCol md={4}>
                             <CFormLabel htmlFor="stock-card-type">Kart Tipi</CFormLabel>
-                            <CFormSelect
+                            <CFormSelect size="sm"
                               id="stock-card-type"
                               value={draft.cardType}
                               disabled={Boolean(detail?.cardTypeLocked)}
@@ -923,7 +923,7 @@ export function StockCardsPage() {
 
                           <CCol md={8}>
                             <CFormLabel htmlFor="stock-card-name">Ürün Adı</CFormLabel>
-                            <CFormInput
+                            <CFormInput size="sm"
                               id="stock-card-name"
                               value={draft.name}
                               maxLength={200}
@@ -937,7 +937,7 @@ export function StockCardsPage() {
                           </CCol>
                           <CCol md={4}>
                             <CFormLabel htmlFor="stock-card-unit">Temel Birim</CFormLabel>
-                            <CFormSelect
+                            <CFormSelect size="sm"
                               id="stock-card-unit"
                               value={commonUnits.includes(draft.unitCode) ? draft.unitCode : 'AD'}
                               onChange={event => setDraft(current => ({ ...current, unitCode: event.target.value }))}
@@ -948,7 +948,7 @@ export function StockCardsPage() {
 
                           <CCol md={4}>
                             <CFormLabel htmlFor="stock-card-barcode">Ana Barkod</CFormLabel>
-                            <CFormInput
+                            <CFormInput size="sm"
                               id="stock-card-barcode"
                               value={draft.barcode}
                               maxLength={32}
@@ -957,7 +957,7 @@ export function StockCardsPage() {
                           </CCol>
                           <CCol md={4}>
                             <CFormLabel htmlFor="stock-card-supplier-code">Tedarikçi Kodu</CFormLabel>
-                            <CFormInput
+                            <CFormInput size="sm"
                               id="stock-card-supplier-code"
                               value={draft.supplierProductCode}
                               maxLength={64}
@@ -968,7 +968,7 @@ export function StockCardsPage() {
                           <CCol md={4}>
                             <CFormLabel htmlFor="stock-card-extra-barcode">Ek Barkod</CFormLabel>
                             <CInputGroup>
-                              <CFormInput
+                              <CFormInput size="sm"
                                 id="stock-card-extra-barcode"
                                 value={draft.extraBarcode}
                                 maxLength={32}
@@ -1004,7 +1004,7 @@ export function StockCardsPage() {
                         <CRow className="g-3">
                           <CCol md={4}>
                             <CFormLabel htmlFor="stock-card-purchase-vat">Alış KDV</CFormLabel>
-                            <CFormSelect
+                            <CFormSelect size="sm"
                               id="stock-card-purchase-vat"
                               value={draft.purchaseVatRate}
                               onChange={event => setDraft(current => ({ ...current, purchaseVatRate: event.target.value }))}
@@ -1014,7 +1014,7 @@ export function StockCardsPage() {
                           </CCol>
                           <CCol md={4}>
                             <CFormLabel htmlFor="stock-card-sales-vat">Satış KDV</CFormLabel>
-                            <CFormSelect
+                            <CFormSelect size="sm"
                               id="stock-card-sales-vat"
                               value={draft.salesVatRate}
                               onChange={event => setDraft(current => ({ ...current, salesVatRate: event.target.value }))}

@@ -899,12 +899,14 @@ export function GoodsReceiptPage({ initialType = 'ManualEntry' }: { initialType?
         <div id="shelf-labels">
           <div className="no-print picker-screen">
             <div className="picker-panel">
-              <header>
-                <h2>Raf etiketleri</h2>
-                <button type="button" className="secondary" onClick={() => setLabels(null)}>Kapat</button>
+              <header className="d-flex align-items-center justify-content-between gap-2">
+                <h2 className="h6 mb-0">Raf etiketleri</h2>
+                <CButton type="button" size="sm" color="light" className="tasko-btn-outline" onClick={() => setLabels(null)}>Kapat</CButton>
               </header>
-              <p>Girişi yapılan ürünler. Yazdır, termal yazıcıya 80 mm etiket olarak gider.</p>
-              <button id="shelf-label-print" type="button" onClick={() => window.print()}>Etiketleri yazdır</button>
+              <p className="small text-body-secondary my-2">Girişi yapılan ürünler. Yazdır, termal yazıcıya 80 mm etiket olarak gider.</p>
+              <div className="d-flex justify-content-end">
+                <CButton id="shelf-label-print" type="button" size="sm" color="primary" onClick={() => window.print()}>Etiketleri Yazdır</CButton>
+              </div>
             </div>
           </div>
           <div className="shelf-sheet">
@@ -1133,7 +1135,7 @@ export function GoodsReceiptPage({ initialType = 'ManualEntry' }: { initialType?
               <CCol xs={12}>
                 <CFormLabel htmlFor="stock-entry-find">Barkod / Ürün Ekle</CFormLabel>
                 <CInputGroup size="sm">
-                  <CFormInput
+                  <CFormInput size="sm"
                     id="stock-entry-find"
                     ref={barcodeRef}
                     value={finder}

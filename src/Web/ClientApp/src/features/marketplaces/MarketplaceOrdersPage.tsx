@@ -170,7 +170,7 @@ export function MarketplaceOrdersPage() {
     .filter(order => !channel || order.channel === channel)
     .filter(order => matches(order, search.trim()));
   const allSelected = visibleRows.length > 0 && visibleRows.every(row => selected.includes(row.id));
-  const showList = !simulateOpen || formDisplayMode === 'drawer';
+  const showList = !(simulateOpen || manualOpen) || formDisplayMode === 'drawer';
 
   const resetAll = () => {
     setStatus('');

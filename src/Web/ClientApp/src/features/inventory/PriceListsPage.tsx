@@ -307,7 +307,7 @@ export function PriceListsPage({ kind }: { kind: PriceKind }) {
                 <CRow className="g-3">
                   <CCol md={3}>
                     <CFormLabel htmlFor="pl-code">Liste Kodu</CFormLabel>
-                    <CFormInput
+                    <CFormInput size="sm"
                       id="pl-code"
                       value={draft.code}
                       maxLength={32}
@@ -319,7 +319,7 @@ export function PriceListsPage({ kind }: { kind: PriceKind }) {
                   </CCol>
                   <CCol md={5}>
                     <CFormLabel htmlFor="pl-name">Liste Adı</CFormLabel>
-                    <CFormInput
+                    <CFormInput size="sm"
                       id="pl-name"
                       value={draft.name}
                       maxLength={200}
@@ -329,7 +329,7 @@ export function PriceListsPage({ kind }: { kind: PriceKind }) {
                   </CCol>
                   <CCol md={2}>
                     <CFormLabel htmlFor="pl-from">Geçerlilik Başlangıç</CFormLabel>
-                    <CFormInput
+                    <CFormInput size="sm"
                       id="pl-from"
                       type="date"
                       value={draft.validFrom}
@@ -338,7 +338,7 @@ export function PriceListsPage({ kind }: { kind: PriceKind }) {
                   </CCol>
                   <CCol md={2}>
                     <CFormLabel htmlFor="pl-to">Geçerlilik Bitiş</CFormLabel>
-                    <CFormInput
+                    <CFormInput size="sm"
                       id="pl-to"
                       type="date"
                       value={draft.validTo}
@@ -574,7 +574,7 @@ export function PriceListsPage({ kind }: { kind: PriceKind }) {
           <CRow className="g-3">
             <CCol md={5}>
               <CFormLabel htmlFor="pl-copy-code">Yeni Liste Kodu</CFormLabel>
-              <CFormInput
+              <CFormInput size="sm"
                 id="pl-copy-code"
                 required
                 maxLength={32}
@@ -584,7 +584,7 @@ export function PriceListsPage({ kind }: { kind: PriceKind }) {
             </CCol>
             <CCol md={7}>
               <CFormLabel htmlFor="pl-copy-name">Yeni Liste Adı</CFormLabel>
-              <CFormInput
+              <CFormInput size="sm"
                 id="pl-copy-name"
                 required
                 maxLength={200}
@@ -594,7 +594,7 @@ export function PriceListsPage({ kind }: { kind: PriceKind }) {
             </CCol>
             <CCol md={4}>
               <CFormLabel htmlFor="pl-copy-pct">Fiyat Değişimi (%)</CFormLabel>
-              <CFormInput
+              <CFormInput size="sm"
                 id="pl-copy-pct"
                 type="number"
                 min="-99"
@@ -606,7 +606,7 @@ export function PriceListsPage({ kind }: { kind: PriceKind }) {
             </CCol>
             <CCol md={4}>
               <CFormLabel htmlFor="pl-copy-from">Başlangıç</CFormLabel>
-              <CFormInput
+              <CFormInput size="sm"
                 id="pl-copy-from"
                 type="date"
                 value={copyDraft.validFrom}
@@ -615,7 +615,7 @@ export function PriceListsPage({ kind }: { kind: PriceKind }) {
             </CCol>
             <CCol md={4}>
               <CFormLabel htmlFor="pl-copy-to">Bitiş</CFormLabel>
-              <CFormInput
+              <CFormInput size="sm"
                 id="pl-copy-to"
                 type="date"
                 value={copyDraft.validTo}
