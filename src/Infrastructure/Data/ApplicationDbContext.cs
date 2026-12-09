@@ -19,6 +19,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
 
     public DbSet<Warehouse> Warehouses => Set<Warehouse>();
 
+    public DbSet<CashAccount> CashAccounts => Set<CashAccount>();
+
     public DbSet<StockCategory> StockCategories => Set<StockCategory>();
 
     public DbSet<StockCard> StockCards => Set<StockCard>();
