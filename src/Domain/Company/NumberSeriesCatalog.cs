@@ -10,6 +10,7 @@ public static class NumberSeriesCatalog
         new("Collection", "Tahsilat", "TH", 6),
         new("SupplierPayment", "Tedarikçi ödeme", "OD", 6),
         new("BankAccount", "Banka hesabı", "102.01", 4),
+        new("Bank", "Banka kartı", "BNK", 4),
         new("CashAccount", "Kasa kartı", string.Empty, 10),
         new("BankOpening", "Banka açılış", "BD", 6),
         new("BankIn", "Gelen havale", "GH", 6),

@@ -84,6 +84,10 @@ public interface IApplicationDbContext
 
     DbSet<BankAccount> BankAccounts { get; }
 
+    DbSet<Bank> Banks { get; }
+
+    DbSet<CardCategory> CardCategories { get; }
+
     DbSet<BankTransaction> BankTransactions { get; }
 
     DbSet<PriceList> PriceLists { get; }

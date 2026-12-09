@@ -443,6 +443,66 @@ namespace Tasko.Infrastructure.Data.Migrations
                     b.ToTable("B2CProductListings", (string)null);
                 });
 
+            modelBuilder.Entity("Tasko.Domain.Entities.Bank", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CardCategoryId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset>("Created")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTimeOffset>("LastModified")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("LastModifiedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<string>("SwiftCode")
+                        .IsRequired()
+                        .HasMaxLength(11)
+                        .HasColumnType("nvarchar(11)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CardCategoryId");
+
+                    b.HasIndex("CompanyId", "Code")
+                        .IsUnique();
+
+                    b.HasIndex("CompanyId", "Name")
+                        .IsUnique();
+
+                    b.HasIndex("CompanyId", "SwiftCode")
+                        .IsUnique();
+
+                    b.ToTable("Banks", (string)null);
+                });
+
             modelBuilder.Entity("Tasko.Domain.Entities.BankAccount", b =>
                 {
                     b.Property<int>("Id")
@@ -461,10 +521,8 @@ namespace Tasko.Infrastructure.Data.Migrations
                     b.Property<int>("AccountType")
                         .HasColumnType("int");
 
-                    b.Property<string>("BankName")
-                        .IsRequired()
-                        .HasMaxLength(120)
-                        .HasColumnType("nvarchar(120)");
+                    b.Property<int>("BankId")
+                        .HasColumnType("int");
 
                     b.Property<string>("BranchName")
                         .HasMaxLength(120)
@@ -505,12 +563,21 @@ namespace Tasko.Infrastructure.Data.Migrations
                     b.Property<string>("LastModifiedBy")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<DateOnly?>("MaturityDate")
+                        .HasColumnType("date");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
+                    b.Property<decimal?>("OverdraftLimit")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("BankId");
 
                     b.HasIndex("CompanyId", "Code")
                         .IsUnique();
@@ -682,6 +749,50 @@ namespace Tasko.Infrastructure.Data.Migrations
                     b.HasIndex("StockCardId");
 
                     b.ToTable("CampaignTarget", (string)null);
+                });
+
+            modelBuilder.Entity("Tasko.Domain.Entities.CardCategory", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset>("Created")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset>("LastModified")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("LastModifiedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId", "Kind", "Code")
+                        .IsUnique();
+
+                    b.ToTable("CardCategories", (string)null);
                 });
 
             modelBuilder.Entity("Tasko.Domain.Entities.CashAccount", b =>
@@ -3019,13 +3130,40 @@ namespace Tasko.Infrastructure.Data.Migrations
                     b.Navigation("Product");
                 });
 
-            modelBuilder.Entity("Tasko.Domain.Entities.BankAccount", b =>
+            modelBuilder.Entity("Tasko.Domain.Entities.Bank", b =>
                 {
+                    b.HasOne("Tasko.Domain.Entities.CardCategory", "CardCategory")
+                        .WithMany()
+                        .HasForeignKey("CardCategoryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("Tasko.Domain.Entities.Company", "Company")
                         .WithMany()
                         .HasForeignKey("CompanyId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("CardCategory");
+
+                    b.Navigation("Company");
+                });
+
+            modelBuilder.Entity("Tasko.Domain.Entities.BankAccount", b =>
+                {
+                    b.HasOne("Tasko.Domain.Entities.Bank", "Bank")
+                        .WithMany("Accounts")
+                        .HasForeignKey("BankId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Tasko.Domain.Entities.Company", "Company")
+                        .WithMany()
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Bank");
 
                     b.Navigation("Company");
                 });
@@ -3104,6 +3242,17 @@ namespace Tasko.Infrastructure.Data.Migrations
                     b.Navigation("Category");
 
                     b.Navigation("StockCard");
+                });
+
+            modelBuilder.Entity("Tasko.Domain.Entities.CardCategory", b =>
+                {
+                    b.HasOne("Tasko.Domain.Entities.Company", "Company")
+                        .WithMany()
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Company");
                 });
 
             modelBuilder.Entity("Tasko.Domain.Entities.CashAccount", b =>
@@ -4174,6 +4323,11 @@ namespace Tasko.Infrastructure.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Company");
+                });
+
+            modelBuilder.Entity("Tasko.Domain.Entities.Bank", b =>
+                {
+                    b.Navigation("Accounts");
                 });
 
             modelBuilder.Entity("Tasko.Domain.Entities.BankAccount", b =>

@@ -3,7 +3,7 @@ using Tasko.Domain.Enums;
 namespace Tasko.Domain.Entities;
 
 /// <summary>
-/// TL banka hesabı kartı (Basic: yalnız vadesiz). Güncel bakiye ayrı kolonda tutulmaz; BankTransactions toplamından hesaplanır.
+/// TL banka hesabı (vadesiz, vadeli veya kredili mevduat); bir banka kartına bağlıdır. Güncel bakiye ayrı kolonda tutulmaz; BankTransactions toplamından hesaplanır.
 /// </summary>
 public class BankAccount : BaseAuditableEntity
 {
@@ -15,11 +15,17 @@ public class BankAccount : BaseAuditableEntity
 
     public string Name { get; set; } = string.Empty;
 
-    public string BankName { get; set; } = string.Empty;
+    public int BankId { get; set; }
 
     public string? BranchName { get; set; }
 
     public string Iban { get; set; } = string.Empty;
+
+    /// <summary>Vadeli hesapta isteğe bağlı vade bitiş tarihi.</summary>
+    public DateOnly? MaturityDate { get; set; }
+
+    /// <summary>Kredili mevduat (Credit) hesabında zorunlu limit.</summary>
+    public decimal? OverdraftLimit { get; set; }
 
     public BankAccountType AccountType { get; set; } = BankAccountType.Checking;
 
@@ -33,6 +39,8 @@ public class BankAccount : BaseAuditableEntity
     public bool IsActive { get; set; } = true;
 
     public Company Company { get; set; } = null!;
+
+    public Bank Bank { get; set; } = null!;
 
     public List<BankTransaction> Transactions { get; set; } = [];
 }

@@ -1,10 +1,10 @@
 using Tasko.Application.Common;
 using Tasko.Application.Common.Interfaces;
 using Tasko.Application.Common.Security;
-using Tasko.Application.Numbering;
 using Tasko.Domain.Entities;
 using Tasko.Domain.Enums;
 using Tasko.Domain.Finance;
+using Tasko.Domain.Inventory;
 using FluentValidation.Results;
 using ValidationException = Tasko.Application.Common.Exceptions.ValidationException;
 
@@ -18,13 +18,21 @@ public class BankAccountDto
 
     public string Name { get; init; } = string.Empty;
 
+    public int BankId { get; init; }
+
     public string BankName { get; init; } = string.Empty;
+
+    public string SwiftCode { get; init; } = string.Empty;
 
     public string? BranchName { get; init; }
 
     public string Iban { get; init; } = string.Empty;
 
     public BankAccountType AccountType { get; init; }
+
+    public DateOnly? MaturityDate { get; init; }
+
+    public decimal? OverdraftLimit { get; init; }
 
     public string AccountCategory { get; init; } = string.Empty;
 
@@ -34,15 +42,27 @@ public class BankAccountDto
 
     public bool IsActive { get; init; }
 
-    /// <summary>Hareket görmüş banka: tip ve IBAN değişmez, banka silinmez.</summary>
+    /// <summary>Hareket görmüş hesap: tip, IBAN ve banka değişmez, hesap silinmez.</summary>
     public bool IsLocked { get; init; }
+}
+
+public class BankOptionDto
+{
+    public int Id { get; init; }
+
+    public string Name { get; init; } = string.Empty;
+
+    public string SwiftCode { get; init; } = string.Empty;
+
+    public string CategoryCode { get; init; } = string.Empty;
+
+    /// <summary>Bu bankada açılacak hesabın kodu (kategori kodu + sıra).</summary>
+    public string NextAccountCode { get; init; } = string.Empty;
 }
 
 public class BankAccountFormDto
 {
-    public string NextCode { get; init; } = string.Empty;
-
-    public string AccountCategory { get; init; } = BankAccount.DefaultAccountCategory;
+    public IReadOnlyList<BankOptionDto> Banks { get; init; } = [];
 }
 
 internal static class BankAccountLock
@@ -58,6 +78,37 @@ internal static class BankAccountLock
     }
 }
 
+/// <summary>Hesap kodu: bankanın kategori kodu + dört haneli sıra (102.01-0001); sıra kategori başınadır.</summary>
+internal static class BankAccountNumbers
+{
+    private static string Key(string categoryCode) => $"BankAccount:{categoryCode}";
+
+    public static async Task<string> NextAsync(IApplicationDbContext context, int companyId, string categoryCode, CancellationToken cancellationToken)
+    {
+        var key = Key(categoryCode);
+        var sequence = await context.NumberSequences
+            .SingleOrDefaultAsync(item => item.CompanyId == companyId && item.DocumentType == key, cancellationToken);
+        if (sequence is null)
+        {
+            sequence = new NumberSequence { CompanyId = companyId, DocumentType = key, LastNumber = 0 };
+            context.NumberSequences.Add(sequence);
+        }
+
+        sequence.LastNumber++;
+        return StockCardCodes.Format(categoryCode, sequence.LastNumber);
+    }
+
+    public static async Task<string> PeekAsync(IApplicationDbContext context, int companyId, string categoryCode, CancellationToken cancellationToken)
+    {
+        var key = Key(categoryCode);
+        var last = await context.NumberSequences.AsNoTracking()
+            .Where(item => item.CompanyId == companyId && item.DocumentType == key)
+            .Select(item => item.LastNumber)
+            .SingleOrDefaultAsync(cancellationToken);
+        return StockCardCodes.Format(categoryCode, last + 1);
+    }
+}
+
 internal static class BankAccountMapper
 {
     public static BankAccountDto ToDto(BankAccount account, bool isLocked) => new()
@@ -65,10 +116,14 @@ internal static class BankAccountMapper
         Id = account.Id,
         Code = account.Code,
         Name = account.Name,
-        BankName = account.BankName,
+        BankId = account.BankId,
+        BankName = account.Bank.Name,
+        SwiftCode = account.Bank.SwiftCode,
         BranchName = account.BranchName,
         Iban = account.Iban,
         AccountType = account.AccountType,
+        MaturityDate = account.MaturityDate,
+        OverdraftLimit = account.OverdraftLimit,
         AccountCategory = account.AccountCategory,
         IsEDocument = account.IsEDocument,
         Description = account.Description,
@@ -94,6 +149,7 @@ public class GetBankAccountsQueryHandler : IRequestHandler<GetBankAccountsQuery,
         var companyId = await CompanyScope.RequireIdAsync(_context, cancellationToken);
         var locked = await BankAccountLock.LockedIdsAsync(_context, companyId, cancellationToken);
         var accounts = await _context.BankAccounts.AsNoTracking()
+            .Include(item => item.Bank)
             .Where(item => item.CompanyId == companyId)
             .OrderBy(item => item.Code)
             .ToListAsync(cancellationToken);
@@ -116,10 +172,25 @@ public class GetBankAccountFormQueryHandler : IRequestHandler<GetBankAccountForm
     public async Task<BankAccountFormDto> Handle(GetBankAccountFormQuery request, CancellationToken cancellationToken)
     {
         var companyId = await CompanyScope.RequireIdAsync(_context, cancellationToken);
-        return new BankAccountFormDto
+        var banks = await _context.Banks.AsNoTracking()
+            .Include(item => item.CardCategory)
+            .Where(item => item.CompanyId == companyId && item.IsActive)
+            .OrderBy(item => item.Name)
+            .ToListAsync(cancellationToken);
+        var options = new List<BankOptionDto>();
+        foreach (var bank in banks)
         {
-            NextCode = await NumberSeriesBook.PeekAsync(_context, companyId, "BankAccount", cancellationToken)
-        };
+            options.Add(new BankOptionDto
+            {
+                Id = bank.Id,
+                Name = bank.Name,
+                SwiftCode = bank.SwiftCode,
+                CategoryCode = bank.CardCategory.Code,
+                NextAccountCode = await BankAccountNumbers.PeekAsync(_context, companyId, bank.CardCategory.Code, cancellationToken)
+            });
+        }
+
+        return new BankAccountFormDto { Banks = options };
     }
 }
 
@@ -128,19 +199,25 @@ public record SaveBankAccountCommand : IRequest<BankAccountDto>
 {
     public int? Id { get; init; }
 
-    /// <summary>Yeni kartta boş bırakılır; kod banka kartı serisinden gelir. Değiştirmede zorunludur.</summary>
+    /// <summary>Yeni hesapta boş bırakılır; kod bankanın kategorisinden ERP üretir. Değiştirmede zorunludur.</summary>
     public string? Code { get; init; }
 
     public string Name { get; init; } = string.Empty;
 
-    public string BankName { get; init; } = string.Empty;
+    public int? BankId { get; init; }
 
     public string? BranchName { get; init; }
 
     public string Iban { get; init; } = string.Empty;
 
-    /// <summary>Zorunlu seçim; Basic'te yalnız Vadesiz kabul edilir.</summary>
+    /// <summary>Zorunlu seçim: Vadesiz, Vadeli veya Kredili Mevduat.</summary>
     public BankAccountType? AccountType { get; init; }
+
+    /// <summary>Yalnız vadeli hesapta kullanılır (isteğe bağlı).</summary>
+    public DateOnly? MaturityDate { get; init; }
+
+    /// <summary>Kredili mevduat hesabında zorunlu, TL.</summary>
+    public decimal? OverdraftLimit { get; init; }
 
     public bool IsEDocument { get; init; }
 
@@ -154,16 +231,20 @@ public class SaveBankAccountCommandValidator : AbstractValidator<SaveBankAccount
     public SaveBankAccountCommandValidator()
     {
         RuleFor(command => command.Name).NotEmpty().WithMessage("Hesap adı zorunludur.").MaximumLength(200);
-        RuleFor(command => command.BankName).NotEmpty().WithMessage("Banka adı zorunludur.").MaximumLength(120);
+        RuleFor(command => command.BankId).NotNull().WithMessage("Banka seçilmelidir.");
         RuleFor(command => command.BranchName).MaximumLength(120);
         RuleFor(command => command.Iban)
             .NotEmpty().WithMessage("IBAN zorunludur.")
             .Must(IbanRules.IsValid).WithMessage("IBAN geçersiz: TR ile başlamalı, 26 karakter olmalı ve kontrol hanesi tutmalı.");
         RuleFor(command => command.AccountType)
             .NotNull().WithMessage("Hesap tipi seçilmelidir.")
-            .Equal(BankAccountType.Checking).WithMessage("Basic'te yalnız vadesiz hesap açılır.");
+            .IsInEnum().WithMessage("Hesap tipi geçersiz.");
+        RuleFor(command => command.OverdraftLimit)
+            .NotNull().WithMessage("Kredili mevduat için limit zorunludur.")
+            .GreaterThan(0m).WithMessage("Limit sıfırdan büyük olmalıdır.")
+            .When(command => command.AccountType == BankAccountType.Credit);
         RuleFor(command => command.Code).MaximumLength(32);
-        RuleFor(command => command.Code).NotEmpty().When(command => command.Id is not null).WithMessage("Banka kodu zorunludur.");
+        RuleFor(command => command.Code).NotEmpty().When(command => command.Id is not null).WithMessage("Hesap kodu zorunludur.");
         RuleFor(command => command.Description).MaximumLength(500);
     }
 }
@@ -183,6 +264,9 @@ public class SaveBankAccountCommandHandler : IRequestHandler<SaveBankAccountComm
         var locked = await BankAccountLock.LockedIdsAsync(_context, companyId, cancellationToken);
         var iban = IbanRules.Normalize(request.Iban);
         var type = request.AccountType!.Value;
+        var bank = await _context.Banks.Include(item => item.CardCategory)
+            .SingleOrDefaultAsync(item => item.Id == request.BankId && item.CompanyId == companyId, cancellationToken)
+            ?? throw new ValidationException([new ValidationFailure(nameof(request.BankId), "Seçilen banka kartı bulunamadı.")]);
 
         BankAccount account;
         if (request.Id is int id)
@@ -192,9 +276,14 @@ public class SaveBankAccountCommandHandler : IRequestHandler<SaveBankAccountComm
                 cancellationToken);
             Guard.Against.NotFound(id, existing);
             account = existing;
-            if (locked.Contains(account.Id) && (account.AccountType != type || account.Iban != iban))
+            if (locked.Contains(account.Id) && (account.AccountType != type || account.Iban != iban || account.BankId != bank.Id))
             {
-                throw new ValidationException([new ValidationFailure(nameof(request.Iban), "Hareket görmüş bankanın tipi ve IBAN'ı değiştirilemez.")]);
+                throw new ValidationException([new ValidationFailure(nameof(request.Iban), "Hareket görmüş hesabın tipi, IBAN'ı ve bankası değiştirilemez.")]);
+            }
+
+            if (account.BankId != bank.Id && !bank.IsActive)
+            {
+                throw new ValidationException([new ValidationFailure(nameof(request.BankId), "Pasif banka kartı seçilemez.")]);
             }
 
             var code = request.Code!.Trim();
@@ -203,21 +292,29 @@ public class SaveBankAccountCommandHandler : IRequestHandler<SaveBankAccountComm
         }
         else
         {
+            if (!bank.IsActive)
+            {
+                throw new ValidationException([new ValidationFailure(nameof(request.BankId), "Pasif banka kartı seçilemez.")]);
+            }
+
             account = new BankAccount
             {
                 CompanyId = companyId,
-                Code = await NumberSeriesBook.NextAsync(_context, companyId, "BankAccount", cancellationToken)
+                Code = await BankAccountNumbers.NextAsync(_context, companyId, bank.CardCategory.Code, cancellationToken),
+                AccountCategory = bank.CardCategory.Code
             };
             await EnsureUniqueAsync(companyId, account.Code, iban, 0, cancellationToken);
             _context.BankAccounts.Add(account);
         }
 
         account.Name = request.Name.Trim();
-        account.BankName = request.BankName.Trim();
+        account.BankId = bank.Id;
+        account.Bank = bank;
         account.BranchName = string.IsNullOrWhiteSpace(request.BranchName) ? null : request.BranchName.Trim();
         account.Iban = iban;
         account.AccountType = type;
-        account.AccountCategory = BankAccount.DefaultAccountCategory;
+        account.MaturityDate = type == BankAccountType.Savings ? request.MaturityDate : null;
+        account.OverdraftLimit = type == BankAccountType.Credit ? request.OverdraftLimit : null;
         account.IsEDocument = request.IsEDocument;
         account.Description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim();
         account.IsActive = request.IsActive;
@@ -233,7 +330,7 @@ public class SaveBankAccountCommandHandler : IRequestHandler<SaveBankAccountComm
             cancellationToken);
         if (duplicateCode)
         {
-            throw new ValidationException([new ValidationFailure(nameof(SaveBankAccountCommand.Code), "Banka kodu zaten var.")]);
+            throw new ValidationException([new ValidationFailure(nameof(SaveBankAccountCommand.Code), "Hesap kodu zaten var.")]);
         }
 
         var duplicateIban = await _context.BankAccounts.AnyAsync(
@@ -241,7 +338,7 @@ public class SaveBankAccountCommandHandler : IRequestHandler<SaveBankAccountComm
             cancellationToken);
         if (duplicateIban)
         {
-            throw new ValidationException([new ValidationFailure(nameof(SaveBankAccountCommand.Iban), "Bu IBAN başka bir banka kartında kayıtlı.")]);
+            throw new ValidationException([new ValidationFailure(nameof(SaveBankAccountCommand.Iban), "Bu IBAN başka bir banka hesabında kayıtlı.")]);
         }
     }
 }
@@ -269,7 +366,7 @@ public class DeleteBankAccountCommandHandler : IRequestHandler<DeleteBankAccount
         var locked = await BankAccountLock.LockedIdsAsync(_context, companyId, cancellationToken);
         if (locked.Contains(account.Id))
         {
-            throw new ValidationException([new ValidationFailure(nameof(request.Id), "Hareket görmüş banka silinemez. Kartı pasife alın.")]);
+            throw new ValidationException([new ValidationFailure(nameof(request.Id), "Hareket görmüş hesap silinemez. Hesabı pasife alın.")]);
         }
 
         _context.BankAccounts.Remove(account);
