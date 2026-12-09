@@ -13,6 +13,7 @@ import type { BankAccountType } from '../../shared/api/enums';
 import {
   type BankAccount,
   type BankAccountInput,
+  type BankOption,
   createBankAccount,
   deleteBankAccount,
   getBankAccountForm,
@@ -23,16 +24,18 @@ import {
 const typeLabels: Record<BankAccountType, string> = {
   Checking: 'Vadesiz',
   Savings: 'Vadeli',
-  Credit: 'Kredi',
+  Credit: 'Kredili Mevduat',
 };
 
 const blank: BankAccountInput = {
   code: null,
   name: '',
-  bankName: '',
+  bankId: null,
   branchName: null,
   iban: '',
   accountType: null,
+  maturityDate: null,
+  overdraftLimit: null,
   isEDocument: false,
   description: null,
   isActive: true,
@@ -41,17 +44,17 @@ const blank: BankAccountInput = {
 function matches(row: BankAccount, term: string) {
   if (!term) return true;
   const needle = term.toLocaleLowerCase('tr-TR');
-  return [row.code, row.name, row.bankName, row.iban].some(value => value.toLocaleLowerCase('tr-TR').includes(needle));
+  return [row.code, row.name, row.bankName, row.swiftCode, row.iban]
+    .some(value => value.toLocaleLowerCase('tr-TR').includes(needle));
 }
 
 export function BankAccountsPage() {
   const { formDisplayMode } = useUiPreferences();
   const [rows, setRows] = useState<BankAccount[]>([]);
+  const [banks, setBanks] = useState<BankOption[]>([]);
   const [search, setSearch] = useState('');
   const [editor, setEditor] = useState<'new' | BankAccount | null>(null);
   const [draft, setDraft] = useState<BankAccountInput>(blank);
-  const [nextCode, setNextCode] = useState('');
-  const [category, setCategory] = useState('102.01');
   const [error, setError] = useState('');
   const [formError, setFormError] = useState('');
   const [message, setMessage] = useState('');
@@ -63,37 +66,40 @@ export function BankAccountsPage() {
     load();
   }, []);
 
-  const openNew = async () => {
-    setDraft(blank);
-    setFormError('');
-    setMessage('');
-    setNextCode('');
-    setEditor('new');
+  const loadBanks = async () => {
     try {
-      const form = await getBankAccountForm();
-      setNextCode(form.nextCode);
-      setCategory(form.accountCategory);
+      setBanks((await getBankAccountForm()).banks);
     } catch (reason) {
       setFormError(errorText(reason));
     }
   };
 
-  const openEdit = (row: BankAccount) => {
+  const openNew = async () => {
+    setDraft(blank);
+    setFormError('');
+    setMessage('');
+    setEditor('new');
+    await loadBanks();
+  };
+
+  const openEdit = async (row: BankAccount) => {
     setDraft({
       code: row.code,
       name: row.name,
-      bankName: row.bankName,
+      bankId: row.bankId,
       branchName: row.branchName,
       iban: row.iban,
       accountType: row.accountType,
+      maturityDate: row.maturityDate,
+      overdraftLimit: row.overdraftLimit,
       isEDocument: row.isEDocument,
       description: row.description,
       isActive: row.isActive,
     });
-    setCategory(row.accountCategory);
     setFormError('');
     setMessage('');
     setEditor(row);
+    await loadBanks();
   };
 
   const close = () => {
@@ -110,10 +116,10 @@ export function BankAccountsPage() {
     try {
       if (editor === 'new') {
         const created = await createBankAccount({ ...draft, code: null });
-        setMessage(`${created.code} kodlu banka eklendi.`);
+        setMessage(`${created.code} kodlu hesap eklendi.`);
       } else {
         await updateBankAccount(editor.id, draft);
-        setMessage('Banka güncellendi.');
+        setMessage('Banka hesabı güncellendi.');
       }
       close();
       await load();
@@ -125,12 +131,12 @@ export function BankAccountsPage() {
   };
 
   const remove = async (row: BankAccount) => {
-    if (!window.confirm(`${row.code} — ${row.name} banka kartını silmek istiyor musunuz?`)) return;
+    if (!window.confirm(`${row.code} — ${row.name} banka hesabını silmek istiyor musunuz?`)) return;
     setError('');
     setMessage('');
     try {
       await deleteBankAccount(row.id);
-      setMessage('Banka silindi.');
+      setMessage('Banka hesabı silindi.');
       if (editor !== 'new' && editor?.id === row.id) close();
       await load();
     } catch (reason) {
@@ -141,7 +147,7 @@ export function BankAccountsPage() {
   const columns: ErpListColumn<BankAccount>[] = [
     {
       key: 'code',
-      label: 'Kod',
+      label: 'Hesap Kodu',
       locked: true,
       render: row => <span className="tasko-code-link">{row.code}</span>,
       sortValue: row => row.code,
@@ -163,6 +169,12 @@ export function BankAccountsPage() {
       filter: { type: 'text', value: row => row.bankName },
     },
     {
+      key: 'swift',
+      label: 'SWIFT',
+      render: row => <span className="font-monospace">{row.swiftCode}</span>,
+      sortValue: row => row.swiftCode,
+    },
+    {
       key: 'iban',
       label: 'IBAN',
       render: row => <span className="font-monospace">{row.iban}</span>,
@@ -170,11 +182,11 @@ export function BankAccountsPage() {
       filter: { type: 'text', value: row => row.iban },
     },
     {
-      key: 'category',
-      label: 'Kategori',
-      render: row => row.accountCategory,
-      sortValue: row => row.accountCategory,
-      filter: { type: 'text', value: row => row.accountCategory },
+      key: 'type',
+      label: 'Hesap Tipi',
+      render: row => typeLabels[row.accountType],
+      sortValue: row => typeLabels[row.accountType],
+      filter: { type: 'text', value: row => typeLabels[row.accountType] },
     },
     {
       key: 'status',
@@ -191,11 +203,18 @@ export function BankAccountsPage() {
   const showList = editor === null || formDisplayMode === 'drawer';
   const locked = editor !== null && editor !== 'new' && editor.isLocked;
 
+  // Düzenlenen hesabın bankası pasifse aktif liste onu içermez; seçili kalsın diye eklenir.
+  const options: BankOption[] = editor !== null && editor !== 'new' && !banks.some(item => item.id === editor.bankId)
+    ? [...banks, { id: editor.bankId, name: editor.bankName, swiftCode: editor.swiftCode, categoryCode: editor.accountCategory, nextAccountCode: '' }]
+    : banks;
+  const selectedBank = options.find(item => item.id === draft.bankId);
+  const codeValue = editor === 'new' ? selectedBank?.nextAccountCode ?? '' : draft.code ?? '';
+
   const extraActions: ErpFormExtraAction[] = editor && editor !== 'new'
     ? [
         {
           key: 'delete',
-          label: 'Bankayı Sil',
+          label: 'Hesabı Sil',
           icon: <Trash2 size={14} aria-hidden="true" />,
           danger: true,
           onClick: () => remove(editor),
@@ -211,24 +230,24 @@ export function BankAccountsPage() {
           tableId="bank-account-list"
           searchId="bank-account-search"
           icon={null}
-          title="Banka Kartları"
-          subtitle="Vadesiz banka hesapları (kategori 102.01, TL)"
+          title="Banka Hesapları"
+          subtitle="Bankalara bağlı IBAN'lı hesaplar (vadesiz, vadeli, kredili mevduat; TL)"
           error={error}
           message={message}
           searchValue={search}
-          searchPlaceholder="Kod, hesap adı, banka veya IBAN ara..."
+          searchPlaceholder="Kod, hesap adı, banka, SWIFT veya IBAN ara..."
           onSearchChange={setSearch}
           headerActions={(
             <CButton id="bank-account-new" type="button" size="sm" color="primary" onClick={openNew}>
               <Plus size={14} aria-hidden="true" />
-              <span>Yeni Banka</span>
+              <span>Yeni Hesap</span>
             </CButton>
           )}
           columns={columns}
           rows={visibleRows}
           rowKey={row => row.id}
-          exportFileName="banka-kartlari"
-          emptyText="Banka kartı bulunamadı."
+          exportFileName="banka-hesaplari"
+          emptyText="Banka hesabı bulunamadı."
           rowActions={row => [
             { key: 'edit', label: 'Değiştir', icon: <Pencil size={14} aria-hidden="true" />, onClick: () => openEdit(row) },
             { key: 'delete', label: 'Sil', icon: <Trash2 size={14} aria-hidden="true" />, danger: true, onClick: () => remove(row) },
@@ -238,9 +257,9 @@ export function BankAccountsPage() {
 
       <ErpFormShell
         visible={editor !== null}
-        breadcrumb={['Finans Yönetimi', 'Finans Kartları', 'Banka Kartları']}
-        title={editor === 'new' ? 'Yeni Banka' : editor?.name ?? 'Banka'}
-        subtitle={editor === 'new' ? 'Kod banka kartı serisinden otomatik gelir.' : 'Banka hesabı bilgilerini güncelleyin.'}
+        breadcrumb={['Finans Yönetimi', 'Finans Kartları', 'Banka Hesapları']}
+        title={editor === 'new' ? 'Yeni Banka Hesabı' : editor?.name ?? 'Banka Hesabı'}
+        subtitle={editor === 'new' ? 'Önce bankayı seçin; hesap kodu bankanın kategorisinden otomatik gelir.' : 'Banka hesabı bilgilerini güncelleyin.'}
         codeBadge={editor && editor !== 'new' ? editor.code : undefined}
         formId="bank-account-form"
         saveButtonId="bank-account-save"
@@ -252,20 +271,40 @@ export function BankAccountsPage() {
         generalTab={(
           <CRow className="g-3">
             <CCol md={6}>
-              <CFormLabel htmlFor="bank-account-code">Banka Kodu</CFormLabel>
+              <CFormLabel htmlFor="bank-account-bank">Banka</CFormLabel>
+              <CFormSelect
+                id="bank-account-bank"
+                size="sm"
+                required
+                disabled={locked}
+                value={draft.bankId === null ? '' : String(draft.bankId)}
+                onChange={event => setDraft(current => ({
+                  ...current,
+                  bankId: event.target.value === '' ? null : Number(event.target.value),
+                }))}
+              >
+                <option value="">Seçiniz</option>
+                {options.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+              </CFormSelect>
+              {options.length === 0 && (
+                <div className="form-text">Önce Banka Kartları ekranından bir banka ekleyin.</div>
+              )}
+            </CCol>
+            <CCol md={6}>
+              <CFormLabel htmlFor="bank-account-swift">SWIFT / BIC</CFormLabel>
+              <CFormInput id="bank-account-swift" size="sm" disabled value={selectedBank?.swiftCode ?? ''} />
+            </CCol>
+            <CCol md={6}>
+              <CFormLabel htmlFor="bank-account-code">Hesap Kodu</CFormLabel>
               <CFormInput
                 id="bank-account-code"
                 size="sm"
                 maxLength={32}
                 required={editor !== 'new'}
                 disabled={editor === 'new'}
-                value={editor === 'new' ? nextCode : draft.code ?? ''}
+                value={codeValue}
                 onChange={event => setDraft(current => ({ ...current, code: event.target.value }))}
               />
-            </CCol>
-            <CCol md={6}>
-              <CFormLabel htmlFor="bank-account-category">Kategori</CFormLabel>
-              <CFormInput id="bank-account-category" size="sm" disabled value={category} />
             </CCol>
             <CCol md={6}>
               <CFormLabel htmlFor="bank-account-name">Hesap Adı</CFormLabel>
@@ -276,17 +315,6 @@ export function BankAccountsPage() {
                 required
                 value={draft.name}
                 onChange={event => setDraft(current => ({ ...current, name: event.target.value }))}
-              />
-            </CCol>
-            <CCol md={6}>
-              <CFormLabel htmlFor="bank-account-bank">Banka Adı</CFormLabel>
-              <CFormInput
-                id="bank-account-bank"
-                size="sm"
-                maxLength={120}
-                required
-                value={draft.bankName}
-                onChange={event => setDraft(current => ({ ...current, bankName: event.target.value }))}
               />
             </CCol>
             <CCol md={6}>
@@ -301,7 +329,7 @@ export function BankAccountsPage() {
                 value={draft.iban}
                 onChange={event => setDraft(current => ({ ...current, iban: event.target.value }))}
               />
-              {locked && <div className="form-text">Hareket görmüş bankanın IBAN'ı değiştirilemez.</div>}
+              {locked && <div className="form-text">Hareket görmüş hesabın IBAN, tip ve bankası değiştirilemez.</div>}
             </CCol>
             <CCol md={6}>
               <CFormLabel htmlFor="bank-account-type">Hesap Tipi</CFormLabel>
@@ -317,13 +345,44 @@ export function BankAccountsPage() {
                 }))}
               >
                 <option value="">Seçiniz</option>
-                <option value="Checking">{typeLabels.Checking}</option>
+                {(Object.keys(typeLabels) as BankAccountType[]).map(type => (
+                  <option key={type} value={type}>{typeLabels[type]}</option>
+                ))}
               </CFormSelect>
             </CCol>
-            <CCol md={6}>
-              <CFormLabel htmlFor="bank-account-currency">Para Birimi</CFormLabel>
-              <CFormInput id="bank-account-currency" size="sm" disabled value="TL" />
-            </CCol>
+            {draft.accountType === 'Savings' && (
+              <CCol md={6}>
+                <CFormLabel htmlFor="bank-account-maturity">Vade Bitiş Tarihi</CFormLabel>
+                <CFormInput
+                  id="bank-account-maturity"
+                  size="sm"
+                  type="date"
+                  value={draft.maturityDate ?? ''}
+                  onChange={event => setDraft(current => ({
+                    ...current,
+                    maturityDate: event.target.value === '' ? null : event.target.value,
+                  }))}
+                />
+              </CCol>
+            )}
+            {draft.accountType === 'Credit' && (
+              <CCol md={6}>
+                <CFormLabel htmlFor="bank-account-limit">Kredili Mevduat Limiti (TL)</CFormLabel>
+                <CFormInput
+                  id="bank-account-limit"
+                  size="sm"
+                  type="number"
+                  min={0}
+                  step="0.01"
+                  required
+                  value={draft.overdraftLimit ?? ''}
+                  onChange={event => setDraft(current => ({
+                    ...current,
+                    overdraftLimit: event.target.value === '' ? null : Number(event.target.value),
+                  }))}
+                />
+              </CCol>
+            )}
             <CCol md={6}>
               <CFormLabel htmlFor="bank-account-branch">Şube</CFormLabel>
               <CFormInput
@@ -369,7 +428,8 @@ export function BankAccountsPage() {
               />
             </div>
             <p className="small text-body-secondary mb-0">
-              Hareket görmüş bankanın tipi ve IBAN'ı değiştirilemez; banka silinemez. Bağlı hareketler silinince kilit açılır.
+              Hesap kodu bankanın kategori koduna göre üretilir (örn. 102.01-0001). Hareket görmüş hesabın tipi, IBAN'ı ve
+              bankası değiştirilemez; hesap silinemez. Bağlı hareketler silinince kilit açılır.
             </p>
           </div>
         )}

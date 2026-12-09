@@ -59,7 +59,7 @@ Kapsam kilidi: yalnız TL. POS/yazar kasa, çek/senet, döviz/kur, ÖTV, tevkifa
 | [x] | 2.3 | Depo tanımı; ilk firmada `Merkez Depo` | Fullstack | Testli |
 | [x] | 2.4 | Müşteri ve tedarikçi kartları (adres, iletişim, banka hesabı, risk) | Fullstack | Testli |
 | [x] | 2.5 | Kasa kartı: Nakit / Şirket Kredi Kartı, `100.01`, TL | Fullstack | Testli; hareket kilidi 2.8'de gerçek hareketle test edilir |
-| [ ] | 2.6 | Banka kartı: vadesiz, `102.01`, IBAN zorunlu ve tekil (`TR` + mod-97), E-Belge bayrağı | Fullstack | Aynı IBAN ikinci kez kaydedilemez |
+| [x] | 2.6 | Banka kartı (ad, SWIFT, kategori popup) ve banka hesabı (kod ERP üretir, vadesiz/vadeli/kredili mevduat, IBAN zorunlu ve tekil `TR` + mod-97, E-Belge bayrağı) | Fullstack | Aynı IBAN ikinci kez kaydedilemez; hesabı olan banka silinemez |
 | [ ] | 2.7 | Stok kartında alış, satış (mağaza ve web) ve bayi fiyatı; fiyat listeleri ve `StockCardPrice` kaldırılır; mevcut mağaza fiyatı karta taşınır | Fullstack | Vitrin, bayi ve Manuel Giriş fiyatları karttan gelir |
 | [ ] | 2.8 | Hizmet kartı: stok kartında `Service` tipi, stoksuz; stok fişine eklenemez | Fullstack | Hizmet satılınca stok bakiyesi oluşmaz |
 | [ ] | 2.9 | Lite kalıntılarının temizliği: kapatılmış fiyat listesi ekranı ve uçları, Lite'a özgü menü öğeleri | Fullstack | Menüde ölü link yok; testler yeşil |

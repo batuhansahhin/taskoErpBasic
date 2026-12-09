@@ -405,33 +405,97 @@ export function deleteCashAccount(id: number) {
   return http<void>(`/api/CashAccounts/${id}`, { method: 'DELETE' });
 }
 
-/** Banka kartı (Sprint 2.6): vadesiz hesap, kategori 102.01, IBAN firma içinde tekil. */
+/** Banka kartı kategorisi (örn. 102.01 Vadesiz). Kategori listesi banka formundan gelir. */
+export type CardCategory = { id: number; code: string; name: string };
+
+/** Banka kartı: bankanın kendisi (ad, SWIFT, kategori). Hesaplar buna bağlanır. */
+export type Bank = {
+  id: number;
+  code: string;
+  name: string;
+  swiftCode: string;
+  cardCategoryId: number;
+  categoryCode: string;
+  categoryName: string;
+  isActive: boolean;
+  accountCount: number;
+  /** Hesabı olan banka kartı silinemez. */
+  isLocked: boolean;
+};
+
+export type BankForm = { nextCode: string; defaultCategoryId: number; categories: CardCategory[] };
+
+export type BankInput = {
+  /** Yeni kartta boş; kod banka kartı serisinden gelir. */
+  code: string | null;
+  name: string;
+  swiftCode: string;
+  cardCategoryId: number | null;
+  isActive: boolean;
+};
+
+export function listBanks() {
+  return http<Bank[]>('/api/Banks');
+}
+
+export function getBankForm() {
+  return http<BankForm>('/api/Banks/form');
+}
+
+export function createBank(input: BankInput) {
+  return http<Bank>('/api/Banks', { method: 'POST', body: JSON.stringify(input) });
+}
+
+export function updateBank(id: number, input: BankInput) {
+  return http<Bank>(`/api/Banks/${id}`, { method: 'PUT', body: JSON.stringify(input) });
+}
+
+export function deleteBank(id: number) {
+  return http<void>(`/api/Banks/${id}`, { method: 'DELETE' });
+}
+
+/** Banka hesabı: vadesiz, vadeli veya kredili mevduat; bir banka kartına bağlı, IBAN firma içinde tekil. */
 export type BankAccount = {
   id: number;
   code: string;
   name: string;
+  bankId: number;
   bankName: string;
+  swiftCode: string;
   branchName: string | null;
   iban: string;
   accountType: BankAccountType;
+  maturityDate: string | null;
+  overdraftLimit: number | null;
   accountCategory: string;
   isEDocument: boolean;
   description: string | null;
   isActive: boolean;
-  /** Hareket görmüş banka: tip ve IBAN değişmez, banka silinmez. */
+  /** Hareket görmüş hesap: tip, IBAN ve banka değişmez, hesap silinmez. */
   isLocked: boolean;
 };
 
-export type BankAccountForm = { nextCode: string; accountCategory: string };
+export type BankOption = {
+  id: number;
+  name: string;
+  swiftCode: string;
+  categoryCode: string;
+  /** Bu bankada açılacak hesabın kodu (kategori kodu + sıra). */
+  nextAccountCode: string;
+};
+
+export type BankAccountForm = { banks: BankOption[] };
 
 export type BankAccountInput = {
-  /** Yeni kartta boş; kod banka kartı serisinden gelir. */
+  /** Yeni hesapta boş; kod bankanın kategorisinden üretilir. */
   code: string | null;
   name: string;
-  bankName: string;
+  bankId: number | null;
   branchName: string | null;
   iban: string;
   accountType: BankAccountType | null;
+  maturityDate: string | null;
+  overdraftLimit: number | null;
   isEDocument: boolean;
   description: string | null;
   isActive: boolean;
