@@ -458,7 +458,6 @@ export function ReturnProcessingPage() {
           columns={columns}
           rows={filteredRows}
           rowKey={row => `${row.returnKind}-${row.id}`}
-          onRowClick={row => openDetail(row.id)}
           rowActions={rowActions}
           emptyText="Henüz iade fişi yok."
         />

@@ -137,8 +137,7 @@ export function PackingLabelsPage() {
           columns={columns}
           rows={visible}
           rowKey={label => label.id}
-          onRowClick={label => toggle(label.id)}
-          emptyText="Yazdırılacak paket yok."
+            emptyText="Yazdırılacak paket yok."
         />
       </div>
       <div id="packing-labels">

@@ -454,7 +454,6 @@ export function CampaignsPage() {
           columns={columns}
           rows={visibleRows}
           rowKey={row => row.id}
-          onRowClick={openEdit}
           emptyText="Kampanya yok."
           rowActions={row => [
             { key: 'edit', label: 'Değiştir', icon: <Pencil size={14} aria-hidden="true" />, onClick: () => openEdit(row) },

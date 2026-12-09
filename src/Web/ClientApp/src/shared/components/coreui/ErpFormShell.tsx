@@ -247,7 +247,6 @@ export function ErpFormShell({
               </div>
             )}
             <div className="d-flex align-items-center gap-2 flex-wrap">
-              {icon && <span className="text-primary d-inline-flex align-items-center">{icon}</span>}
               <COffcanvasTitle className="fs-6 fw-bold mb-0">{title}</COffcanvasTitle>
               {badges}
             </div>
@@ -257,16 +256,33 @@ export function ErpFormShell({
         </COffcanvasHeader>
 
         <COffcanvasBody className="p-0 d-flex flex-column overflow-hidden">
+          {resolvedTabs.length > 1 && (
+            <nav className="tasko-form-drawer-tabs" aria-label="Form sekmeleri">
+              {resolvedTabs.map(tab => (
+                <button
+                  key={tab.key}
+                  type="button"
+                  className={tab.key === currentTab?.key ? 'tasko-form-drawer-tab-btn is-active' : 'tasko-form-drawer-tab-btn'}
+                  onClick={() => selectTab(tab.key)}
+                >
+                  {tab.icon}
+                  <span>{tab.label}</span>
+                </button>
+              ))}
+            </nav>
+          )}
           <form
             id={formId}
             onSubmit={onSubmit}
             className="d-flex flex-column flex-grow-1 overflow-hidden tasko-calm-form"
           >
-            <div className="flex-grow-1 overflow-auto p-3 d-flex flex-column gap-3">
+            <div className="tasko-form-drawer-body d-flex flex-column gap-3">
               {summaryStrip}
               {error && <CAlert color="danger" className="mb-0 py-2 small">{error}</CAlert>}
               {message && <CAlert color="success" className="mb-0 py-2 small">{message}</CAlert>}
-              {tabBody}
+              <div className="tasko-form-body">
+                {currentTab?.content}
+              </div>
             </div>
             <div className="tasko-form-footer border-top px-4 py-2">
               {actionBar}

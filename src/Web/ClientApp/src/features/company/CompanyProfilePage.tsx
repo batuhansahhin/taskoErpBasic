@@ -1,5 +1,4 @@
 import { type FormEvent, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import {
   CAlert,
   CButton,
@@ -10,6 +9,7 @@ import {
   CCol,
   CFormInput,
   CFormLabel,
+  CFormSelect,
   CRow,
   CTable,
   CTableBody,
@@ -20,14 +20,15 @@ import {
 } from '@coreui/react';
 import { Building2, Maximize2, PanelRight } from 'lucide-react';
 import { ErpPageHeader } from '../../shared/components/coreui';
+import { type ThemeMode, useTheme } from '../../components/ThemeContext';
 import { useUiPreferences } from '../../components/UiPreferencesContext';
-import { panelPath } from '../../app/surfaces';
 import { errorText } from '../../shared/api/httpClient';
 import { type CompanyProfile, type CompanySeries, getCompanyProfile, saveCompanyProfile } from './api/companyApi';
 
 type Series = CompanySeries;
 
 export function CompanyProfilePage() {
+  const { theme, setTheme } = useTheme();
   const { formDisplayMode, setFormDisplayMode } = useUiPreferences();
   const [name, setName] = useState('');
   const [taxNumber, setTaxNumber] = useState('');
@@ -111,12 +112,6 @@ export function CompanyProfilePage() {
                 <CFormLabel htmlFor="company-price-precision">Birim Fiyat Hassasiyeti</CFormLabel>
                 <CFormInput size="sm" id="company-price-precision" type="number" min="0" max="5" value={pricePrecision} onChange={event => setPricePrecision(event.target.value)} required />
               </CCol>
-              <CCol xs={12}>
-                <small className="text-body-secondary">
-                  Vitrin kargo, IBAN, logo ve yasal metinler tek yerden yönetilir:{' '}
-                  <Link className="tasko-code-link" to={panelPath('/b2c/ayarlar')}>B2C Vitrin Ayarları</Link>
-                </small>
-              </CCol>
             </CRow>
           </CCardBody>
         </CCard>
@@ -161,10 +156,32 @@ export function CompanyProfilePage() {
 
       <CCard className="tasko-cui-card">
         <CCardHeader className="bg-transparent">
-          <h3 className="h6 fw-bold mb-0">Arayüz Tercihleri</h3>
+          <h3 className="h6 fw-bold mb-0">Görünüm ve Erişilebilirlik</h3>
         </CCardHeader>
-        <CCardBody>
+        <CCardBody className="d-flex flex-column gap-4">
           <div className="d-flex flex-wrap align-items-center justify-content-between gap-3">
+            <div>
+              <div className="fw-semibold">Tema</div>
+              <small className="text-body-secondary">
+                Üst bardan Açık/Koyu tema arasında hızlıca geçebilir veya buradan işletim sistemi temasını izleyebilirsiniz.
+              </small>
+            </div>
+            <div style={{ minWidth: '200px' }}>
+              <CFormSelect
+                id="ui-pref-theme"
+                size="sm"
+                aria-label="Tema seçimi"
+                value={theme}
+                onChange={event => setTheme(event.target.value as ThemeMode)}
+              >
+                <option value="light">Açık Tema</option>
+                <option value="dark">Koyu Tema</option>
+                <option value="auto">Sistem (Otomatik)</option>
+              </CFormSelect>
+            </div>
+          </div>
+
+          <div className="d-flex flex-wrap align-items-center justify-content-between gap-3 pt-3 border-top">
             <div>
               <div className="fw-semibold">Form Açılış Modu</div>
               <small className="text-body-secondary">

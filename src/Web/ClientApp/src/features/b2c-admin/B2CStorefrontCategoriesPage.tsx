@@ -139,7 +139,6 @@ export function B2CStorefrontCategoriesPage() {
           columns={columns}
           rows={visibleRows}
           rowKey={row => row.id}
-          onRowClick={row => { setFormError(''); setEditor(row); }}
           emptyText="Kategori yok."
           rowActions={row => [
             { key: 'edit', label: 'Değiştir', icon: <Pencil size={14} aria-hidden="true" />, onClick: () => { setFormError(''); setEditor(row); } },

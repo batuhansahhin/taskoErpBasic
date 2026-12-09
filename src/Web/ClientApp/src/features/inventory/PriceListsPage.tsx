@@ -1,11 +1,7 @@
 import { type FormEvent, useEffect, useState } from 'react';
 import { oneOf, usePreference } from '../../shared/storage/preferences';
 import {
-  CAlert,
   CButton,
-  CCard,
-  CCardBody,
-  CCardFooter,
   CCol,
   CFormInput,
   CFormLabel,
@@ -20,12 +16,13 @@ import {
   CTableHeaderCell,
   CTableRow,
 } from '@coreui/react';
-import { ArrowLeft, BadgePercent, Copy, Package, Pencil, Plus, Trash2 } from 'lucide-react';
+import { BadgePercent, Copy, Package, Pencil, Plus, Trash2 } from 'lucide-react';
+import { useUiPreferences } from '../../components/UiPreferencesContext';
 import {
   type ErpActiveFilterChip,
+  ErpFormShell,
   type ErpListColumn,
   ErpListView,
-  ErpPageHeader,
   ErpQuickModal,
   ErpStatusBadge,
 } from '../../shared/components/coreui';
@@ -82,6 +79,7 @@ function emptyDraft(): PriceListDraft {
 const isListStatus = oneOf<'all' | 'active' | 'passive'>('all', 'active', 'passive');
 
 export function PriceListsPage({ kind }: { kind: PriceKind }) {
+  const { formDisplayMode } = useUiPreferences();
   const isPurchase = kind === 'Purchase';
   const pageTitle = isPurchase ? 'Satınalma Fiyat Listeleri' : 'Satış Fiyat Listeleri';
   const pageSubtitle = isPurchase
@@ -282,232 +280,62 @@ export function PriceListsPage({ kind }: { kind: PriceKind }) {
     }
   };
 
-  if (editor !== null) {
-    return (
-      <div className="d-flex flex-column gap-3" style={{ maxWidth: '1200px' }}>
-        <ErpPageHeader
-          icon={<BadgePercent size={20} strokeWidth={2.1} />}
-          title={editor === 'new' ? `Yeni ${isPurchase ? 'Satınalma' : 'Satış'} Fiyat Listesi` : `${draft.code} — ${draft.name}`}
-          subtitle={pageSubtitle}
-          actions={(
-            <CButton type="button" size="sm" color="light" className="tasko-btn-ghost" onClick={() => setEditor(null)}>
-              <ArrowLeft size={14} aria-hidden="true" />
-              <span>Listeye Dön</span>
-            </CButton>
-          )}
-        />
-
-        {error && <CAlert color="danger" className="mb-0 py-2 small">{error}</CAlert>}
-
-        <CCard className="tasko-cui-card">
-          <form onSubmit={save}>
-            <CCardBody className="tasko-calm-form">
-              <div className="tasko-form-section">
-                <div className="tasko-form-section-title">Liste Bilgileri</div>
-                <CRow className="g-3">
-                  <CCol md={3}>
-                    <CFormLabel htmlFor="pl-code">Liste Kodu</CFormLabel>
-                    <CFormInput size="sm"
-                      id="pl-code"
-                      value={draft.code}
-                      maxLength={32}
-                      required
-                      readOnly={editor !== 'new'}
-                      placeholder={isPurchase ? 'ALIS-2026' : 'SATIS-2026'}
-                      onChange={event => setDraft(current => ({ ...current, code: event.target.value }))}
-                    />
-                  </CCol>
-                  <CCol md={5}>
-                    <CFormLabel htmlFor="pl-name">Liste Adı</CFormLabel>
-                    <CFormInput size="sm"
-                      id="pl-name"
-                      value={draft.name}
-                      maxLength={200}
-                      required
-                      onChange={event => setDraft(current => ({ ...current, name: event.target.value }))}
-                    />
-                  </CCol>
-                  <CCol md={2}>
-                    <CFormLabel htmlFor="pl-from">Geçerlilik Başlangıç</CFormLabel>
-                    <CFormInput size="sm"
-                      id="pl-from"
-                      type="date"
-                      value={draft.validFrom}
-                      onChange={event => setDraft(current => ({ ...current, validFrom: event.target.value }))}
-                    />
-                  </CCol>
-                  <CCol md={2}>
-                    <CFormLabel htmlFor="pl-to">Geçerlilik Bitiş</CFormLabel>
-                    <CFormInput size="sm"
-                      id="pl-to"
-                      type="date"
-                      value={draft.validTo}
-                      onChange={event => setDraft(current => ({ ...current, validTo: event.target.value }))}
-                    />
-                  </CCol>
-                  <CCol md={9}>
-                    <CFormLabel htmlFor="pl-desc">Açıklama</CFormLabel>
-                    <CFormTextarea
-                      id="pl-desc"
-                      rows={2}
-                      maxLength={500}
-                      value={draft.description}
-                      onChange={event => setDraft(current => ({ ...current, description: event.target.value }))}
-                    />
-                  </CCol>
-                  <CCol md={3} className="d-flex align-items-end pb-2">
-                    <CFormSwitch
-                      id="pl-active"
-                      label="Aktif Liste"
-                      checked={draft.isActive}
-                      onChange={event => setDraft(current => ({ ...current, isActive: event.target.checked }))}
-                    />
-                  </CCol>
-                </CRow>
-              </div>
-
-              <div className="tasko-form-section">
-                <div className="d-flex align-items-center justify-content-between mb-3">
-                  <div className="tasko-form-section-title mb-0">Ürün Fiyat Satırları ({draft.items.length})</div>
-                  <CButton type="button" size="sm" color="primary" onClick={() => setPickerOpen(true)}>
-                    <Package size={14} style={{ color: 'var(--tasko-gold)' }} aria-hidden="true" />
-                    <span>Stoktan Ürün Ekle</span>
-                  </CButton>
-                </div>
-
-                <div className="border rounded overflow-hidden">
-                  <CTable hover responsive className="tasko-cui-table mb-0" id="price-list-items">
-                    <CTableHead>
-                      <CTableRow>
-                        <CTableHeaderCell>Stok Kodu</CTableHeaderCell>
-                        <CTableHeaderCell>Ürün Adı</CTableHeaderCell>
-                        <CTableHeaderCell style={{ width: '11rem' }}>Birim Fiyat (TL)</CTableHeaderCell>
-                        <CTableHeaderCell style={{ width: '9rem' }}>İskonto (%)</CTableHeaderCell>
-                        <CTableHeaderCell className="text-end">Net Fiyat</CTableHeaderCell>
-                        <CTableHeaderCell className="text-end" style={{ width: '3.5rem' }}></CTableHeaderCell>
-                      </CTableRow>
-                    </CTableHead>
-                    <CTableBody>
-                      {draft.items.length === 0 && (
-                        <CTableRow>
-                          <CTableDataCell colSpan={6} className="text-center text-body-secondary py-4">
-                            Henüz ürün eklenmedi. &ldquo;Stoktan Ürün Ekle&rdquo; ile satır ekleyin.
-                          </CTableDataCell>
-                        </CTableRow>
-                      )}
-                      {draft.items.map(item => {
-                        const unit = Number(item.unitPrice || 0);
-                        const disc = Number(item.discountRate || 0);
-                        const net = unit * (1 - disc / 100);
-                        return (
-                          <CTableRow key={item.stockCardId}>
-                            <CTableDataCell><span className="tasko-code-link">{item.stockCardCode}</span></CTableDataCell>
-                            <CTableDataCell><strong>{item.stockCardName}</strong></CTableDataCell>
-                            <CTableDataCell>
-                              <CFormInput
-                                size="sm"
-                                type="number"
-                                min="0"
-                                step="0.01"
-                                value={item.unitPrice}
-                                onChange={event => setDraft(current => ({
-                                  ...current,
-                                  items: current.items.map(line =>
-                                    line.stockCardId === item.stockCardId ? { ...line, unitPrice: event.target.value } : line),
-                                }))}
-                              />
-                            </CTableDataCell>
-                            <CTableDataCell>
-                              <CFormInput
-                                size="sm"
-                                type="number"
-                                min="0"
-                                max="100"
-                                step="0.01"
-                                value={item.discountRate}
-                                onChange={event => setDraft(current => ({
-                                  ...current,
-                                  items: current.items.map(line =>
-                                    line.stockCardId === item.stockCardId ? { ...line, discountRate: event.target.value } : line),
-                                }))}
-                              />
-                            </CTableDataCell>
-                            <CTableDataCell className="text-end font-monospace"><strong>{money(net)} TL</strong></CTableDataCell>
-                            <CTableDataCell className="text-end">
-                              <CButton
-                                type="button"
-                                size="sm"
-                                color="danger"
-                                variant="ghost"
-                                aria-label="Satırı sil"
-                                onClick={() => setDraft(current => ({
-                                  ...current,
-                                  items: current.items.filter(line => line.stockCardId !== item.stockCardId),
-                                }))}
-                              >
-                                <Trash2 size={14} aria-hidden="true" />
-                              </CButton>
-                            </CTableDataCell>
-                          </CTableRow>
-                        );
-                      })}
-                    </CTableBody>
-                  </CTable>
-                </div>
-              </div>
-            </CCardBody>
-
-            <CCardFooter className="tasko-card-action-bar">
-              <CButton type="button" color="light" className="tasko-btn-ghost" onClick={() => setEditor(null)}>
-                Vazgeç
-              </CButton>
-              <CButton id="pl-save" type="submit" color="primary" disabled={saving}>
-                Kaydet
-              </CButton>
-            </CCardFooter>
-          </form>
-        </CCard>
-
-        {pickerOpen && (
-          <EntityLookupModal
-            title="Stok Kartı Seçiniz"
-            dialogId="pl-product-picker"
-            rows={pickerRows}
-            columns={productLookupColumns}
-            rowKey={row => row.id}
-            searchText={row => [row.code, row.name, row.barcode].filter(Boolean).join(' ')}
-            onClose={() => setPickerOpen(false)}
-            onConfirm={addProductLine}
-          />
-        )}
-      </div>
-    );
-  }
+  const showList = editor === null || formDisplayMode === 'drawer';
 
   const activeFilters: ErpActiveFilterChip[] = statusFilter === 'all'
     ? []
     : [{ key: 'status', label: `Durum: ${statusFilter === 'active' ? 'Aktif' : 'Pasif'}`, onRemove: () => setStatusFilter('all') }];
 
   const columns: ErpListColumn<PriceListSummaryDto>[] = [
-    { key: 'code', label: 'Kod', locked: true, render: row => <span className="tasko-code-link">{row.code}</span> },
-    { key: 'name', label: 'Liste Adı', locked: true, render: row => <strong>{row.name}</strong> },
+    {
+      key: 'code',
+      label: 'Kod',
+      locked: true,
+      render: row => <span className="tasko-code-link">{row.code}</span>,
+      sortValue: row => row.code,
+      filter: { type: 'text', value: row => row.code },
+    },
+    {
+      key: 'name',
+      label: 'Liste Adı',
+      locked: true,
+      render: row => <strong>{row.name}</strong>,
+      sortValue: row => row.name,
+      filter: { type: 'text', value: row => row.name },
+    },
     {
       key: 'validity',
       label: 'Geçerlilik',
       render: row => (row.validFrom || row.validTo ? `${row.validFrom || '—'} → ${row.validTo || '—'}` : 'Süresiz'),
+      sortValue: row => row.validFrom ?? '',
     },
-    { key: 'items', label: 'Ürün Sayısı', render: row => <ErpStatusBadge tone="info" label={`${row.itemCount} ürün`} /> },
+    {
+      key: 'items',
+      label: 'Ürün Sayısı',
+      render: row => <ErpStatusBadge tone="info" label={`${row.itemCount} ürün`} />,
+      sortValue: row => row.itemCount,
+    },
     {
       key: 'status',
       label: 'Durum',
       render: row => <ErpStatusBadge tone={row.isActive ? 'success' : 'secondary'} label={row.isActive ? 'Aktif' : 'Pasif'} />,
+      sortValue: row => (row.isActive ? 'Aktif' : 'Pasif'),
+      filter: {
+        type: 'select',
+        options: [
+          { value: 'active', label: 'Aktif' },
+          { value: 'passive', label: 'Pasif' },
+        ],
+        value: row => (row.isActive ? 'active' : 'passive'),
+      },
     },
   ];
 
   return (
     <>
-      <ErpListView
-        storageKey={`priceLists.${kind}`}
+      {showList && (
+        <ErpListView
+          storageKey={`priceLists.${kind}`}
         tableId="price-list-table"
         searchId="price-list-search"
         icon={<BadgePercent size={20} strokeWidth={2.1} />}
@@ -544,7 +372,7 @@ export function PriceListsPage({ kind }: { kind: PriceKind }) {
         columns={columns}
         rows={visibleRows}
         rowKey={row => row.id}
-        onRowClick={openEdit}
+        exportFileName={isPurchase ? 'satinalma-fiyat-listeleri' : 'satis-fiyat-listeleri'}
         emptyText="Henüz fiyat listesi tanımlanmadı."
         rowActions={row => [
           { key: 'edit', label: 'Değiştir', icon: <Pencil size={14} aria-hidden="true" />, onClick: () => openEdit(row) },
@@ -552,7 +380,197 @@ export function PriceListsPage({ kind }: { kind: PriceKind }) {
           { type: 'divider', key: 'div-1' },
           { key: 'delete', label: 'Sil', icon: <Trash2 size={14} aria-hidden="true" />, danger: true, onClick: () => remove(row) },
         ]}
+        />
+      )}
+
+      <ErpFormShell
+        visible={editor !== null}
+        icon={<BadgePercent size={18} aria-hidden="true" />}
+        breadcrumb={['Stok Yönetimi', pageTitle]}
+        title={editor === 'new' ? `Yeni ${isPurchase ? 'Satınalma' : 'Satış'} Fiyat Listesi` : draft.name || 'Fiyat Listesi'}
+        subtitle={pageSubtitle}
+        codeBadge={editor !== 'new' && draft.code ? draft.code : undefined}
+        statusBadge={editor !== 'new' ? { tone: draft.isActive ? 'success' : 'secondary', label: draft.isActive ? 'Aktif' : 'Pasif' } : undefined}
+        error={editor !== null ? error : ''}
+        formId="price-list-form"
+        saveButtonId="pl-save"
+        saving={saving}
+        onClose={() => setEditor(null)}
+        onSubmit={save}
+        generalTab={(
+          <div className="d-flex flex-column gap-3">
+            <CRow className="g-3">
+              <CCol md={4}>
+                <CFormLabel htmlFor="pl-code">Liste Kodu</CFormLabel>
+                <CFormInput
+                  size="sm"
+                  id="pl-code"
+                  value={draft.code}
+                  maxLength={32}
+                  required
+                  readOnly={editor !== 'new'}
+                  placeholder={isPurchase ? 'ALIS-2026' : 'SATIS-2026'}
+                  onChange={event => setDraft(current => ({ ...current, code: event.target.value }))}
+                />
+              </CCol>
+              <CCol md={8}>
+                <CFormLabel htmlFor="pl-name">Liste Adı</CFormLabel>
+                <CFormInput
+                  size="sm"
+                  id="pl-name"
+                  value={draft.name}
+                  maxLength={200}
+                  required
+                  onChange={event => setDraft(current => ({ ...current, name: event.target.value }))}
+                />
+              </CCol>
+            </CRow>
+
+            <div className="d-flex align-items-center justify-content-between pt-2 border-top">
+              <span className="small fw-semibold">Ürün Fiyat Satırları ({draft.items.length})</span>
+              <CButton type="button" size="sm" color="primary" onClick={() => setPickerOpen(true)}>
+                <Package size={14} className="me-1" aria-hidden="true" />
+                <span>Stoktan Ürün Ekle</span>
+              </CButton>
+            </div>
+
+            <div className="border rounded overflow-hidden">
+              <CTable hover responsive className="tasko-cui-table mb-0" id="price-list-items">
+                <CTableHead>
+                  <CTableRow>
+                    <CTableHeaderCell>Stok Kodu</CTableHeaderCell>
+                    <CTableHeaderCell>Ürün Adı</CTableHeaderCell>
+                    <CTableHeaderCell style={{ width: '9.5rem' }}>Birim Fiyat (TL)</CTableHeaderCell>
+                    <CTableHeaderCell style={{ width: '7.5rem' }}>İskonto (%)</CTableHeaderCell>
+                    <CTableHeaderCell className="text-end">Net Fiyat</CTableHeaderCell>
+                    <CTableHeaderCell className="text-end" style={{ width: '3rem' }}></CTableHeaderCell>
+                  </CTableRow>
+                </CTableHead>
+                <CTableBody>
+                  {draft.items.length === 0 && (
+                    <CTableRow>
+                      <CTableDataCell colSpan={6} className="text-center text-body-secondary py-4">
+                        Henüz ürün eklenmedi. &ldquo;Stoktan Ürün Ekle&rdquo; ile satır ekleyin.
+                      </CTableDataCell>
+                    </CTableRow>
+                  )}
+                  {draft.items.map(item => {
+                    const unit = Number(item.unitPrice || 0);
+                    const disc = Number(item.discountRate || 0);
+                    const net = unit * (1 - disc / 100);
+                    return (
+                      <CTableRow key={item.stockCardId}>
+                        <CTableDataCell><span className="tasko-code-link">{item.stockCardCode}</span></CTableDataCell>
+                        <CTableDataCell><strong>{item.stockCardName}</strong></CTableDataCell>
+                        <CTableDataCell>
+                          <CFormInput
+                            size="sm"
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            value={item.unitPrice}
+                            onChange={event => setDraft(current => ({
+                              ...current,
+                              items: current.items.map(line =>
+                                line.stockCardId === item.stockCardId ? { ...line, unitPrice: event.target.value } : line),
+                            }))}
+                          />
+                        </CTableDataCell>
+                        <CTableDataCell>
+                          <CFormInput
+                            size="sm"
+                            type="number"
+                            min="0"
+                            max="100"
+                            step="0.01"
+                            value={item.discountRate}
+                            onChange={event => setDraft(current => ({
+                              ...current,
+                              items: current.items.map(line =>
+                                line.stockCardId === item.stockCardId ? { ...line, discountRate: event.target.value } : line),
+                            }))}
+                          />
+                        </CTableDataCell>
+                        <CTableDataCell className="text-end font-monospace"><strong>{money(net)} TL</strong></CTableDataCell>
+                        <CTableDataCell className="text-end">
+                          <CButton
+                            type="button"
+                            size="sm"
+                            color="light"
+                            className="tasko-btn-ghost text-danger"
+                            aria-label="Satırı sil"
+                            onClick={() => setDraft(current => ({
+                              ...current,
+                              items: current.items.filter(line => line.stockCardId !== item.stockCardId),
+                            }))}
+                          >
+                            <Trash2 size={14} aria-hidden="true" />
+                          </CButton>
+                        </CTableDataCell>
+                      </CTableRow>
+                    );
+                  })}
+                </CTableBody>
+              </CTable>
+            </div>
+          </div>
+        )}
+        detailTab={(
+          <CRow className="g-3">
+            <CCol md={6}>
+              <CFormLabel htmlFor="pl-from">Geçerlilik Başlangıç</CFormLabel>
+              <CFormInput
+                size="sm"
+                id="pl-from"
+                type="date"
+                value={draft.validFrom}
+                onChange={event => setDraft(current => ({ ...current, validFrom: event.target.value }))}
+              />
+            </CCol>
+            <CCol md={6}>
+              <CFormLabel htmlFor="pl-to">Geçerlilik Bitiş</CFormLabel>
+              <CFormInput
+                size="sm"
+                id="pl-to"
+                type="date"
+                value={draft.validTo}
+                onChange={event => setDraft(current => ({ ...current, validTo: event.target.value }))}
+              />
+            </CCol>
+            <CCol xs={12}>
+              <CFormLabel htmlFor="pl-desc">Açıklama</CFormLabel>
+              <CFormTextarea
+                id="pl-desc"
+                rows={2}
+                maxLength={500}
+                value={draft.description}
+                onChange={event => setDraft(current => ({ ...current, description: event.target.value }))}
+              />
+            </CCol>
+            <CCol xs={12}>
+              <CFormSwitch
+                id="pl-active"
+                label="Aktif Liste"
+                checked={draft.isActive}
+                onChange={event => setDraft(current => ({ ...current, isActive: event.target.checked }))}
+              />
+            </CCol>
+          </CRow>
+        )}
       />
+
+      {pickerOpen && (
+        <EntityLookupModal
+          title="Stok Kartı Seçiniz"
+          dialogId="pl-product-picker"
+          rows={pickerRows}
+          columns={productLookupColumns}
+          rowKey={row => row.id}
+          searchText={row => [row.code, row.name, row.barcode].filter(Boolean).join(' ')}
+          onClose={() => setPickerOpen(false)}
+          onConfirm={addProductLine}
+        />
+      )}
 
       <ErpQuickModal
         visible={copySource !== null}

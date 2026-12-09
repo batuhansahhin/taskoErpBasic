@@ -1,26 +1,19 @@
-import type { ReactNode } from 'react';
-import { Laptop, Moon, Sun } from 'lucide-react';
-import { type ThemeMode, useTheme } from './ThemeContext';
-
-const icons: Record<ThemeMode, ReactNode> = {
-  auto: <Laptop size={22} strokeWidth={2} />,
-  light: <Sun size={22} strokeWidth={2} />,
-  dark: <Moon size={22} strokeWidth={2} />,
-};
-
-const next: Record<ThemeMode, ThemeMode> = { auto: 'light', light: 'dark', dark: 'auto' };
+import { Moon, Sun } from 'lucide-react';
+import { useTheme } from './ThemeContext';
 
 export function ThemeToggle() {
-  const { theme, setTheme } = useTheme();
+  const { resolvedTheme, setTheme } = useTheme();
+  const isDark = resolvedTheme === 'dark';
 
   return (
     <button
       type="button"
       className="theme-toggle-btn"
-      onClick={() => setTheme(next[theme])}
-      aria-label={theme}
+      onClick={() => setTheme(isDark ? 'light' : 'dark')}
+      title={isDark ? 'Açık Temaya Geç' : 'Koyu Temaya Geç'}
+      aria-label={isDark ? 'Açık Temaya Geç' : 'Koyu Temaya Geç'}
     >
-      {icons[theme]}
+      {isDark ? <Sun size={20} strokeWidth={2} aria-hidden="true" /> : <Moon size={20} strokeWidth={2} aria-hidden="true" />}
     </button>
   );
 }

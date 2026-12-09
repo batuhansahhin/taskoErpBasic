@@ -19,6 +19,7 @@ export type SalesChannel = 'Store' | 'Trendyol' | 'Hepsiburada' | 'Ciceksepeti' 
 export type PartyKind = 'Person' | 'Company';
 export type PartyAddressType = 'Invoice' | 'Delivery';
 export type PartyContactType = 'Mobile' | 'Phone' | 'Email';
+export type RiskLimitAction = 'Warn' | 'Block';
 
 export type PaymentMethod = 'Cash' | 'Card' | 'Credit' | 'Transfer';
 

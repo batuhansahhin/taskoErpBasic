@@ -20,7 +20,6 @@ import {
   AlertTriangle,
   ArrowRight,
   Clock,
-  Inbox,
   PackagePlus,
   Plus,
   ShoppingBag,
@@ -192,9 +191,9 @@ export function DashboardPage() {
                 <PackagePlus size={15} aria-hidden="true" />
                 <span>Mal Girişi</span>
               </Link>
-              <Link className="tasko-hero-pill" to={panelPath('/pazaryeri/siparisler')}>
-                <Inbox size={15} aria-hidden="true" />
-                <span>Gelen Siparişler</span>
+              <Link className="tasko-hero-pill" to={panelPath('/finans/musteriler')}>
+                <Wallet size={15} aria-hidden="true" />
+                <span>Müşteriler</span>
               </Link>
             </div>
           </div>
@@ -210,29 +209,25 @@ export function DashboardPage() {
 
       <CRow className="g-3">
         <CCol sm={6} xl={3}>
-          <Link className="tasko-kpi-link" id="kpi-market" to={`${panelPath('/raporlar/karlilik')}?channel=Marketplace`}>
-            <CCard className="tasko-kpi-card tone-1 border-0 h-100">
-              <CCardBody className="d-flex flex-column justify-content-between">
-                <span className="kpi-label">Bugün Pazaryeri</span>
-                <strong className="kpi-value">{money(marketplaceRevenue)} TL</strong>
-                <small className="kpi-sub">Pazaryeri satış raporu →</small>
-                <ShoppingBag className="kpi-bg-icon" size={56} strokeWidth={1.5} aria-hidden="true" />
-              </CCardBody>
-            </CCard>
-          </Link>
+          <CCard className="tasko-kpi-card tone-1 border-0 h-100" id="kpi-market">
+            <CCardBody className="d-flex flex-column justify-content-between">
+              <span className="kpi-label">Bugün Pazaryeri</span>
+              <strong className="kpi-value">{money(marketplaceRevenue)} TL</strong>
+              <small className="kpi-sub">Günlük kanal cirosu</small>
+              <ShoppingBag className="kpi-bg-icon" size={56} strokeWidth={1.5} aria-hidden="true" />
+            </CCardBody>
+          </CCard>
         </CCol>
 
         <CCol sm={6} xl={3}>
-          <Link className="tasko-kpi-link" id="kpi-b2c" to={`${panelPath('/raporlar/karlilik')}?channel=B2C`}>
-            <CCard className="tasko-kpi-card tone-2 border-0 h-100">
-              <CCardBody className="d-flex flex-column justify-content-between">
-                <span className="kpi-label">Bugün B2C Vitrin</span>
-                <strong className="kpi-value">{money(b2cRevenue)} TL</strong>
-                <small className="kpi-sub">Vitrin satış raporu →</small>
-                <Store className="kpi-bg-icon" size={56} strokeWidth={1.5} aria-hidden="true" />
-              </CCardBody>
-            </CCard>
-          </Link>
+          <CCard className="tasko-kpi-card tone-2 border-0 h-100" id="kpi-b2c">
+            <CCardBody className="d-flex flex-column justify-content-between">
+              <span className="kpi-label">Bugün B2C Vitrin</span>
+              <strong className="kpi-value">{money(b2cRevenue)} TL</strong>
+              <small className="kpi-sub">Günlük vitrin cirosu</small>
+              <Store className="kpi-bg-icon" size={56} strokeWidth={1.5} aria-hidden="true" />
+            </CCardBody>
+          </CCard>
         </CCol>
 
         <CCol sm={6} xl={3}>
@@ -268,9 +263,6 @@ export function DashboardPage() {
                 <h3 className="h6 fw-bold mb-0">Kanal & Kesinti Dağılımı</h3>
                 <small className="text-body-secondary">Bugünkü satış kanalları ve kesinti payı</small>
               </div>
-              <Link className="tasko-card-link" to={panelPath('/raporlar/karlilik')}>
-                Rapor <ArrowRight size={14} aria-hidden="true" />
-              </Link>
             </CCardHeader>
             <CCardBody>
               <RevenueDonut slices={donutSlices} total={totalRevenue} />
@@ -336,7 +328,7 @@ export function DashboardPage() {
                 <h3 className="h6 fw-bold mb-0">30 Gündür Satmayanlar</h3>
                 <small className="text-body-secondary">Rafta bekleyen stok maliyeti</small>
               </div>
-              <Link className="tasko-card-link" to={panelPath('/raporlar/stok')}>
+              <Link className="tasko-card-link" to={panelPath('/raporlar/envanter')}>
                 Envanter <ArrowRight size={14} aria-hidden="true" />
               </Link>
             </CCardHeader>
