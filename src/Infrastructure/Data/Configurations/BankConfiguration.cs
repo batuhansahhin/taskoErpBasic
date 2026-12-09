@@ -17,8 +17,11 @@ public class BankAccountConfiguration : IEntityTypeConfiguration<BankAccount>
             .WithMany(bank => bank.Accounts)
             .HasForeignKey(account => account.BankId)
             .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(account => account.CardCategory)
+            .WithMany()
+            .HasForeignKey(account => account.CardCategoryId)
+            .OnDelete(DeleteBehavior.Restrict);
         builder.Property(account => account.Iban).HasMaxLength(34).IsRequired();
-        builder.Property(account => account.AccountCategory).HasMaxLength(32).IsRequired().HasDefaultValue("102.01");
         builder.Property(account => account.BranchName).HasMaxLength(120);
         builder.Property(account => account.Description).HasMaxLength(500);
 
@@ -48,10 +51,6 @@ public class BankConfiguration : IEntityTypeConfiguration<Bank>
         builder.HasOne(bank => bank.Company)
             .WithMany()
             .HasForeignKey(bank => bank.CompanyId)
-            .OnDelete(DeleteBehavior.Restrict);
-        builder.HasOne(bank => bank.CardCategory)
-            .WithMany()
-            .HasForeignKey(bank => bank.CardCategoryId)
             .OnDelete(DeleteBehavior.Restrict);
     }
 }

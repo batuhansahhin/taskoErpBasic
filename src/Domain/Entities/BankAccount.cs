@@ -29,7 +29,8 @@ public class BankAccount : BaseAuditableEntity
 
     public BankAccountType AccountType { get; set; } = BankAccountType.Checking;
 
-    public string AccountCategory { get; set; } = DefaultAccountCategory;
+    /// <summary>İsteğe bağlı hesap kategorisi (örn. 102.01 Vadesiz); hesap kodu buna göre üretilir.</summary>
+    public int? CardCategoryId { get; set; }
 
     /// <summary>E-belge çıktısına banka bilgisi eklensin mi (e-arşiv maddesinde kullanılır).</summary>
     public bool IsEDocument { get; set; }
@@ -41,6 +42,8 @@ public class BankAccount : BaseAuditableEntity
     public Company Company { get; set; } = null!;
 
     public Bank Bank { get; set; } = null!;
+
+    public CardCategory? CardCategory { get; set; }
 
     public List<BankTransaction> Transactions { get; set; } = [];
 }

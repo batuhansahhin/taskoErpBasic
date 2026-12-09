@@ -451,9 +451,6 @@ namespace Tasko.Infrastructure.Data.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<int>("CardCategoryId")
-                        .HasColumnType("int");
-
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(32)
@@ -488,8 +485,6 @@ namespace Tasko.Infrastructure.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("CardCategoryId");
-
                     b.HasIndex("CompanyId", "Code")
                         .IsUnique();
 
@@ -511,13 +506,6 @@ namespace Tasko.Infrastructure.Data.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<string>("AccountCategory")
-                        .IsRequired()
-                        .ValueGeneratedOnAdd()
-                        .HasMaxLength(32)
-                        .HasColumnType("nvarchar(32)")
-                        .HasDefaultValue("102.01");
-
                     b.Property<int>("AccountType")
                         .HasColumnType("int");
 
@@ -527,6 +515,9 @@ namespace Tasko.Infrastructure.Data.Migrations
                     b.Property<string>("BranchName")
                         .HasMaxLength(120)
                         .HasColumnType("nvarchar(120)");
+
+                    b.Property<int?>("CardCategoryId")
+                        .HasColumnType("int");
 
                     b.Property<string>("Code")
                         .IsRequired()
@@ -578,6 +569,8 @@ namespace Tasko.Infrastructure.Data.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("BankId");
+
+                    b.HasIndex("CardCategoryId");
 
                     b.HasIndex("CompanyId", "Code")
                         .IsUnique();
@@ -3132,19 +3125,11 @@ namespace Tasko.Infrastructure.Data.Migrations
 
             modelBuilder.Entity("Tasko.Domain.Entities.Bank", b =>
                 {
-                    b.HasOne("Tasko.Domain.Entities.CardCategory", "CardCategory")
-                        .WithMany()
-                        .HasForeignKey("CardCategoryId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
                     b.HasOne("Tasko.Domain.Entities.Company", "Company")
                         .WithMany()
                         .HasForeignKey("CompanyId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
-
-                    b.Navigation("CardCategory");
 
                     b.Navigation("Company");
                 });
@@ -3157,6 +3142,11 @@ namespace Tasko.Infrastructure.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("Tasko.Domain.Entities.CardCategory", "CardCategory")
+                        .WithMany()
+                        .HasForeignKey("CardCategoryId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Tasko.Domain.Entities.Company", "Company")
                         .WithMany()
                         .HasForeignKey("CompanyId")
@@ -3164,6 +3154,8 @@ namespace Tasko.Infrastructure.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Bank");
+
+                    b.Navigation("CardCategory");
 
                     b.Navigation("Company");
                 });

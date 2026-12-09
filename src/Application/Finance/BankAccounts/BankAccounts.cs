@@ -1,6 +1,7 @@
 using Tasko.Application.Common;
 using Tasko.Application.Common.Interfaces;
 using Tasko.Application.Common.Security;
+using Tasko.Application.Finance.Banks;
 using Tasko.Domain.Entities;
 using Tasko.Domain.Enums;
 using Tasko.Domain.Finance;
@@ -34,7 +35,11 @@ public class BankAccountDto
 
     public decimal? OverdraftLimit { get; init; }
 
-    public string AccountCategory { get; init; } = string.Empty;
+    public int? CardCategoryId { get; init; }
+
+    public string? CategoryCode { get; init; }
+
+    public string? CategoryName { get; init; }
 
     public bool IsEDocument { get; init; }
 
@@ -53,16 +58,31 @@ public class BankOptionDto
     public string Name { get; init; } = string.Empty;
 
     public string? SwiftCode { get; init; }
+}
 
-    public string CategoryCode { get; init; } = string.Empty;
+public class AccountCategoryOptionDto
+{
+    public int Id { get; init; }
 
-    /// <summary>Bu bankada açılacak hesabın kodu (kategori kodu + sıra).</summary>
+    public string Code { get; init; } = string.Empty;
+
+    public string Name { get; init; } = string.Empty;
+
+    /// <summary>Bu kategoride açılacak hesabın kodu (kategori kodu + sıra).</summary>
     public string NextAccountCode { get; init; } = string.Empty;
 }
 
 public class BankAccountFormDto
 {
     public IReadOnlyList<BankOptionDto> Banks { get; init; } = [];
+
+    public IReadOnlyList<AccountCategoryOptionDto> Categories { get; init; } = [];
+
+    /// <summary>Yeni hesapta ön seçili kategori (102.01 Vadesiz); kullanıcı boşaltabilir.</summary>
+    public int? DefaultCategoryId { get; init; }
+
+    /// <summary>Kategori boş bırakılırsa üretilecek kod (102.01 sırası).</summary>
+    public string UncategorizedNextCode { get; init; } = string.Empty;
 }
 
 internal static class BankAccountLock
@@ -124,7 +144,9 @@ internal static class BankAccountMapper
         AccountType = account.AccountType,
         MaturityDate = account.MaturityDate,
         OverdraftLimit = account.OverdraftLimit,
-        AccountCategory = account.AccountCategory,
+        CardCategoryId = account.CardCategoryId,
+        CategoryCode = account.CardCategory?.Code,
+        CategoryName = account.CardCategory?.Name,
         IsEDocument = account.IsEDocument,
         Description = account.Description,
         IsActive = account.IsActive,
@@ -150,6 +172,7 @@ public class GetBankAccountsQueryHandler : IRequestHandler<GetBankAccountsQuery,
         var locked = await BankAccountLock.LockedIdsAsync(_context, companyId, cancellationToken);
         var accounts = await _context.BankAccounts.AsNoTracking()
             .Include(item => item.Bank)
+            .Include(item => item.CardCategory)
             .Where(item => item.CompanyId == companyId)
             .OrderBy(item => item.Code)
             .ToListAsync(cancellationToken);
@@ -173,24 +196,30 @@ public class GetBankAccountFormQueryHandler : IRequestHandler<GetBankAccountForm
     {
         var companyId = await CompanyScope.RequireIdAsync(_context, cancellationToken);
         var banks = await _context.Banks.AsNoTracking()
-            .Include(item => item.CardCategory)
             .Where(item => item.CompanyId == companyId && item.IsActive)
             .OrderBy(item => item.Name)
+            .Select(item => new BankOptionDto { Id = item.Id, Name = item.Name, SwiftCode = item.SwiftCode })
             .ToListAsync(cancellationToken);
-        var options = new List<BankOptionDto>();
-        foreach (var bank in banks)
+        var categories = await BankCategoryBook.EnsureAsync(_context, companyId, cancellationToken);
+        var options = new List<AccountCategoryOptionDto>();
+        foreach (var category in categories)
         {
-            options.Add(new BankOptionDto
+            options.Add(new AccountCategoryOptionDto
             {
-                Id = bank.Id,
-                Name = bank.Name,
-                SwiftCode = bank.SwiftCode,
-                CategoryCode = bank.CardCategory.Code,
-                NextAccountCode = await BankAccountNumbers.PeekAsync(_context, companyId, bank.CardCategory.Code, cancellationToken)
+                Id = category.Id,
+                Code = category.Code,
+                Name = category.Name,
+                NextAccountCode = await BankAccountNumbers.PeekAsync(_context, companyId, category.Code, cancellationToken)
             });
         }
 
-        return new BankAccountFormDto { Banks = options };
+        return new BankAccountFormDto
+        {
+            Banks = banks,
+            Categories = options,
+            DefaultCategoryId = categories.FirstOrDefault(item => item.Code == BankCategoryBook.DefaultCode)?.Id,
+            UncategorizedNextCode = await BankAccountNumbers.PeekAsync(_context, companyId, BankCategoryBook.DefaultCode, cancellationToken)
+        };
     }
 }
 
@@ -205,6 +234,9 @@ public record SaveBankAccountCommand : IRequest<BankAccountDto>
     public string Name { get; init; } = string.Empty;
 
     public int? BankId { get; init; }
+
+    /// <summary>İsteğe bağlı hesap kategorisi; boşsa kod 102.01 sırasından üretilir.</summary>
+    public int? CardCategoryId { get; init; }
 
     public string? BranchName { get; init; }
 
@@ -264,9 +296,16 @@ public class SaveBankAccountCommandHandler : IRequestHandler<SaveBankAccountComm
         var locked = await BankAccountLock.LockedIdsAsync(_context, companyId, cancellationToken);
         var iban = IbanRules.Normalize(request.Iban);
         var type = request.AccountType!.Value;
-        var bank = await _context.Banks.Include(item => item.CardCategory)
+        var bank = await _context.Banks
             .SingleOrDefaultAsync(item => item.Id == request.BankId && item.CompanyId == companyId, cancellationToken)
-            ?? throw new ValidationException([new ValidationFailure(nameof(request.BankId), "Seçilen banka kartı bulunamadı.")]);
+            ?? throw new ValidationException([new ValidationFailure(nameof(request.BankId), "Seçilen banka bulunamadı.")]);
+        CardCategory? category = null;
+        if (request.CardCategoryId is int categoryId)
+        {
+            var categories = await BankCategoryBook.EnsureAsync(_context, companyId, cancellationToken);
+            category = categories.SingleOrDefault(item => item.Id == categoryId)
+                ?? throw new ValidationException([new ValidationFailure(nameof(request.CardCategoryId), "Seçilen kategori bulunamadı.")]);
+        }
 
         BankAccount account;
         if (request.Id is int id)
@@ -283,7 +322,7 @@ public class SaveBankAccountCommandHandler : IRequestHandler<SaveBankAccountComm
 
             if (account.BankId != bank.Id && !bank.IsActive)
             {
-                throw new ValidationException([new ValidationFailure(nameof(request.BankId), "Pasif banka kartı seçilemez.")]);
+                throw new ValidationException([new ValidationFailure(nameof(request.BankId), "Pasif banka seçilemez.")]);
             }
 
             var code = request.Code!.Trim();
@@ -294,14 +333,13 @@ public class SaveBankAccountCommandHandler : IRequestHandler<SaveBankAccountComm
         {
             if (!bank.IsActive)
             {
-                throw new ValidationException([new ValidationFailure(nameof(request.BankId), "Pasif banka kartı seçilemez.")]);
+                throw new ValidationException([new ValidationFailure(nameof(request.BankId), "Pasif banka seçilemez.")]);
             }
 
             account = new BankAccount
             {
                 CompanyId = companyId,
-                Code = await BankAccountNumbers.NextAsync(_context, companyId, bank.CardCategory.Code, cancellationToken),
-                AccountCategory = bank.CardCategory.Code
+                Code = await BankAccountNumbers.NextAsync(_context, companyId, category?.Code ?? BankCategoryBook.DefaultCode, cancellationToken)
             };
             await EnsureUniqueAsync(companyId, account.Code, iban, 0, cancellationToken);
             _context.BankAccounts.Add(account);
@@ -310,6 +348,8 @@ public class SaveBankAccountCommandHandler : IRequestHandler<SaveBankAccountComm
         account.Name = request.Name.Trim();
         account.BankId = bank.Id;
         account.Bank = bank;
+        account.CardCategoryId = category?.Id;
+        account.CardCategory = category;
         account.BranchName = string.IsNullOrWhiteSpace(request.BranchName) ? null : request.BranchName.Trim();
         account.Iban = iban;
         account.AccountType = type;

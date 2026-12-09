@@ -1,44 +1,44 @@
 namespace Tasko.Domain.Finance;
 
 /// <summary>
-/// Türkiye'deki bankaların başlangıç listesi (Logo banka listesinden). SWIFT yalnız kaynakla doğrulananlar için yazılır;
-/// kalanı boş bırakılır ve kullanıcı Banka Kartları ekranından girer.
+/// Türkiye'deki bankaların başlangıç listesi (Logo banka listesinden) ve 8 haneli SWIFT/BIC kodları (PO listesi).
+/// EUROBANK TEKFEN (devrolmuş) ile KKTC bankaları ALBANK, CREDITWEST BANK, KOOPBANK için SWIFT boştur.
 /// </summary>
 public static class DefaultBankCatalog
 {
     public static readonly DefaultBank[] Banks =
     [
         new("AKBANK", "AKBKTRIS", true),
-        new("AKTİF BANK", null, true),
+        new("AKTİF BANK", "CAYTTRIS", true),
         new("ALBANK", null, true),
-        new("ALBARAKA TÜRK", null, true),
-        new("ALTERNATİF BANK", null, true),
-        new("ANADOLUBANK", null, true),
-        new("BURGAN BANK A.Ş", null, true),
-        new("CİTİBANK", null, false),
+        new("ALBARAKA TÜRK", "BTFHTRIS", true),
+        new("ALTERNATİF BANK", "ALFBTRIS", true),
+        new("ANADOLUBANK", "ANDLTRIS", true),
+        new("BURGAN BANK A.Ş", "TEKFTRIS", true),
+        new("CİTİBANK", "CITITRIX", false),
         new("CREDITWEST BANK", null, true),
-        new("DENİZBANK", null, true),
-        new("EMLAK KATILIM", null, true),
+        new("DENİZBANK", "DENITRIS", true),
+        new("EMLAK KATILIM", "EMKPTRIS", true),
         new("EUROBANK TEKFEN", null, false),
-        new("FİBABANK A.Ş.", null, true),
-        new("FİNANSBANK", null, true),
+        new("FİBABANK A.Ş.", "FBHLTRIS", true),
+        new("FİNANSBANK", "FNNBTRIS", true),
         new("GARANTİ BANKASI", "TGBATRIS", true),
-        new("HALK BANKASI", null, true),
-        new("HSBC BANK", null, true),
-        new("ICBC BANK", null, true),
-        new("ING BANK", null, true),
+        new("HALK BANKASI", "TRHBTR2A", true),
+        new("HSBC BANK", "HSBCTRIX", true),
+        new("ICBC BANK", "ICBKTRIS", true),
+        new("ING BANK", "INGBTRIS", true),
         new("İŞ BANKASI", "ISBKTRIS", true),
         new("KOOPBANK", null, true),
-        new("KUVEYTTÜRK", null, true),
-        new("ODEABANK A.Ş.", null, true),
-        new("ŞEKERBANK", null, true),
-        new("TÜRKİYE EKONOMİ BANKASI", null, true),
-        new("TÜRKİYE FİNANS KATILIM BANKASI", null, true),
-        new("VAKIF KATILIM BANKASI A.Ş.", null, true),
+        new("KUVEYTTÜRK", "KTEFTRIS", true),
+        new("ODEABANK A.Ş.", "ODEATRIS", true),
+        new("ŞEKERBANK", "SEKETRIS", true),
+        new("TÜRKİYE EKONOMİ BANKASI", "TEBUTRIS", true),
+        new("TÜRKİYE FİNANS KATILIM BANKASI", "AFKBTRIS", true),
+        new("VAKIF KATILIM BANKASI A.Ş.", "VAKFTRIS", true),
         new("VAKIFBANK", "TVBATR2A", true),
         new("YAPI KREDİ BANKASI", "YAPITRIS", true),
-        new("ZİRAAT BANKASI", null, true),
-        new("ZİRAAT KATILIM", null, true)
+        new("ZİRAAT BANKASI", "TCZBTR2A", true),
+        new("ZİRAAT KATILIM", "ZKBATRIS", true)
     ];
 }
 

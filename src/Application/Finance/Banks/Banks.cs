@@ -29,30 +29,20 @@ public class BankDto
 
     public string? SwiftCode { get; init; }
 
-    public int CardCategoryId { get; init; }
-
-    public string CategoryCode { get; init; } = string.Empty;
-
-    public string CategoryName { get; init; } = string.Empty;
-
     public bool IsActive { get; init; }
 
     public int AccountCount { get; init; }
 
-    /// <summary>Hesabı olan banka kartı silinemez.</summary>
+    /// <summary>Hesabı olan banka silinemez.</summary>
     public bool IsLocked { get; init; }
 }
 
 public class BankFormDto
 {
     public string NextCode { get; init; } = string.Empty;
-
-    public int DefaultCategoryId { get; init; }
-
-    public IReadOnlyList<CardCategoryDto> Categories { get; init; } = [];
 }
 
-/// <summary>Banka kartı kategorileri: şirkette hiç yoksa varsayılan liste (102, 102.01, 102.02) açılır.</summary>
+/// <summary>Banka hesabı kategorileri: şirkette hiç yoksa varsayılan liste (102, 102.01, 102.02) açılır.</summary>
 internal static class BankCategoryBook
 {
     public const string DefaultCode = "102.01";
@@ -82,6 +72,20 @@ internal static class BankCategoryBook
     }
 }
 
+internal static class BankMapper
+{
+    public static BankDto ToDto(Bank bank, int accountCount) => new()
+    {
+        Id = bank.Id,
+        Code = bank.Code,
+        Name = bank.Name,
+        SwiftCode = bank.SwiftCode,
+        IsActive = bank.IsActive,
+        AccountCount = accountCount,
+        IsLocked = accountCount > 0
+    };
+}
+
 [Authorize(Roles = RoleSets.Finance)]
 public record GetBanksQuery : IRequest<IReadOnlyList<BankDto>>;
 
@@ -103,29 +107,11 @@ public class GetBanksQueryHandler : IRequestHandler<GetBanksQuery, IReadOnlyList
             .Select(group => new { BankId = group.Key, Count = group.Count() })
             .ToDictionaryAsync(item => item.BankId, item => item.Count, cancellationToken);
         var banks = await _context.Banks.AsNoTracking()
-            .Include(item => item.CardCategory)
             .Where(item => item.CompanyId == companyId)
             .OrderBy(item => item.Code)
             .ToListAsync(cancellationToken);
         return banks.Select(item => BankMapper.ToDto(item, counts.GetValueOrDefault(item.Id))).ToList();
     }
-}
-
-internal static class BankMapper
-{
-    public static BankDto ToDto(Bank bank, int accountCount) => new()
-    {
-        Id = bank.Id,
-        Code = bank.Code,
-        Name = bank.Name,
-        SwiftCode = bank.SwiftCode,
-        CardCategoryId = bank.CardCategoryId,
-        CategoryCode = bank.CardCategory.Code,
-        CategoryName = bank.CardCategory.Name,
-        IsActive = bank.IsActive,
-        AccountCount = accountCount,
-        IsLocked = accountCount > 0
-    };
 }
 
 [Authorize(Roles = RoleSets.Finance)]
@@ -143,13 +129,9 @@ public class GetBankFormQueryHandler : IRequestHandler<GetBankFormQuery, BankFor
     public async Task<BankFormDto> Handle(GetBankFormQuery request, CancellationToken cancellationToken)
     {
         var companyId = await CompanyScope.RequireIdAsync(_context, cancellationToken);
-        var categories = await BankCategoryBook.EnsureAsync(_context, companyId, cancellationToken);
-        var fallback = categories.FirstOrDefault(item => item.Code == BankCategoryBook.DefaultCode) ?? categories[0];
         return new BankFormDto
         {
-            NextCode = await NumberSeriesBook.PeekAsync(_context, companyId, "Bank", cancellationToken),
-            DefaultCategoryId = fallback.Id,
-            Categories = categories.Select(item => new CardCategoryDto { Id = item.Id, Code = item.Code, Name = item.Name }).ToList()
+            NextCode = await NumberSeriesBook.PeekAsync(_context, companyId, "Bank", cancellationToken)
         };
     }
 }
@@ -159,15 +141,13 @@ public record SaveBankCommand : IRequest<BankDto>
 {
     public int? Id { get; init; }
 
-    /// <summary>Yeni kartta boş bırakılır; kod banka kartı serisinden gelir. Değiştirmede zorunludur.</summary>
+    /// <summary>Yeni kayıtta boş bırakılır; kod banka serisinden gelir. Değiştirmede zorunludur.</summary>
     public string? Code { get; init; }
 
     public string Name { get; init; } = string.Empty;
 
     /// <summary>İsteğe bağlı; girilirse 8 veya 11 karakterlik geçerli BIC.</summary>
     public string? SwiftCode { get; init; }
-
-    public int? CardCategoryId { get; init; }
 
     public bool IsActive { get; init; } = true;
 }
@@ -180,7 +160,6 @@ public class SaveBankCommandValidator : AbstractValidator<SaveBankCommand>
         RuleFor(command => command.SwiftCode)
             .Must(SwiftRules.IsValid).WithMessage("SWIFT kodu geçersiz: 8 veya 11 karakter olmalı (örn. TGBATRIS).")
             .When(command => !string.IsNullOrWhiteSpace(command.SwiftCode));
-        RuleFor(command => command.CardCategoryId).NotNull().WithMessage("Kategori seçilmelidir.");
         RuleFor(command => command.Code).MaximumLength(32);
         RuleFor(command => command.Code).NotEmpty().When(command => command.Id is not null).WithMessage("Banka kodu zorunludur.");
     }
@@ -198,9 +177,6 @@ public class SaveBankCommandHandler : IRequestHandler<SaveBankCommand, BankDto>
     public async Task<BankDto> Handle(SaveBankCommand request, CancellationToken cancellationToken)
     {
         var companyId = await CompanyScope.RequireIdAsync(_context, cancellationToken);
-        var categories = await BankCategoryBook.EnsureAsync(_context, companyId, cancellationToken);
-        var category = categories.SingleOrDefault(item => item.Id == request.CardCategoryId)
-            ?? throw new ValidationException([new ValidationFailure(nameof(request.CardCategoryId), "Seçilen kategori bulunamadı.")]);
         var swift = string.IsNullOrWhiteSpace(request.SwiftCode) ? null : SwiftRules.Normalize(request.SwiftCode);
         var name = request.Name.Trim();
 
@@ -227,8 +203,6 @@ public class SaveBankCommandHandler : IRequestHandler<SaveBankCommand, BankDto>
 
         bank.Name = name;
         bank.SwiftCode = swift;
-        bank.CardCategory = category;
-        bank.CardCategoryId = category.Id;
         bank.IsActive = request.IsActive;
 
         await _context.SaveChangesAsync(cancellationToken);
@@ -246,12 +220,12 @@ public class SaveBankCommandHandler : IRequestHandler<SaveBankCommand, BankDto>
 
         if (await others.AnyAsync(item => item.Name == name, cancellationToken))
         {
-            throw new ValidationException([new ValidationFailure(nameof(SaveBankCommand.Name), "Bu isimde bir banka kartı zaten var.")]);
+            throw new ValidationException([new ValidationFailure(nameof(SaveBankCommand.Name), "Bu isimde bir banka zaten var.")]);
         }
 
         if (swift is not null && await others.AnyAsync(item => item.SwiftCode == swift, cancellationToken))
         {
-            throw new ValidationException([new ValidationFailure(nameof(SaveBankCommand.SwiftCode), "Bu SWIFT kodu başka bir banka kartında kayıtlı.")]);
+            throw new ValidationException([new ValidationFailure(nameof(SaveBankCommand.SwiftCode), "Bu SWIFT kodu başka bir bankada kayıtlı.")]);
         }
     }
 }
@@ -276,7 +250,7 @@ public class DeleteBankCommandHandler : IRequestHandler<DeleteBankCommand>
 
         if (await _context.BankAccounts.AnyAsync(item => item.BankId == bank.Id, cancellationToken))
         {
-            throw new ValidationException([new ValidationFailure(nameof(request.Id), "Hesabı olan banka kartı silinemez. Kartı pasife alın.")]);
+            throw new ValidationException([new ValidationFailure(nameof(request.Id), "Hesabı olan banka silinemez. Bankayı pasife alın.")]);
         }
 
         _context.Banks.Remove(bank);
@@ -288,11 +262,17 @@ public class ImportBanksResultDto
 {
     public int Imported { get; init; }
 
-    /// <summary>Adı veya SWIFT'i zaten kayıtlı olduğu için atlananlar.</summary>
+    /// <summary>Adı kayıtlı olup SWIFT'i boş olduğu için SWIFT'i doldurulanlar.</summary>
+    public int Updated { get; init; }
+
+    /// <summary>Zaten kayıtlı ve değişiklik gerekmeyenler.</summary>
     public int Skipped { get; init; }
 }
 
-/// <summary>Başlangıç banka listesini (<see cref="DefaultBankCatalog"/>) varsayılan kategoriyle ekler; kayıtlı olanlara dokunmaz.</summary>
+/// <summary>
+/// Başlangıç banka listesini (<see cref="DefaultBankCatalog"/>) ekler. Adı kayıtlı bankada SWIFT boşsa doldurur;
+/// dolu SWIFT'e ve diğer alanlara dokunmaz.
+/// </summary>
 [Authorize(Roles = RoleSets.Finance)]
 public record ImportDefaultBanksCommand : IRequest<ImportBanksResultDto>;
 
@@ -308,39 +288,53 @@ public class ImportDefaultBanksCommandHandler : IRequestHandler<ImportDefaultBan
     public async Task<ImportBanksResultDto> Handle(ImportDefaultBanksCommand request, CancellationToken cancellationToken)
     {
         var companyId = await CompanyScope.RequireIdAsync(_context, cancellationToken);
-        var categories = await BankCategoryBook.EnsureAsync(_context, companyId, cancellationToken);
-        var category = categories.FirstOrDefault(item => item.Code == BankCategoryBook.DefaultCode) ?? categories[0];
-
-        var existing = await _context.Banks.Where(item => item.CompanyId == companyId)
-            .Select(item => new { item.Name, item.SwiftCode })
-            .ToListAsync(cancellationToken);
-        var names = existing.Select(item => item.Name.ToLowerInvariant()).ToHashSet();
+        var existing = await _context.Banks.Where(item => item.CompanyId == companyId).ToListAsync(cancellationToken);
+        var byName = existing.ToDictionary(item => item.Name.ToLowerInvariant());
         var swifts = existing.Where(item => item.SwiftCode != null).Select(item => item.SwiftCode!).ToHashSet();
 
         var imported = 0;
+        var updated = 0;
         var skipped = 0;
         foreach (var item in DefaultBankCatalog.Banks)
         {
-            if (!names.Add(item.Name.ToLowerInvariant()) || (item.SwiftCode is not null && !swifts.Add(item.SwiftCode)))
+            var swiftFree = item.SwiftCode is not null && !swifts.Contains(item.SwiftCode);
+            if (byName.TryGetValue(item.Name.ToLowerInvariant(), out var bank))
             {
-                skipped++;
+                if (bank.SwiftCode is null && swiftFree)
+                {
+                    bank.SwiftCode = item.SwiftCode;
+                    swifts.Add(item.SwiftCode!);
+                    await _context.SaveChangesAsync(cancellationToken);
+                    updated++;
+                }
+                else
+                {
+                    skipped++;
+                }
+
                 continue;
             }
 
-            _context.Banks.Add(new Bank
+            var created = new Bank
             {
                 CompanyId = companyId,
                 Code = await NumberSeriesBook.NextAsync(_context, companyId, "Bank", cancellationToken),
                 Name = item.Name,
-                SwiftCode = item.SwiftCode,
-                CardCategoryId = category.Id,
+                SwiftCode = swiftFree ? item.SwiftCode : null,
                 IsActive = item.IsActive
-            });
+            };
+            _context.Banks.Add(created);
+            byName[item.Name.ToLowerInvariant()] = created;
+            if (created.SwiftCode is not null)
+            {
+                swifts.Add(created.SwiftCode);
+            }
+
             // Seri sırası ilk çağrıda henüz kaydedilmemiş olabilir; her bankadan sonra kaydet.
             await _context.SaveChangesAsync(cancellationToken);
             imported++;
         }
 
-        return new ImportBanksResultDto { Imported = imported, Skipped = skipped };
+        return new ImportBanksResultDto { Imported = imported, Updated = updated, Skipped = skipped };
     }
 }

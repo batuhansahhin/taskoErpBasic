@@ -24,26 +24,30 @@ public class BankAccountApiTests
     public async Task TearDown() => await _factory.DisposeAsync();
 
     [Test]
-    public async Task AccountCodeComesFromTheBanksCategoryAndFormListsNextCodes()
+    public async Task AccountCodeComesFromTheChosenCategoryOrDefaultsTo10201()
     {
         using var client = await _factory.LoginAsAsync("Finance");
-        var form = await client.GetFromJsonAsync<BankFormDto>("/api/Banks/form");
-        var vadeli = form!.Categories.Single(item => item.Code == "102.02");
-        var garanti = await CreateBankAsync(client, "Garanti", "TGBATRIS", form.DefaultCategoryId);
-        var isBank = await CreateBankAsync(client, "İş Bankası", "ISBKTRIS", vadeli.Id);
+        var garanti = await CreateBankAsync(client, "Garanti", "TGBATRIS");
 
-        var accountForm = await client.GetFromJsonAsync<BankAccountFormDto>("/api/BankAccounts/form");
-        accountForm!.Banks.Single(item => item.Id == garanti.Id).NextAccountCode.ShouldBe("102.01-0001");
-        accountForm.Banks.Single(item => item.Id == isBank.Id).NextAccountCode.ShouldBe("102.02-0001");
-        accountForm.Banks.Single(item => item.Id == garanti.Id).SwiftCode.ShouldBe("TGBATRIS");
+        var form = await client.GetFromJsonAsync<BankAccountFormDto>("/api/BankAccounts/form");
+        form!.Banks.Single().SwiftCode.ShouldBe("TGBATRIS");
+        form.Categories.Select(item => item.Code).ShouldBe(["102", "102.01", "102.02"]);
+        form.Categories.Single(item => item.Id == form.DefaultCategoryId).Code.ShouldBe("102.01");
+        form.UncategorizedNextCode.ShouldBe("102.01-0001");
+        var vadeli = form.Categories.Single(item => item.Code == "102.02");
+        vadeli.NextAccountCode.ShouldBe("102.02-0001");
 
-        var first = await CreateAccountAsync(client, garanti.Id, "Ana", ValidIban);
-        first.Code.ShouldBe("102.01-0001");
-        first.AccountCategory.ShouldBe("102.01");
-        first.BankName.ShouldBe("Garanti");
-        first.SwiftCode.ShouldBe("TGBATRIS");
-        var second = await CreateAccountAsync(client, isBank.Id, "Vadeli", OtherIban);
-        second.Code.ShouldBe("102.02-0001");
+        var categorized = await CreateAccountAsync(client, garanti.Id, "Vadeli", ValidIban, vadeli.Id);
+        categorized.Code.ShouldBe("102.02-0001");
+        categorized.CategoryCode.ShouldBe("102.02");
+        categorized.CategoryName.ShouldBe("Vadeli");
+        categorized.BankName.ShouldBe("Garanti");
+        categorized.SwiftCode.ShouldBe("TGBATRIS");
+
+        var uncategorized = await CreateAccountAsync(client, garanti.Id, "Kategorisiz", OtherIban, null);
+        uncategorized.Code.ShouldBe("102.01-0001");
+        uncategorized.CardCategoryId.ShouldBeNull();
+        uncategorized.CategoryCode.ShouldBeNull();
     }
 
     [Test]
@@ -132,14 +136,12 @@ public class BankAccountApiTests
     public async Task InactiveBankCannotBeChosenForANewAccount()
     {
         using var client = await _factory.LoginAsAsync("Finance");
-        var form = await client.GetFromJsonAsync<BankFormDto>("/api/Banks/form");
-        var bank = await CreateBankAsync(client, "Pasif", "TGBATRIS", form!.DefaultCategoryId);
+        var bank = await CreateBankAsync(client, "Pasif", "TGBATRIS");
         (await client.PutAsJsonAsync($"/api/Banks/{bank.Id}", new SaveBankCommand
         {
             Code = bank.Code,
             Name = bank.Name,
             SwiftCode = bank.SwiftCode,
-            CardCategoryId = bank.CardCategoryId,
             IsActive = false
         })).StatusCode.ShouldBe(HttpStatusCode.OK);
 
@@ -206,25 +208,25 @@ public class BankAccountApiTests
         })).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
     }
 
-    private static async Task<BankDto> CreateBankAsync(HttpClient client, string name, string swift, int categoryId)
+    private static async Task<BankDto> CreateBankAsync(HttpClient client, string name, string? swift)
     {
-        var response = await client.PostAsJsonAsync("/api/Banks", new SaveBankCommand { Name = name, SwiftCode = swift, CardCategoryId = categoryId });
+        var response = await client.PostAsJsonAsync("/api/Banks", new SaveBankCommand { Name = name, SwiftCode = swift });
         response.StatusCode.ShouldBe(HttpStatusCode.Created);
         return (await response.Content.ReadFromJsonAsync<BankDto>())!;
     }
 
     private static async Task<BankDto> CreateDefaultBankAsync(HttpClient client)
     {
-        var form = await client.GetFromJsonAsync<BankFormDto>("/api/Banks/form");
-        return await CreateBankAsync(client, "Garanti", "TGBATRIS", form!.DefaultCategoryId);
+        return await CreateBankAsync(client, "Garanti", "TGBATRIS");
     }
 
-    private static async Task<BankAccountDto> CreateAccountAsync(HttpClient client, int bankId, string name, string iban)
+    private static async Task<BankAccountDto> CreateAccountAsync(HttpClient client, int bankId, string name, string iban, int? categoryId = null)
     {
         var response = await client.PostAsJsonAsync("/api/BankAccounts", new SaveBankAccountCommand
         {
             Name = name,
             BankId = bankId,
+            CardCategoryId = categoryId,
             Iban = iban,
             AccountType = BankAccountType.Checking
         });
