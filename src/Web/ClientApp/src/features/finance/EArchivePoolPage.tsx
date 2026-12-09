@@ -1,6 +1,10 @@
 import { type FormEvent, useEffect, useState } from 'react';
+import { CBadge, CButton, CFormCheck, CFormInput, CFormLabel, CFormSelect } from '@coreui/react';
+import { CheckSquare, FileText, KeyRound, Send, Square } from 'lucide-react';
 import { errorText } from '../../shared/api/httpClient';
 import type { EArchiveProvider, StockDocumentType } from '../../shared/api/enums';
+import { ErpFormDrawer, ErpListView, type ErpActiveFilterChip, type ErpListColumn } from '../../shared/components/coreui';
+import { oneOf, usePreference } from '../../shared/storage/preferences';
 import {
   type EArchiveCredential,
   type EArchivePoolItem,
@@ -20,24 +24,43 @@ const typeLabels: Partial<Record<StockDocumentType, string>> = {
   MarketplaceSale: 'Pazaryeri',
 };
 
+type PoolState = 'open' | 'done';
+const isPoolState = oneOf<PoolState>('open', 'done');
+const isProvider = oneOf<EArchiveProvider>('TrendyolEFaturam', 'Qnb', 'Parasut');
+
+type CredentialDraft = { baseUrl: string; apiKey: string; apiSecret: string; companyOrSupplierId: string };
+const blankCredential: CredentialDraft = { baseUrl: '', apiKey: '', apiSecret: '', companyOrSupplierId: '' };
+
 function money(value: number) {
   return Number(value || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
+function matches(row: EArchivePoolItem, term: string) {
+  if (!term) return true;
+  const needle = term.toLocaleLowerCase('tr-TR');
+  return [row.documentNo, row.customerName, row.invoiceNo ?? ''].some(value => value.toLocaleLowerCase('tr-TR').includes(needle));
+}
+
 export function EArchivePoolPage() {
-  const [invoiced, setInvoiced] = useState(false);
+  const [poolState, setPoolState, resetPoolState] = usePreference<PoolState>('filters.earchive.state', 'open', isPoolState);
+  const [provider, setProvider] = usePreference<EArchiveProvider>('filters.earchive.provider', 'TrendyolEFaturam', isProvider);
+  const invoiced = poolState === 'done';
   const [rows, setRows] = useState<EArchivePoolItem[]>([]);
   const [selected, setSelected] = useState<number[]>([]);
-  const [provider, setProvider] = useState<EArchiveProvider>('TrendyolEFaturam');
+  const [search, setSearch] = useState('');
   const [credentials, setCredentials] = useState<EArchiveCredential[]>([]);
-  const [credDraft, setCredDraft] = useState({ baseUrl: '', apiKey: '', apiSecret: '', companyOrSupplierId: '' });
+  const [credOpen, setCredOpen] = useState(false);
+  const [credProvider, setCredProvider] = useState<EArchiveProvider>(provider);
+  const [credDraft, setCredDraft] = useState<CredentialDraft>(blankCredential);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [issuing, setIssuing] = useState(false);
 
-  const load = (next = invoiced) => {
+  const load = () => {
     setError('');
-    listEArchivePool(next)
+    listEArchivePool(invoiced)
       .then(list => {
         setRows(list ?? []);
         setSelected([]);
@@ -46,147 +69,216 @@ export function EArchivePoolPage() {
   };
 
   const loadCredentials = () => listEArchiveCredentials()
-    .then(list => {
-      setCredentials(list ?? []);
-      const current = (list ?? []).find(item => item.provider === provider);
-      setCredDraft({
-        baseUrl: current?.baseUrl || '',
-        apiKey: current?.apiKey || '',
-        apiSecret: current?.apiSecret || '',
-        companyOrSupplierId: current?.companyOrSupplierId || '',
-      });
-    })
+    .then(list => setCredentials(list ?? []))
     .catch(reason => setError(errorText(reason)));
 
   useEffect(() => {
-    load(invoiced);
+    load();
   }, [invoiced]);
 
   useEffect(() => {
     loadCredentials();
-  }, [provider]);
+  }, []);
+
+  useEffect(() => {
+    const current = credentials.find(item => item.provider === credProvider);
+    setCredDraft({
+      baseUrl: current?.baseUrl || '',
+      apiKey: current?.apiKey || '',
+      apiSecret: current?.apiSecret || '',
+      companyOrSupplierId: current?.companyOrSupplierId || '',
+    });
+  }, [credProvider, credentials]);
 
   const toggle = (id: number) => {
     setSelected(current => current.includes(id) ? current.filter(item => item !== id) : [...current, id]);
   };
 
+  const openCredentials = () => {
+    setCredProvider(provider);
+    setFormError('');
+    setCredOpen(true);
+  };
+
   const saveCredential = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setSaving(true);
-    setError('');
+    setFormError('');
     setMessage('');
     try {
-      await saveEArchiveCredential({ provider, ...credDraft });
+      await saveEArchiveCredential({ provider: credProvider, ...credDraft });
       setMessage('E-arşiv anahtarı kaydedildi.');
+      setCredOpen(false);
       await loadCredentials();
     } catch (reason) {
-      setError(errorText(reason));
+      setFormError(errorText(reason));
     } finally {
       setSaving(false);
     }
   };
 
-  const issue = async () => {
+  const issue = async (documentIds: number[]) => {
+    if (documentIds.length === 0) return;
     setError('');
     setMessage('');
+    setIssuing(true);
     try {
-      const issued = await issueEArchiveInvoices({ provider, documentIds: selected });
+      const issued = await issueEArchiveInvoices({ provider, documentIds });
       setMessage(issued.map(item => `${item.documentNo} → ${item.invoiceNo}`).join(', '));
-      load(false);
+      load();
     } catch (reason) {
       setError(errorText(reason));
+    } finally {
+      setIssuing(false);
     }
   };
 
-  const currentHasKey = credentials.find(item => item.provider === provider)?.hasApiKey;
+  const visibleRows = rows.filter(row => matches(row, search.trim()));
+  const allSelected = visibleRows.length > 0 && visibleRows.every(row => selected.includes(row.id));
+  const providerLabel = providers.find(([value]) => value === provider)?.[1] ?? provider;
+  const providerHasKey = credentials.find(item => item.provider === provider)?.hasApiKey ?? false;
+
+  const columns: ErpListColumn<EArchivePoolItem>[] = [
+    ...(invoiced ? [] : [{
+      key: 'select',
+      label: 'Seç',
+      locked: true,
+      render: (row: EArchivePoolItem) => (
+        <span onClick={event => event.stopPropagation()}>
+          <CFormCheck aria-label={`${row.documentNo} seç`} checked={selected.includes(row.id)} onChange={() => toggle(row.id)} />
+        </span>
+      ),
+    }]),
+    { key: 'documentNo', label: 'Belge', locked: true, render: row => <span className="tasko-code-link">{row.documentNo}</span> },
+    { key: 'date', label: 'Tarih', render: row => new Date(row.documentDate).toLocaleDateString('tr-TR') },
+    { key: 'type', label: 'Tür', render: row => typeLabels[row.documentType] ?? row.documentType },
+    { key: 'customer', label: 'Müşteri', render: row => row.customerName },
+    { key: 'total', label: 'Tutar', align: 'end', render: row => `${money(row.total)} TL` },
+    {
+      key: 'invoice',
+      label: 'Fatura',
+      render: row => {
+        if (!row.invoiceNo) return '—';
+        if (row.isDemo || row.invoiceNo.startsWith('EA-DEMO-')) {
+          return <CBadge color="warning" title="Sahte / demo numara">{row.invoiceNo} (demo)</CBadge>;
+        }
+        return row.invoiceNo;
+      },
+    },
+  ];
+
+  const activeFilters: ErpActiveFilterChip[] = invoiced
+    ? [{ key: 'state', label: 'Liste: Faturalanan', onRemove: resetPoolState }]
+    : [];
 
   return (
-    <section>
-      <h2>E-Faturalar</h2>
-      {error && <p role="alert">{error}</p>}
-      {message && <p id="earchive-message">{message}</p>}
-      <form id="earchive-credential-form" onSubmit={saveCredential}>
-        <h3>Sağlayıcı anahtarı</h3>
-        <p>{currentHasKey ? 'Anahtar kayıtlı.' : 'Anahtar yok — kesim net hata verir; sahte EA-DEMO numarası üretilmez.'}</p>
-        <label>
-          Sağlayıcı
-          <select id="earchive-cred-provider" value={provider} onChange={event => setProvider(event.target.value as EArchiveProvider)}>
-            {providers.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-          </select>
-        </label>
-        <label>
-          Base URL
-          <input value={credDraft.baseUrl} onChange={event => setCredDraft(current => ({ ...current, baseUrl: event.target.value }))} />
-        </label>
-        <label>
-          API key
-          <input value={credDraft.apiKey} onChange={event => setCredDraft(current => ({ ...current, apiKey: event.target.value }))} />
-        </label>
-        <label>
-          API secret
-          <input type="password" autoComplete="new-password" value={credDraft.apiSecret} onChange={event => setCredDraft(current => ({ ...current, apiSecret: event.target.value }))} />
-        </label>
-        <label>
-          Firma / satıcı no
-          <input value={credDraft.companyOrSupplierId} onChange={event => setCredDraft(current => ({ ...current, companyOrSupplierId: event.target.value }))} />
-        </label>
-        <button type="submit" disabled={saving}>{saving ? 'Kaydediliyor' : 'Anahtarı kaydet'}</button>
-      </form>
-      <div className="credential-actions">
-        <label>
-          Liste
-          <select id="earchive-filter" value={invoiced ? 'done' : 'open'} onChange={event => setInvoiced(event.target.value === 'done')}>
-            <option value="open">Bekleyen</option>
-            <option value="done">Faturalanan</option>
-          </select>
-        </label>
-        {!invoiced && (
+    <>
+      <ErpListView
+        storageKey="earchivePool"
+        tableId="earchive-list"
+        searchId="earchive-search"
+        icon={<FileText size={20} strokeWidth={2.1} />}
+        title="E-Faturalar"
+        subtitle={invoiced ? 'E-arşiv faturası kesilmiş satış belgeleri' : 'E-arşiv faturası bekleyen satış belgeleri'}
+        error={error}
+        message={message}
+        searchValue={search}
+        searchPlaceholder="Belge no, müşteri veya fatura no ara..."
+        onSearchChange={setSearch}
+        drawerFilters={(
           <>
-            <label>
-              Sağlayıcı
-              <select id="earchive-provider" value={provider} onChange={event => setProvider(event.target.value as EArchiveProvider)}>
+            <div>
+              <CFormLabel htmlFor="earchive-filter">Liste</CFormLabel>
+              <CFormSelect id="earchive-filter" size="sm" value={poolState} onChange={event => setPoolState(event.target.value as PoolState)}>
+                <option value="open">Bekleyen</option>
+                <option value="done">Faturalanan</option>
+              </CFormSelect>
+            </div>
+            <div>
+              <CFormLabel htmlFor="earchive-provider">Kesim sağlayıcısı</CFormLabel>
+              <CFormSelect id="earchive-provider" size="sm" value={provider} onChange={event => setProvider(event.target.value as EArchiveProvider)}>
                 {providers.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-              </select>
-            </label>
-            <button id="earchive-issue" type="button" disabled={selected.length === 0} onClick={issue}>E-arşiv kes</button>
+              </CFormSelect>
+            </div>
           </>
         )}
-      </div>
-      <div className="table-scroll">
-        <table id="earchive-list">
-          <thead>
-            <tr>
-              {!invoiced && <th></th>}
-              <th>Belge</th>
-              <th>Tür</th>
-              <th>Müşteri</th>
-              <th>Tutar</th>
-              <th>Fatura</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.length === 0 && <tr><td colSpan={6}>Kayıt yok.</td></tr>}
-            {rows.map(row => (
-              <tr key={row.id}>
-                {!invoiced && (
-                  <td><input type="checkbox" aria-label={`${row.documentNo} seç`} checked={selected.includes(row.id)} onChange={() => toggle(row.id)} /></td>
-                )}
-                <td>{row.documentNo}</td>
-                <td>{typeLabels[row.documentType] ?? row.documentType}</td>
-                <td>{row.customerName}</td>
-                <td>{money(row.total)} TL</td>
-                <td>
-                  {row.invoiceNo
-                    ? (row.isDemo || String(row.invoiceNo).startsWith('EA-DEMO-')
-                      ? <span className="badge" title="Sahte / demo numara">{row.invoiceNo} (demo)</span>
-                      : row.invoiceNo)
-                    : '—'}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </section>
+        activeFilters={activeFilters}
+        onResetFilters={resetPoolState}
+        headerActions={(
+          <CButton id="earchive-credentials" type="button" size="sm" color="light" className="tasko-btn-outline" onClick={openCredentials}>
+            <KeyRound size={14} aria-hidden="true" />
+            <span>Sağlayıcı Anahtarı</span>
+          </CButton>
+        )}
+        toolbar={invoiced ? undefined : (
+          <>
+            <CButton type="button" size="sm" color="light" className="tasko-btn-outline" disabled={visibleRows.length === 0}
+              onClick={() => setSelected(allSelected ? [] : visibleRows.map(row => row.id))}>
+              {allSelected ? <Square size={14} aria-hidden="true" /> : <CheckSquare size={14} aria-hidden="true" />}
+              <span>{allSelected ? 'Seçimi Kaldır' : 'Tümünü Seç'}</span>
+            </CButton>
+            <CButton id="earchive-issue" type="button" size="sm" color="primary" disabled={selected.length === 0 || issuing}
+              title={providerHasKey ? undefined : `${providerLabel} için anahtar yok — kesim net hata verir`}
+              onClick={() => issue(selected)}>
+              <Send size={14} aria-hidden="true" />
+              <span>E-Arşiv Kes ({selected.length}) · {providerLabel}</span>
+            </CButton>
+          </>
+        )}
+        columns={columns}
+        rows={visibleRows}
+        rowKey={row => row.id}
+        emptyText="Kayıt yok."
+        rowActions={invoiced ? undefined : row => [
+          {
+            key: 'select',
+            label: selected.includes(row.id) ? 'Seçimden Çıkar' : 'Seç',
+            icon: selected.includes(row.id) ? <Square size={14} aria-hidden="true" /> : <CheckSquare size={14} aria-hidden="true" />,
+            onClick: () => toggle(row.id),
+          },
+          { key: 'issue', label: 'E-Arşiv Kes', icon: <Send size={14} aria-hidden="true" />, onClick: () => issue([row.id]) },
+        ]}
+      />
+
+      <ErpFormDrawer
+        visible={credOpen}
+        title="Sağlayıcı Anahtarı"
+        icon={<KeyRound size={16} aria-hidden="true" />}
+        formId="earchive-credential-form"
+        onClose={() => setCredOpen(false)}
+        onSubmit={saveCredential}
+        error={formError}
+        saving={saving}
+        submitLabel="Anahtarı Kaydet"
+      >
+        <p className="text-body-secondary small mb-0">
+          {credentials.find(item => item.provider === credProvider)?.hasApiKey
+            ? 'Anahtar kayıtlı.'
+            : 'Anahtar yok — kesim net hata verir; sahte EA-DEMO numarası üretilmez.'}
+        </p>
+        <div>
+          <CFormLabel htmlFor="earchive-cred-provider">Sağlayıcı</CFormLabel>
+          <CFormSelect id="earchive-cred-provider" size="sm" value={credProvider} onChange={event => setCredProvider(event.target.value as EArchiveProvider)}>
+            {providers.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </CFormSelect>
+        </div>
+        <div>
+          <CFormLabel htmlFor="earchive-cred-url">Base URL</CFormLabel>
+          <CFormInput id="earchive-cred-url" size="sm" value={credDraft.baseUrl} onChange={event => setCredDraft(current => ({ ...current, baseUrl: event.target.value }))} />
+        </div>
+        <div>
+          <CFormLabel htmlFor="earchive-cred-key">API key</CFormLabel>
+          <CFormInput id="earchive-cred-key" size="sm" value={credDraft.apiKey} onChange={event => setCredDraft(current => ({ ...current, apiKey: event.target.value }))} />
+        </div>
+        <div>
+          <CFormLabel htmlFor="earchive-cred-secret">API secret</CFormLabel>
+          <CFormInput id="earchive-cred-secret" size="sm" type="password" autoComplete="new-password" value={credDraft.apiSecret} onChange={event => setCredDraft(current => ({ ...current, apiSecret: event.target.value }))} />
+        </div>
+        <div>
+          <CFormLabel htmlFor="earchive-cred-company">Firma / satıcı no</CFormLabel>
+          <CFormInput id="earchive-cred-company" size="sm" value={credDraft.companyOrSupplierId} onChange={event => setCredDraft(current => ({ ...current, companyOrSupplierId: event.target.value }))} />
+        </div>
+      </ErpFormDrawer>
+    </>
   );
 }
