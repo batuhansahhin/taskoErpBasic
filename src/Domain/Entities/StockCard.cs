@@ -67,13 +67,6 @@ public class StockCard : BaseAuditableEntity
 
     public int B2CDisplayOrder { get; set; } = 100;
 
-    public bool IsPublishedOnB2B { get; set; }
-
-    /// <summary>Bayi (B2B) satış fiyatı (TL); 0 ise mağaza fiyatı kullanılır.</summary>
-    public decimal DealerPrice { get; set; }
-
-    public int B2BMinOrderQuantity { get; set; } = 1;
-
     public Company Company { get; set; } = null!;
 
     public StockCategory Category { get; set; } = null!;

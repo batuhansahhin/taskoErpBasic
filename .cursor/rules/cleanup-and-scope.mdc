@@ -31,13 +31,13 @@ Bu proje hediyelik eşya, toptan bayi (B2B), e-ticaret vitrini (B2C) ve pazaryer
 5. Fire, iade, transfer ve hızlı sayım
 6. Patron karar ekranı
 7. Pazaryeri ürün eşleştirme
-8. Tüm siparişler ve paketleme (Pazaryeri, B2C, B2B)
+8. Tüm siparişler ve paketleme (Pazaryeri, B2C)
 9. Pazaryeri / B2C iade onayı
 10. Banka hesapları, kasa ve gelen/gönderilen havale
 11. Gelir, gider ve masraf fişleri
 12. Pazaryeri hak ediş ve mutabakat
 13. E-arşiv / e-fatura gönderim havuzu
-14. B2C Vitrin & B2B Bayi yönetim ekranları
+14. B2C Vitrin yönetim ekranları
 
 Menüde yalnız teslim edilmiş ekranlar bulunur: ölü link, "Yakında" sayfası veya şablon sayfası bırakma. Henüz yazılmamış ekran için boş rota açma.
 

@@ -236,10 +236,9 @@ const channelOptions: { value: SalesChannelGroup; label: string }[] = [
   { value: 'All', label: 'Tümü' },
   { value: 'Marketplace', label: 'Pazaryeri' },
   { value: 'B2C', label: 'B2C Vitrin' },
-  { value: 'B2B', label: 'B2B' },
 ];
 
-const isChannelGroup = oneOf<SalesChannelGroup>('All', 'Marketplace', 'B2C', 'B2B');
+const isChannelGroup = oneOf<SalesChannelGroup>('All', 'Marketplace', 'B2C');
 
 type ProfitItem = ProfitReport['items'][number];
 

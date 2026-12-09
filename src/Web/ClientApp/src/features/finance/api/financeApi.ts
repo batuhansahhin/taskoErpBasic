@@ -145,9 +145,6 @@ export type CustomerDetail = Omit<SupplierDetail, 'entries'> & {
   riskLimitAction: RiskLimitAction;
   isBlacklisted: boolean;
   openOrderTotal: number;
-  isB2BDealer: boolean;
-  dealerLoginCode?: string | null;
-  hasDealerPassword: boolean;
   entries: CustomerLedgerItem[];
 };
 
@@ -155,9 +152,6 @@ export type CustomerSaveBody = PartyCardFields & {
   creditLimit: number;
   riskLimitAction: RiskLimitAction;
   isBlacklisted: boolean;
-  isB2BDealer?: boolean;
-  dealerLoginCode?: string;
-  dealerPassword?: string;
 };
 
 export type PartyMonthlySummaryRow = {
@@ -271,9 +265,6 @@ export function deleteCustomer(id: number) {
   return http(`/api/Customers/${id}`, { method: 'DELETE' });
 }
 
-export function saveCustomerDealer(id: number, body: unknown) {
-  return http(`/api/Customers/${id}/dealer`, { method: 'PUT', body: JSON.stringify(body) });
-}
 
 export function recordOpeningBalance(id: number, body: unknown) {
   return http<PartyBalance>(`/api/Customers/${id}/opening-balance`, { method: 'POST', body: JSON.stringify(body) });

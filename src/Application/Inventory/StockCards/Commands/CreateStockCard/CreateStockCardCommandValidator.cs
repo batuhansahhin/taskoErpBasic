@@ -64,7 +64,6 @@ public class CreateStockCardCommandValidator : AbstractValidator<CreateStockCard
         RuleFor(v => v.PurchasePrice).GreaterThanOrEqualTo(0).WithMessage("Alış fiyatı negatif olamaz.");
         RuleFor(v => v.StorePrice).GreaterThanOrEqualTo(0).WithMessage("Mağaza satış fiyatı negatif olamaz.");
         RuleFor(v => v.WebPrice).GreaterThanOrEqualTo(0).WithMessage("Web satış fiyatı negatif olamaz.");
-        RuleFor(v => v.DealerPrice).GreaterThanOrEqualTo(0).WithMessage("Bayi fiyatı negatif olamaz.");
 
         RuleFor(v => v.PurchaseDiscountRate)
             .InclusiveBetween(0, 100)

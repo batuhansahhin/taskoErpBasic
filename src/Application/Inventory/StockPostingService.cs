@@ -8,7 +8,7 @@ namespace Tasko.Application.Inventory;
 
 /// <summary>
 /// Stok fişini işlemenin tek yolu (Sprint 2.1): belge tipine göre işaret kuralını seçer, stok defterine yazar,
-/// bakiyeyi (RowVersion ile) günceller ve sayım kilidini uygular. Stok fişi, B2B sipariş, pazaryeri satış/iade
+/// bakiyeyi (RowVersion ile) günceller ve sayım kilidini uygular. Stok fişi, pazaryeri satış/iade
 /// ve sayım bu servisi kullanır; bakiye başka yerden değiştirilmez. Cari yazımı servisin işi değildir.
 /// </summary>
 public interface IStockPostingService

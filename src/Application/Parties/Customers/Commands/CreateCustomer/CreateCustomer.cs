@@ -15,23 +15,15 @@ public record CreateCustomerCommand : PartyCardInput, IRequest<int>
     public RiskLimitAction RiskLimitAction { get; init; } = RiskLimitAction.Warn;
 
     public bool IsBlacklisted { get; init; }
-
-    public bool IsB2BDealer { get; init; }
-
-    public string? DealerLoginCode { get; init; }
-
-    public string? DealerPassword { get; init; }
 }
 
 public class CreateCustomerCommandHandler : IRequestHandler<CreateCustomerCommand, int>
 {
     private readonly IApplicationDbContext _context;
-    private readonly IDealerPasswordHasher _passwords;
 
-    public CreateCustomerCommandHandler(IApplicationDbContext context, IDealerPasswordHasher passwords)
+    public CreateCustomerCommandHandler(IApplicationDbContext context)
     {
         _context = context;
-        _passwords = passwords;
     }
 
     public async Task<int> Handle(CreateCustomerCommand request, CancellationToken cancellationToken)
@@ -46,14 +38,6 @@ public class CreateCustomerCommandHandler : IRequestHandler<CreateCustomerComman
             IsBlacklisted = request.IsBlacklisted
         };
         await PartyCardMapper.ApplyAsync(_context, companyId, customer, request, Customer.DefaultAccountCategory, cancellationToken);
-        await DealerCredentials.ApplyAsync(
-            _context,
-            _passwords,
-            customer,
-            request.IsB2BDealer,
-            request.DealerLoginCode,
-            request.DealerPassword,
-            cancellationToken);
 
         _context.Customers.Add(customer);
         await _context.SaveChangesAsync(cancellationToken);

@@ -7,7 +7,6 @@ public static class CardPrices
 {
     public static decimal Web(StockCard card) => Fallback(card.WebPrice, card);
 
-    public static decimal Dealer(StockCard card) => Fallback(card.DealerPrice, card);
 
     /// <summary>Pazaryeri kanal fiyatı; boşsa kartın mağaza fiyatı.</summary>
     public static decimal Marketplace(decimal? channelPrice, StockCard card) => Fallback(channelPrice ?? 0m, card);

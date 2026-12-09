@@ -46,8 +46,6 @@ public class StockCardDetailDto
 
     public decimal WebPrice { get; init; }
 
-    public decimal DealerPrice { get; init; }
-
     public decimal PurchaseDiscountRate { get; init; }
 
     public decimal SalesDiscountRate { get; init; }
@@ -103,10 +101,6 @@ public class StockCardDetailDto
     public string WebDescription { get; init; } = string.Empty;
 
     public bool IsPublishedOnB2C { get; init; }
-
-    public bool IsPublishedOnB2B { get; init; }
-
-    public int B2BMinOrderQuantity { get; init; } = 1;
 
     public IReadOnlyList<ProductImageDto> Images { get; init; } = [];
 }
@@ -295,7 +289,6 @@ public class GetStockCardDetailQueryHandler : IRequestHandler<GetStockCardDetail
             PurchasePrice = card.PurchasePrice,
             StorePrice = card.StorePrice,
             WebPrice = card.WebPrice,
-            DealerPrice = card.DealerPrice,
             PurchaseDiscountRate = card.PurchaseDiscountRate,
             SalesDiscountRate = card.SalesDiscountRate,
             IsActive = card.IsActive,
@@ -324,8 +317,6 @@ public class GetStockCardDetailQueryHandler : IRequestHandler<GetStockCardDetail
             Slug = card.Slug ?? string.Empty,
             WebDescription = card.WebDescription ?? string.Empty,
             IsPublishedOnB2C = card.IsPublishedOnB2C,
-            IsPublishedOnB2B = card.IsPublishedOnB2B,
-            B2BMinOrderQuantity = card.B2BMinOrderQuantity,
             Images = images
         };
     }

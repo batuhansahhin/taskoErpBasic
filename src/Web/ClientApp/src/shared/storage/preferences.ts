@@ -26,7 +26,6 @@ const legacyKeys: Record<string, readonly string[]> = {
   'menu.openGroup': ['tasko-menu-open', 'erplite-menu-open'],
   'menu.collapsed': ['tasko-menu-collapsed', 'erplite-menu-collapsed'],
   'logs.seen': ['tasko-log-seen', 'erplite-log-seen'],
-  'b2b.session': ['tasko-b2b-session', 'erplite-b2b-session'],
   'storefront.session': ['tasko-b2c-customer', 'erplite-b2c-customer'],
   'storefront.cart': ['tasko-b2c-cart', 'erplite-b2c-cart'],
   'storefront.gift': ['tasko-b2c-gift', 'erplite-b2c-gift'],

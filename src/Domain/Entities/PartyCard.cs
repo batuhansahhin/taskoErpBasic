@@ -17,7 +17,7 @@ public abstract class PartyCard : BaseAuditableEntity
 
     public PartyKind PartyKind { get; set; } = PartyKind.Company;
 
-    /// <summary>Cari tipi (örn. Distribütör, Bayi, Toptan, Perakende).</summary>
+    /// <summary>Cari tipi (örn. Distribütör, Toptan, Perakende).</summary>
     public string? AccountType { get; set; }
 
     public string? Sector { get; set; }

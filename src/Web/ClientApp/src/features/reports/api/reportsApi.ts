@@ -63,7 +63,7 @@ export function getInventoryReport() {
   return http<InventoryReport>('/api/Reports/inventory');
 }
 
-export type SalesChannelGroup = 'All' | 'Marketplace' | 'B2C' | 'B2B';
+export type SalesChannelGroup = 'All' | 'Marketplace' | 'B2C';
 
 export function getSalesProfit(from: string, to: string, channel: SalesChannelGroup = 'All') {
   return http<ProfitReport>(`/api/Reports/sales-profit${query({ from, to, channel: channel === 'All' ? undefined : channel })}`);

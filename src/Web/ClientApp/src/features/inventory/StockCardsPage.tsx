@@ -132,7 +132,6 @@ type StockCardDraft = {
   purchasePrice: string;
   storePrice: string;
   webPrice: string;
-  dealerPrice: string;
   purchaseDiscountRate: string;
   salesDiscountRate: string;
   preferredSupplierId: string;
@@ -142,8 +141,6 @@ type StockCardDraft = {
   slugTouched: boolean;
   webDescription: string;
   isPublishedOnB2C: boolean;
-  isPublishedOnB2B: boolean;
-  b2bMinOrderQuantity: string;
   imageUrl: string;
   imageCover: boolean;
   packagingCost: number;
@@ -202,7 +199,6 @@ function blankDraft(category?: StockCardFormCategory): StockCardDraft {
     purchasePrice: '0',
     storePrice: '0',
     webPrice: '0',
-    dealerPrice: '0',
     purchaseDiscountRate: '0',
     salesDiscountRate: '0',
     preferredSupplierId: '',
@@ -212,8 +208,6 @@ function blankDraft(category?: StockCardFormCategory): StockCardDraft {
     slugTouched: false,
     webDescription: '',
     isPublishedOnB2C: false,
-    isPublishedOnB2B: false,
-    b2bMinOrderQuantity: '1',
     imageUrl: '',
     imageCover: false,
     packagingCost: category?.defaultPackagingCost ?? 0,
@@ -248,7 +242,6 @@ function draftFromDetail(detail: StockCardDetailDto): StockCardDraft {
     purchasePrice: String(detail.purchasePrice ?? 0),
     storePrice: String(detail.storePrice ?? 0),
     webPrice: String(detail.webPrice ?? 0),
-    dealerPrice: String(detail.dealerPrice ?? 0),
     purchaseDiscountRate: String(detail.purchaseDiscountRate ?? 0),
     salesDiscountRate: String(detail.salesDiscountRate ?? 0),
     preferredSupplierId: detail.preferredSupplierId ? String(detail.preferredSupplierId) : '',
@@ -258,8 +251,6 @@ function draftFromDetail(detail: StockCardDetailDto): StockCardDraft {
     slugTouched: Boolean(detail.slug),
     webDescription: detail.webDescription ?? '',
     isPublishedOnB2C: Boolean(detail.isPublishedOnB2C),
-    isPublishedOnB2B: Boolean(detail.isPublishedOnB2B),
-    b2bMinOrderQuantity: String(detail.b2bMinOrderQuantity ?? detail.b2BMinOrderQuantity ?? 1),
     imageUrl: '',
     imageCover: false,
     packagingCost: detail.defaultPackagingCost ?? 0,
@@ -475,7 +466,6 @@ export function StockCardsPage() {
         purchasePrice: Number(d.purchasePrice || 0),
         storePrice: Number(d.storePrice || 0),
         webPrice: Number(d.webPrice || 0),
-        dealerPrice: Number(d.dealerPrice || 0),
         purchaseDiscountRate: Number(d.purchaseDiscountRate || 0),
         salesDiscountRate: Number(d.salesDiscountRate || 0),
         preferredSupplierId: d.preferredSupplierId ? Number(d.preferredSupplierId) : null,
@@ -484,8 +474,6 @@ export function StockCardsPage() {
         slug: d.slug,
         webDescription: d.webDescription,
         isPublishedOnB2C: false,
-        isPublishedOnB2B: false,
-        b2bMinOrderQuantity: Number(d.b2bMinOrderQuantity || 1),
       });
       await load();
       setMessage(`${row.code} pasife alındı.`);
@@ -513,7 +501,6 @@ export function StockCardsPage() {
       purchasePrice: current.purchasePrice,
       storePrice: current.storePrice,
       webPrice: current.webPrice,
-      dealerPrice: current.dealerPrice,
       purchaseDiscountRate: current.purchaseDiscountRate,
       salesDiscountRate: current.salesDiscountRate,
       preferredSupplierId: current.preferredSupplierId,
@@ -522,8 +509,6 @@ export function StockCardsPage() {
       slugTouched: current.slugTouched,
       webDescription: current.webDescription,
       isPublishedOnB2C: current.isPublishedOnB2C,
-      isPublishedOnB2B: current.isPublishedOnB2B,
-      b2bMinOrderQuantity: current.b2bMinOrderQuantity,
     }));
   };
 
@@ -577,7 +562,6 @@ export function StockCardsPage() {
     purchasePrice: Number(draft.purchasePrice || 0),
     storePrice: Number(draft.storePrice || 0),
     webPrice: Number(draft.webPrice || 0),
-    dealerPrice: Number(draft.dealerPrice || 0),
     purchaseDiscountRate: Number(draft.purchaseDiscountRate || 0),
     salesDiscountRate: Number(draft.salesDiscountRate || 0),
     preferredSupplierId: draft.preferredSupplierId ? Number(draft.preferredSupplierId) : null,
@@ -586,8 +570,6 @@ export function StockCardsPage() {
     slug: draft.slug,
     webDescription: draft.webDescription,
     isPublishedOnB2C: draft.isPublishedOnB2C,
-    isPublishedOnB2B: draft.isPublishedOnB2B,
-    b2bMinOrderQuantity: Number(draft.b2bMinOrderQuantity || 1),
   });
 
   const save = async (event: FormEvent | null, advance = false) => {
@@ -1134,10 +1116,7 @@ export function StockCardsPage() {
                       <CCol md={3}><ReadField label="Alış Fiyatı" value={`${money(draft.purchasePrice)} TL`} /></CCol>
                       <CCol md={3}><ReadField label="Mağaza Satış Fiyatı" value={`${money(draft.storePrice)} TL`} /></CCol>
                       <CCol md={3}><ReadField label="Web Satış Fiyatı" value={`${money(draft.webPrice)} TL`} /></CCol>
-                      <CCol md={3}><ReadField label="Bayi Fiyatı" value={`${money(draft.dealerPrice)} TL`} /></CCol>
-                      <CCol md={3}><ReadField label="B2B Min. Sipariş" value={draft.b2bMinOrderQuantity} /></CCol>
                       <CCol md={3}><ReadField label="B2C Vitrin" value={draft.isPublishedOnB2C ? 'Yayında' : 'Kapalı'} /></CCol>
-                      <CCol md={3}><ReadField label="B2B Portal" value={draft.isPublishedOnB2B ? 'Yayında' : 'Kapalı'} /></CCol>
                       <CCol md={6}><ReadField label="Vitrin Adresi (Slug)" value={draft.slug} /></CCol>
                     </CRow>
                   ) : (
@@ -1181,31 +1160,6 @@ export function StockCardsPage() {
                           />
                           <div className="form-text">0 ise mağaza fiyatı kullanılır</div>
                         </CCol>
-                        <CCol md={3}>
-                          <CFormLabel htmlFor="stock-card-dealer-price">Bayi Fiyatı (TL)</CFormLabel>
-                          <CFormInput
-                            size="sm"
-                            id="stock-card-dealer-price"
-                            type="number"
-                            min="0"
-                            step="0.01"
-                            value={draft.dealerPrice}
-                            onChange={event => setDraft(current => ({ ...current, dealerPrice: event.target.value }))}
-                          />
-                          <div className="form-text">0 ise mağaza fiyatı kullanılır</div>
-                        </CCol>
-                        <CCol md={3}>
-                          <CFormLabel htmlFor="stock-card-min-order">B2B Min. Adet</CFormLabel>
-                          <CFormInput
-                            size="sm"
-                            id="stock-card-min-order"
-                            type="number"
-                            min="1"
-                            step="1"
-                            value={draft.b2bMinOrderQuantity}
-                            onChange={event => setDraft(current => ({ ...current, b2bMinOrderQuantity: event.target.value }))}
-                          />
-                        </CCol>
                         <CCol md={4}>
                           <CFormLabel htmlFor="stock-card-slug">Vitrin Adresi (Slug)</CFormLabel>
                           <CFormInput
@@ -1219,7 +1173,6 @@ export function StockCardsPage() {
                         </CCol>
                         <CCol md={4} className="d-flex align-items-end gap-3 pb-1">
                           <CFormCheck id="stock-card-b2c" label="B2C Yayınla" checked={draft.isPublishedOnB2C} onChange={event => setDraft(current => ({ ...current, isPublishedOnB2C: event.target.checked }))} />
-                          <CFormCheck id="stock-card-b2b" label="B2B Yayınla" checked={draft.isPublishedOnB2B} onChange={event => setDraft(current => ({ ...current, isPublishedOnB2B: event.target.checked }))} />
                         </CCol>
                         <CCol xs={12}>
                           <CFormLabel htmlFor="stock-card-web">Vitrin Açıklaması</CFormLabel>
@@ -1230,7 +1183,7 @@ export function StockCardsPage() {
                   )}
 
                   <div>
-                    <h4 className="h6 fw-semibold mb-2">Satış Kanalları (B2C, B2B, Pazaryeri)</h4>
+                    <h4 className="h6 fw-semibold mb-2">Satış Kanalları (B2C, Pazaryeri)</h4>
                     {isNew
                       ? <CAlert color="info" className="mb-0 py-2 small">Kanal fiyatları, kart kaydedildikten sonra açılır.</CAlert>
                       : <ChannelPricesPage fixedStockCardId={String(editor)} />}
@@ -1611,13 +1564,6 @@ export function StockCardsPage() {
       align: 'end',
       render: row => `${money(row.webPrice)} TL`,
       sortValue: row => row.webPrice,
-    },
-    {
-      key: 'dealerPrice',
-      label: 'Bayi Fiyatı',
-      align: 'end',
-      render: row => `${money(row.dealerPrice)} TL`,
-      sortValue: row => row.dealerPrice,
     },
     {
       key: 'status',

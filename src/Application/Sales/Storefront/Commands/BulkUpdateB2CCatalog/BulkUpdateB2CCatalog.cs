@@ -136,14 +136,12 @@ public class BulkUpdateB2CCatalogCommandHandler : IRequestHandler<BulkUpdateB2CC
             {
                 case B2CCatalogBulkAction.Publish:
                     await StockCardStorefront.ApplyAsync(
-                        _context, card, card.Slug, card.WebDescription, true, card.IsPublishedOnB2B,
-                        card.B2BMinOrderQuantity, cancellationToken);
+                        _context, card, card.Slug, card.WebDescription, true, cancellationToken);
                     listing.IsPublished = true;
                     break;
                 case B2CCatalogBulkAction.Unpublish:
                     await StockCardStorefront.ApplyAsync(
-                        _context, card, card.Slug, card.WebDescription, false, card.IsPublishedOnB2B,
-                        card.B2BMinOrderQuantity, cancellationToken);
+                        _context, card, card.Slug, card.WebDescription, false, cancellationToken);
                     listing.IsPublished = false;
                     listing.IsFeatured = false;
                     break;
@@ -154,8 +152,7 @@ public class BulkUpdateB2CCatalogCommandHandler : IRequestHandler<BulkUpdateB2CC
                     if (!listing.IsPublished)
                     {
                         await StockCardStorefront.ApplyAsync(
-                            _context, card, card.Slug, card.WebDescription, true, card.IsPublishedOnB2B,
-                            card.B2BMinOrderQuantity, cancellationToken);
+                            _context, card, card.Slug, card.WebDescription, true, cancellationToken);
                         listing.IsPublished = true;
                     }
 

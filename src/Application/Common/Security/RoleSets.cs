@@ -29,7 +29,7 @@ public static class RoleSets
     /// <summary>Stok raporları (stok ekstresi, envanter değeri, stok defteri).</summary>
     public const string StockReports = Roles.Administrator + "," + Roles.StockClerk + "," + Roles.Finance;
 
-    /// <summary>Müşteri/tedarikçi okuma ve bayi ataması.</summary>
+    /// <summary>Müşteri/tedarikçi okuma.</summary>
     public const string PartiesRead = Roles.Administrator + "," + Roles.Finance + "," + Roles.B2CManager;
 
     /// <summary>Müşteri/tedarikçi yazma, tahsilat, ödeme, açılış bakiyesi.</summary>

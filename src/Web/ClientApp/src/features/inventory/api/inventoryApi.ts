@@ -264,7 +264,6 @@ export type StockCardListItem = {
   purchasePrice: number;
   storePrice: number;
   webPrice: number;
-  dealerPrice: number;
   isActive: boolean;
 };
 
@@ -332,7 +331,6 @@ export type StockCardDetailDto = {
   purchasePrice: number;
   storePrice: number;
   webPrice: number;
-  dealerPrice: number;
   purchaseDiscountRate: number;
   salesDiscountRate: number;
   preferredSupplierId: number | null;
@@ -346,9 +344,6 @@ export type StockCardDetailDto = {
   slug: string | null;
   webDescription: string | null;
   isPublishedOnB2C: boolean;
-  isPublishedOnB2B: boolean;
-  b2bMinOrderQuantity?: number;
-  b2BMinOrderQuantity?: number;
   balances: StockCardBalanceDto[];
   movements: StockCardMovementDto[];
   purchases: StockCardPurchaseDto[];

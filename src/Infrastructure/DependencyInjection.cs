@@ -110,7 +110,7 @@ public static class DependencyInjection
             .AddApiEndpoints();
 
         builder.Services.AddSingleton(TimeProvider.System);
-        builder.Services.AddSingleton<IDealerPasswordHasher, DealerPasswordHasher>();
+        builder.Services.AddSingleton<IPortalPasswordHasher, PortalPasswordHasher>();
         var dataProtection = builder.Services.AddDataProtection().SetApplicationName("Tasko");
         // Derleme sırasındaki OpenAPI üretimi (GetDocument.Insider) veritabanına bağlanmamalı.
         if (System.Reflection.Assembly.GetEntryAssembly()?.GetName().Name != "GetDocument.Insider")
@@ -119,7 +119,6 @@ public static class DependencyInjection
         }
 
         builder.Services.AddSingleton<ISecretProtector, SecretProtector>();
-        builder.Services.AddSingleton<IDealerSession, DealerSession>();
         builder.Services.AddSingleton<IStorefrontCustomerSession, StorefrontCustomerSession>();
         builder.Services.AddTransient<IIdentityService, IdentityService>();
     }

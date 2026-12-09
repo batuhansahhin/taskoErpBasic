@@ -3,7 +3,6 @@ using Tasko.Application.Parties;
 using Tasko.Application.Parties.Customers.Commands.CreateCustomer;
 using Tasko.Application.Parties.Customers.Commands.DeleteCustomer;
 using Tasko.Application.Parties.Customers.Commands.UpdateCustomer;
-using Tasko.Application.Parties.Customers.Commands.SetCustomerDealer;
 using Tasko.Application.Parties.Customers.Commands.RecordCustomerCollection;
 using Tasko.Application.Parties.Customers.Commands.RecordCustomerOpeningBalance;
 using Tasko.Application.Parties.Customers.Queries.GetCustomerDetail;
@@ -30,7 +29,6 @@ public class Customers : IEndpointGroup
         groupBuilder.MapPost(CreateCustomer);
         groupBuilder.MapPut(UpdateCustomer, "{id:int}");
         groupBuilder.MapDelete(DeleteCustomer, "{id:int}");
-        groupBuilder.MapPut(SetCustomerDealer, "{id:int}/dealer");
         groupBuilder.MapPost(RecordCustomerCollection, "{id:int}/collections");
         groupBuilder.MapPost(RecordCustomerOpeningBalance, "{id:int}/opening-balance");
     }
@@ -58,12 +56,6 @@ public class Customers : IEndpointGroup
     public static async Task<Ok<PartySummaryReportDto>> GetCustomerSummaryReport(ISender sender, int id, int? year)
     {
         return TypedResults.Ok(await sender.Send(new GetCustomerSummaryReportQuery(id, year)));
-    }
-
-    public static async Task<NoContent> SetCustomerDealer(ISender sender, int id, SetCustomerDealerCommand command)
-    {
-        await sender.Send(command with { CustomerId = id });
-        return TypedResults.NoContent();
     }
 
     public static async Task<NoContent> UpdateCustomer(ISender sender, int id, UpdateCustomerCommand command)

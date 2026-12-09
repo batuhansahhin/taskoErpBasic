@@ -15,8 +15,6 @@ internal static class StockCardStorefront
         string? slug,
         string? webDescription,
         bool publishOnB2C,
-        bool publishOnB2B,
-        int minOrderQuantity,
         CancellationToken cancellationToken)
     {
         var seed = ProductSlugs.FromText(slug) ?? ProductSlugs.FromText(card.Name);
@@ -28,8 +26,6 @@ internal static class StockCardStorefront
         card.Slug = seed is null ? null : await UniqueSlugAsync(context, card.CompanyId, card.Id, seed, cancellationToken);
         card.WebDescription = string.IsNullOrWhiteSpace(webDescription) ? null : webDescription.Trim();
         card.IsPublishedOnB2C = publishOnB2C;
-        card.IsPublishedOnB2B = publishOnB2B;
-        card.B2BMinOrderQuantity = minOrderQuantity < 1 ? 1 : minOrderQuantity;
 
         if (publishOnB2C || await context.B2CProductListings.AnyAsync(item => item.ProductId == card.Id, cancellationToken))
         {

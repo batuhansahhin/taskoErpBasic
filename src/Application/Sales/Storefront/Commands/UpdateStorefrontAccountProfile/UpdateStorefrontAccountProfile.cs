@@ -46,9 +46,9 @@ public class UpdateStorefrontAccountProfileCommandHandler : IRequestHandler<Upda
 {
     private readonly IPortalUser _portal;
     private readonly IApplicationDbContext _context;
-    private readonly IDealerPasswordHasher _passwords;
+    private readonly IPortalPasswordHasher _passwords;
 
-    public UpdateStorefrontAccountProfileCommandHandler(IApplicationDbContext context, IDealerPasswordHasher passwords, IPortalUser portal)
+    public UpdateStorefrontAccountProfileCommandHandler(IApplicationDbContext context, IPortalPasswordHasher passwords, IPortalUser portal)
     {
         _portal = portal;
         _context = context;

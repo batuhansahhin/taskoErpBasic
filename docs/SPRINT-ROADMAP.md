@@ -1,13 +1,13 @@
-# Tasko ERP Basic — Sprint Yol Haritası (B2B + B2C + ERP)
+# Tasko ERP Basic — Sprint Yol Haritası (ERP Basic + B2C, hedef v1.0)
 
 Esas: `CLAUDE.md`, `.claude/rules/backend.md`, `.claude/rules/frontend.md`, `.claude/rules/erp-po.md`.
-Kapsam kilidi: yalnız TL. POS/yazar kasa, çek/senet, döviz/kur, ÖTV, tevkifat, konaklama, seri/lot, birim çevrimi, ithalat/ihracat, fason, konsinye yoktur.
-Ürün: B2B bayi, B2C vitrin ve pazaryeri satışını tek ERP çekirdeğine bağlayan **Basic** ürünüdür. Lite ayrı üründür ve bu yol haritasında yer almaz (`docs/LITE-BACKLOG.md`).
+Kapsam kilidi: yalnız TL. B2B bayi portalı, bayi fiyatı ve bayi sipariş/limit akışları, POS/yazar kasa, çek/senet, döviz/kur, ÖTV, tevkifat, konaklama, seri/lot, birim çevrimi, ithalat/ihracat, fason, konsinye yoktur.
+Ürün: mağaza, B2C vitrin ve pazaryeri satışını tek ERP çekirdeğine bağlayan **Basic** ürünüdür. Lite ayrı üründür ve bu yol haritasında yer almaz (`docs/LITE-BACKLOG.md`).
 
 ## Tanımlı ilkeler
 
-- **Tek çekirdek:** stok, cari, kasa/banka ve finans fişi tek motordan geçer. Kanallar (mağaza, vitrin, bayi, pazaryeri) yalnız satış kaynağıdır, kendi muhasebesi yoktur.
-- **Fiyat stok kartındadır:** alış, satış ve bayi fiyatı. Fiyat listesi yoktur.
+- **Tek çekirdek:** stok, cari, kasa/banka ve finans fişi tek motordan geçer. Kanallar (mağaza, vitrin, pazaryeri) yalnız satış kaynağıdır, kendi muhasebesi yoktur.
+- **Fiyat stok kartındadır:** alış ve satış (mağaza, web) fiyatı. Fiyat listesi yoktur.
 - **Ayrı fatura ekranı yoktur:** alış belgesi mal kabulde, satış belgesi kanal satışında ele alınır ve e-arşiv havuzuna bağlanır.
 - **Dikey dilim:** her görev Domain + Migration → Application + Endpoint + Functional test → Frontend sırasıyla kapanır.
 - **Sprint sonu kapısı:** `dotnet build` (0 hata, 0 uyarı), ilgili `dotnet test`, `npx tsc --noEmit`, `npm run build`, ve sprintin kabul senaryosunun tarayıcıda uçtan uca denenmesi.
@@ -18,16 +18,15 @@ Kapsam kilidi: yalnız TL. POS/yazar kasa, çek/senet, döviz/kur, ÖTV, tevkifa
 |---|---|---|---|
 | 0 | Ürün kilidi | Kapsam, kural dosyalarının tek kaynak olması, Lite ayrımı | — |
 | 1 | Güvenlik ve yetki | Giriş, roller (Administrator, StockClerk, Finance, B2CManager), 403 testleri | 0 |
-| 2 | Firma ve tanımlar | Firma, depo, kategori, stok kartı (fiyat kartta), hizmet kartı, müşteri/tedarikçi, kasa, banka | 1 |
+| 2 | Firma ve tanımlar | Firma, depo, kategori, stok kartı (fiyat kartta), hizmet kartı, müşteri/tedarikçi, kasa, banka; B2B temizliği | 1 |
 | 3 | Stok girişi | Devir giriş, manuel giriş (tedarikçi seçilince borç oluşur), sayım farkı | 2 |
 | 4 | Finans fişi | Tek fiş motoru; tahsilat, tediye, gelen/giden havale, virman, cari devir, masraf | 2 |
 | 5 | Mağaza satışı | Satış fişi (stok ve hizmet satırları), nakit → kasa, kart → banka, veresiye → cari; stok düşer | 3, 4 |
 | 6 | Cari ekstre ve raporlar | Yürüyen bakiyeli ekstre, borç/alacak özeti, stok envanteri | 4, 5 |
 | 7 | Vitrin (B2C) ve ödeme | Katalog, sepet, sipariş; PayTR ödeme; havale onayı | 2, 4, 5 |
-| 8 | Bayi (B2B) | Bayi portalı, bayi fiyatı (karttan), veresiye sipariş, bayi ekstresi | 6, 7 |
-| 9 | Pazaryeri | Sipariş çekme, stok senkronu, komisyon ve hakediş | 5, 7 |
-| 10 | İade ve e-Arşiv | İade fişi, e-arşiv fatura havuzu | 5, 9 |
-| 11 | Canlıya geçiş | Performans, veri göçü, kurulum sihirbazı, kullanıcı kabulü | 1–10 |
+| 8 | Pazaryeri | Sipariş çekme, stok senkronu, komisyon ve hakediş | 5, 7 |
+| 9 | İade ve e-Arşiv | İade fişi (mağaza, vitrin, pazaryeri), e-arşiv fatura havuzu | 5, 7, 8 |
+| 10 | Canlıya geçiş (v1.0) | Performans, veri göçü, kurulum sihirbazı, kullanıcı kabulü | 1–9 |
 
 ---
 
@@ -63,6 +62,7 @@ Kapsam kilidi: yalnız TL. POS/yazar kasa, çek/senet, döviz/kur, ÖTV, tevkifa
 | [x] | 2.7 | Stok kartında alış, mağaza, web ve bayi fiyatı (web ve bayi 0 ise mağaza fiyatı); fiyat listeleri, `StockCardPrice` ve cari fiyat listesi alanları kaldırılır; mağaza ve web fiyatı karta taşınır | Fullstack | Vitrin, bayi ve Manuel Giriş fiyatları karttan gelir; testli |
 | [x] | 2.8 | Hizmet kartı: stok kartında `Service` tipi, stoksuz; stok fişine eklenemez | Fullstack | Hizmet satılınca stok bakiyesi oluşmaz; testli |
 | [x] | 2.9 | Lite kalıntılarının temizliği: fiyat listesi (2.7), stok kartı temin yeri / satış yeri (4.10-L), cari kart Ek Bilgiler (5.8-L) | Fullstack | Menüde ölü link yok; testler yeşil |
+| [x] | 2.10 | Mevcut B2B kod, rota ve `DealerPrice` temizliği: bayi portalı (`/bayi`), `Sales/B2B`, bayi ataması ve giriş bilgileri, stok kartında bayi fiyatı / B2B yayın / min. sipariş; kolonlar migration ile silinir. `SalesChannel.B2B`, `SalesChannelGroup.B2B`, `StockDocumentType.B2BSale` sayıları geçmiş belgeler için korunur, yeni kayıt üretmez | Fullstack | Menüde ve kodda bayi izi yok; `/bayi` açılmaz; testler yeşil |
 
 ## Sprint 3 — Stok girişi
 
@@ -112,7 +112,7 @@ Kapsam kilidi: yalnız TL. POS/yazar kasa, çek/senet, döviz/kur, ÖTV, tevkifa
 | | No | Görev | Katman | Kabul kriteri |
 |---|---|---|---|---|
 | [ ] | 6.1 | Cari ekstre: tüm hareketler, yürüyen bakiye | Fullstack | Müşteri ve tedarikçi için çalışır |
-| [ ] | 6.2 | Borç/alacak özet raporu (ay bazında) | Fullstack | Excel dışa aktarım |
+| [ ] | 6.2 | Borç/alacak özet raporu (ay bazında); satış raporunda kanal grupları Mağaza, Vitrin, Pazaryeri | Fullstack | Excel dışa aktarım |
 | [ ] | 6.3 | Stok envanter ve maliyet raporu | Fullstack | Bakiye = hareket toplamı |
 | [ ] | 6.4 | Cari kart kısayolları: Ekstre, Tahsilat, Tediye, Havale, Virman | Frontend | İlgili cari seçili açılır |
 
@@ -120,7 +120,7 @@ Kapsam kilidi: yalnız TL. POS/yazar kasa, çek/senet, döviz/kur, ÖTV, tevkifa
 
 | | No | Görev | Katman | Kabul kriteri |
 |---|---|---|---|---|
-| [ ] | 7.1 | Ortak satış servisi: kanal siparişi → stok çıkışı + müşteri cari + tahsilat | Backend | Tek kayıt yolu; testli |
+| [ ] | 7.1 | Ortak satış servisi (mağaza ve vitrin; pazaryeri 8.1'de bağlanır): kanal siparişi → stok çıkışı + müşteri cari + tahsilat | Backend | Tek kayıt yolu; testli |
 | [ ] | 7.2 | Vitrin siparişi tek transaction'da (sipariş + ERP hareketi) | Backend | Yarım kayıt oluşmaz |
 | [ ] | 7.3 | PayTR iframe token isteği ve test modu ayarı | Fullstack | Tutar kuruş olarak gönderilir |
 | [ ] | 7.4 | PayTR callback: HMAC-SHA256 doğrulama, idempotent işleme, yanıt `OK` | Backend | Aynı `merchant_oid` tek kez işlenir |
@@ -129,36 +129,27 @@ Kapsam kilidi: yalnız TL. POS/yazar kasa, çek/senet, döviz/kur, ÖTV, tevkifa
 | [ ] | 7.7 | Teslimat şekli ve taşıyıcı tanımı; müşteriye varsayılan | Fullstack | Sipariş ekranında seçilir |
 | [ ] | 7.8 | Katalog beslemesi: resim, barkod, kategori ağacı, stok ve satış fiyatı | Fullstack | Vitrin katalogu karttan okunur |
 
-## Sprint 8 — Bayi (B2B)
+## Sprint 8 — Pazaryeri
 
 | | No | Görev | Katman | Kabul kriteri |
 |---|---|---|---|---|
-| [ ] | 8.1 | Bayi portalı: giriş, katalog, sipariş | Fullstack | Bayi yalnız kendi cari verisini görür |
-| [ ] | 8.2 | Bayi fiyatı karttan; sipariş ve katalog aynı fiyatı kullanır | Backend | Testli |
-| [ ] | 8.3 | Veresiye bayi siparişi: müşteri carisine borç, risk limiti kontrolü | Fullstack | Limit aşılırsa sipariş reddedilir |
-| [ ] | 8.4 | Bayi ekstresi (portal) | Fullstack | Yalnız kendi hareketleri |
+| [ ] | 8.1 | Pazaryeri sipariş çekme (ortak satış servisi üzerinden) | Backend | Trendyol ve Hepsiburada mock ile testli |
+| [ ] | 8.2 | Stok senkronu (`MarketplaceStockSync`) | Backend | Stok değişince kuyruk güncellenir |
+| [ ] | 8.3 | Komisyon ve hakediş: kanal kârı, kargo, kesinti | Fullstack | Hakediş tutarı kanal ayarıyla eşit |
+| [ ] | 8.4 | Pazaryeri ekranları: sipariş havuzu, paketleme etiketi, eşleme | Frontend | Sabit şablon |
 
-## Sprint 9 — Pazaryeri
-
-| | No | Görev | Katman | Kabul kriteri |
-|---|---|---|---|---|
-| [ ] | 9.1 | Pazaryeri sipariş çekme (ortak satış servisi üzerinden) | Backend | Trendyol ve Hepsiburada mock ile testli |
-| [ ] | 9.2 | Stok senkronu (`MarketplaceStockSync`) | Backend | Stok değişince kuyruk güncellenir |
-| [ ] | 9.3 | Komisyon ve hakediş: kanal kârı, kargo, kesinti | Fullstack | Hakediş tutarı kanal ayarıyla eşit |
-| [ ] | 9.4 | Pazaryeri ekranları: sipariş havuzu, paketleme etiketi, eşleme | Frontend | Sabit şablon |
-
-## Sprint 10 — İade ve e-Arşiv
+## Sprint 9 — İade ve e-Arşiv
 
 | | No | Görev | Katman | Kabul kriteri |
 |---|---|---|---|---|
-| [ ] | 10.1 | İade fişi: stok girişi ve müşteri carisine alacak | Fullstack | Satış belgesine bağlı |
-| [ ] | 10.2 | e-Arşiv fatura havuzu: satış ve iadelerden fatura üretimi | Fullstack | Tek fatura, iptal yolu testli |
+| [ ] | 9.1 | İade fişi (mağaza, vitrin, pazaryeri): stok girişi ve müşteri carisine alacak | Fullstack | Satış belgesine bağlı |
+| [ ] | 9.2 | e-Arşiv fatura havuzu: satış ve iadelerden fatura üretimi | Fullstack | Tek fatura, iptal yolu testli |
 
-## Sprint 11 — Canlıya geçiş
+## Sprint 10 — Canlıya geçiş (v1.0)
 
 | | No | Görev | Katman | Kabul kriteri |
 |---|---|---|---|---|
-| [ ] | 11.1 | Performans ölçümü ve sorgu iyileştirmesi | Backend | Liste uçları hedef süre içinde |
-| [ ] | 11.2 | Kurulum sihirbazı: firma → kullanıcı → kart → bakiye sırası | Fullstack | Sıra dışı adımda uyarı |
-| [ ] | 11.3 | Veri göçü kontrol listesi ve doğrulama raporu | Backend | Bakiye karşılaştırması sıfır fark |
-| [ ] | 11.4 | Kullanıcı kabul testi ve yayın | Doküman | Kabul tutanağı imzalı |
+| [ ] | 10.1 | Performans ölçümü ve sorgu iyileştirmesi | Backend | Liste uçları hedef süre içinde |
+| [ ] | 10.2 | Kurulum sihirbazı: firma → kullanıcı → kart → bakiye sırası | Fullstack | Sıra dışı adımda uyarı |
+| [ ] | 10.3 | Veri göçü kontrol listesi ve doğrulama raporu | Backend | Bakiye karşılaştırması sıfır fark |
+| [ ] | 10.4 | Kullanıcı kabul testi ve yayın | Doküman | Kabul tutanağı imzalı |

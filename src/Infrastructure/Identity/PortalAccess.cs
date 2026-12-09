@@ -4,30 +4,14 @@ using Microsoft.AspNetCore.Identity;
 
 namespace Tasko.Infrastructure.Identity;
 
-public class DealerPasswordHasher : IDealerPasswordHasher
+public class PortalPasswordHasher : IPortalPasswordHasher
 {
-    private readonly PasswordHasher<DealerPasswordHasher> _hasher = new();
+    private readonly PasswordHasher<PortalPasswordHasher> _hasher = new();
 
     public string Hash(string password) => _hasher.HashPassword(this, password);
 
     public bool Verify(string hash, string password)
         => _hasher.VerifyHashedPassword(this, hash, password) != PasswordVerificationResult.Failed;
-}
-
-public class DealerSession : IDealerSession
-{
-    private readonly IDataProtector _protector;
-
-    public DealerSession(IDataProtectionProvider provider)
-    {
-        _protector = provider.CreateProtector("Tasko.B2B.DealerSession");
-    }
-
-    public string Protect(int customerId, DateTimeOffset expiresAt)
-        => _protector.Protect($"{customerId}|{expiresAt.UtcTicks}");
-
-    public bool TryRead(string token, out int customerId)
-        => StorefrontSessionReader.TryRead(_protector, token, out customerId);
 }
 
 public class StorefrontCustomerSession : IStorefrontCustomerSession

@@ -136,7 +136,6 @@ public class CampaignApiTests
             PurchasePrice = detail.PurchasePrice,
             StorePrice = detail.StorePrice,
             WebPrice = detail.WebPrice,
-            DealerPrice = detail.DealerPrice,
             Slug = slug,
             WebDescription = "Kampanya",
             IsPublishedOnB2C = true

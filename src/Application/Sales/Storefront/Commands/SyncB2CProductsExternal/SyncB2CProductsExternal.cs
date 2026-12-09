@@ -116,8 +116,7 @@ public class SyncB2CProductsExternalCommandHandler : IRequestHandler<SyncB2CProd
             if (item.IsPublished is bool publish)
             {
                 await StockCardStorefront.ApplyAsync(
-                    _context, card, card.Slug, card.WebDescription, publish, card.IsPublishedOnB2B,
-                    card.B2BMinOrderQuantity, cancellationToken);
+                    _context, card, card.Slug, card.WebDescription, publish, cancellationToken);
                 listing.IsPublished = publish;
                 if (!publish)
                 {

@@ -95,8 +95,7 @@ public class ImportB2CCatalogExcelCommandHandler : IRequestHandler<ImportB2CCata
             if (row.IsPublished is bool publish)
             {
                 await StockCardStorefront.ApplyAsync(
-                    _context, card, card.Slug, card.WebDescription, publish, card.IsPublishedOnB2B,
-                    card.B2BMinOrderQuantity, cancellationToken);
+                    _context, card, card.Slug, card.WebDescription, publish, cancellationToken);
                 listing.IsPublished = publish;
                 if (!publish)
                 {
@@ -109,8 +108,7 @@ public class ImportB2CCatalogExcelCommandHandler : IRequestHandler<ImportB2CCata
                 if (featured && !listing.IsPublished)
                 {
                     await StockCardStorefront.ApplyAsync(
-                        _context, card, card.Slug, card.WebDescription, true, card.IsPublishedOnB2B,
-                        card.B2BMinOrderQuantity, cancellationToken);
+                        _context, card, card.Slug, card.WebDescription, true, cancellationToken);
                     listing.IsPublished = true;
                 }
 

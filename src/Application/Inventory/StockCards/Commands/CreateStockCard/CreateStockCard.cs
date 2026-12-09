@@ -53,8 +53,6 @@ public record CreateStockCardCommand : IRequest<int>
 
     public decimal WebPrice { get; init; }
 
-    public decimal DealerPrice { get; init; }
-
     public decimal PurchaseDiscountRate { get; init; }
 
     public decimal SalesDiscountRate { get; init; }
@@ -69,9 +67,6 @@ public record CreateStockCardCommand : IRequest<int>
 
     public bool IsPublishedOnB2C { get; init; }
 
-    public bool IsPublishedOnB2B { get; init; }
-
-    public int B2BMinOrderQuantity { get; init; } = 1;
 }
 
 public record BundleComponentInput
@@ -120,7 +115,6 @@ public class CreateStockCardCommandHandler : IRequestHandler<CreateStockCardComm
             PurchasePrice = request.PurchasePrice,
             StorePrice = request.StorePrice,
             WebPrice = request.WebPrice,
-            DealerPrice = request.DealerPrice,
             PurchaseDiscountRate = request.PurchaseDiscountRate,
             SalesDiscountRate = request.SalesDiscountRate,
             PreferredSupplierId = request.PreferredSupplierId is > 0 ? request.PreferredSupplierId : null,
@@ -133,8 +127,6 @@ public class CreateStockCardCommandHandler : IRequestHandler<CreateStockCardComm
             request.Slug,
             request.WebDescription,
             request.IsPublishedOnB2C,
-            request.IsPublishedOnB2B,
-            request.B2BMinOrderQuantity,
             cancellationToken);
 
         await _context.ExecuteInTransactionAsync(async ct =>
