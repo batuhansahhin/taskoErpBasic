@@ -13,6 +13,8 @@
   --cui-info: #0C2340;
   --cui-info-rgb: 12, 35, 64;
   --cui-link-color: #0C2340;
+  --cui-success: #15803D;
+  --cui-success-rgb: 21, 128, 61;
   --cui-link-hover-color: #163A63;
 
   --cui-body-bg: #F7F8FA;
@@ -63,6 +65,15 @@
   --cui-footer-color: #526277;
   --cui-footer-min-height: 44px;
 
+  // Brand gradients (identical in light and dark; text on them is white)
+  --tasko-gradient-brand: linear-gradient(135deg, #0F5C8E 0%, #2E86DE 100%);
+  --tasko-gradient-hero: linear-gradient(125deg, #0B4A73 0%, #0F5C8E 52%, #1D70B8 100%);
+  --tasko-gradient-kpi-1: linear-gradient(135deg, #0D4F7A 0%, #1565A0 100%);
+  --tasko-gradient-kpi-2: linear-gradient(135deg, #135E96 0%, #1D70B8 100%);
+  --tasko-gradient-kpi-3: linear-gradient(135deg, #1969AA 0%, #247EC9 100%);
+  --tasko-gradient-kpi-4: linear-gradient(135deg, #1D70B8 0%, #2E86DE 100%);
+  --tasko-border-strong: #CBD5E1;
+  --tasko-on-light-fill: #1A1D23; // text on yellow / light-blue fills (white is < 3:1)
   // Tasko accent tokens
   --tasko-accent-mid: #163A63;
   --tasko-accent-bright: #1D70B8;
@@ -73,12 +84,15 @@
 }
 
 [data-coreui-theme="dark"] {
+  --tasko-border-strong: #3A404C;
   --cui-primary: #2F71E3;
   --cui-primary-rgb: 47, 113, 227;
   --cui-primary-text-emphasis: #FFFFFF;
   --cui-primary-bg-subtle: rgba(47, 113, 227, 0.14);
   --cui-primary-border-subtle: rgba(47, 113, 227, 0.35);
   --cui-link-color: #60A5FA;
+  --cui-success: #15803D;
+  --cui-success-rgb: 21, 128, 61;
   --cui-link-hover-color: #93C5FD;
 
   --cui-body-bg: #070708;
@@ -199,8 +213,8 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    background: linear-gradient(135deg, #0F5C8E 0%, #2E86DE 100%);
-    color: #FFFFFF;
+    background: var(--tasko-gradient-brand);
+    color: var(--cui-white);
     flex: 0 0 auto;
     box-shadow: 0 3px 8px rgba(15, 92, 142, 0.25);
   }
@@ -329,16 +343,6 @@
       margin-top: 0.1rem;
       margin-bottom: 0.25rem;
     }
-
-    .tasko-nav-subheading {
-      font-size: 0.68rem;
-      font-weight: 700;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      color: var(--cui-sidebar-nav-title-color);
-      padding: 0.5rem 0.65rem 0.2rem;
-    }
-
     .tasko-nav-badge {
       margin-left: auto;
       font-size: 0.7rem;
@@ -385,7 +389,7 @@
       width: 0.5rem;
       height: 0.5rem;
       border-radius: 999px;
-      background: #16A34A;
+      background: var(--cui-success);
       box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.16);
     }
 
@@ -620,8 +624,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #0F5C8E 0%, #2E86DE 100%);
-  color: #FFFFFF;
+  background: var(--tasko-gradient-brand);
+  color: var(--cui-white);
 }
 
 @media (max-width: 991.98px) {
@@ -644,8 +648,8 @@
 
 .tasko-hero {
   border-radius: 1rem !important;
-  background: linear-gradient(125deg, #0B4A73 0%, #0F5C8E 52%, #1D70B8 100%) !important;
-  color: #FFFFFF;
+  background: var(--tasko-gradient-hero) !important;
+  color: var(--cui-white);
   box-shadow: 0 10px 24px rgba(15, 92, 142, 0.18);
 
   .text-white-75 {
@@ -661,7 +665,7 @@
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.16);
   border: 1px solid rgba(255, 255, 255, 0.28);
-  color: #FFFFFF;
+  color: var(--cui-white);
   font-size: 0.84rem;
   font-weight: 600;
   text-decoration: none;
@@ -669,7 +673,7 @@
 
   &:hover {
     background: rgba(255, 255, 255, 0.26);
-    color: #FFFFFF;
+    color: var(--cui-white);
     transform: translateY(-1px);
   }
 }
@@ -690,7 +694,7 @@
     font-size: 1.55rem;
     font-weight: 700;
     line-height: 1.1;
-    color: #FFFFFF;
+    color: var(--cui-white);
   }
 
   small {
@@ -712,7 +716,7 @@
   overflow: hidden;
   min-height: 7.5rem;
   border-radius: 0.85rem !important;
-  color: #FFFFFF;
+  color: var(--cui-white);
   box-shadow: 0 6px 16px rgba(15, 92, 142, 0.14);
   transition: transform 0.14s ease, box-shadow 0.14s ease;
 
@@ -722,19 +726,19 @@
   }
 
   &.tone-1 {
-    background: linear-gradient(135deg, #0D4F7A 0%, #1565A0 100%) !important;
+    background: var(--tasko-gradient-kpi-1) !important;
   }
 
   &.tone-2 {
-    background: linear-gradient(135deg, #135E96 0%, #1D70B8 100%) !important;
+    background: var(--tasko-gradient-kpi-2) !important;
   }
 
   &.tone-3 {
-    background: linear-gradient(135deg, #1969AA 0%, #247EC9 100%) !important;
+    background: var(--tasko-gradient-kpi-3) !important;
   }
 
   &.tone-4 {
-    background: linear-gradient(135deg, #1D70B8 0%, #2E86DE 100%) !important;
+    background: var(--tasko-gradient-kpi-4) !important;
   }
 
   .kpi-label {
@@ -750,7 +754,7 @@
     font-family: "Outfit", sans-serif;
     font-size: 1.55rem;
     font-weight: 700;
-    color: #FFFFFF;
+    color: var(--cui-white);
     position: relative;
     z-index: 1;
   }
@@ -766,7 +770,7 @@
     position: absolute;
     right: 0.65rem;
     bottom: 0.45rem;
-    color: #FFFFFF;
+    color: var(--cui-white);
     opacity: 0.16;
     pointer-events: none;
   }
@@ -1027,7 +1031,7 @@
   &:hover {
     background: var(--cui-body-bg) !important;
     color: var(--cui-primary) !important;
-    border-color: #CBD5E1 !important;
+    border-color: var(--tasko-border-strong) !important;
   }
 }
 
@@ -1065,22 +1069,6 @@
   }
 }
 
-.tasko-toolbar-filters {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-}
-
-.tasko-pill-select {
-  width: auto !important;
-  min-width: 11rem;
-  border-radius: 999px !important;
-  font-size: 0.84rem !important;
-  border-color: var(--cui-border-color) !important;
-  cursor: pointer;
-}
-
 // ── Clickable Table & Row Actions ────────────────────────────────────────────
 
 .tasko-clickable-table tbody tr.tasko-clickable-row {
@@ -1089,31 +1077,6 @@
 
   &:hover > td {
     background-color: color-mix(in srgb, var(--cui-primary) 8%, transparent) !important;
-  }
-}
-
-.tasko-row-btn {
-  border: 1px solid var(--cui-border-color) !important;
-  background: var(--cui-card-bg) !important;
-  color: var(--cui-secondary-color) !important;
-  font-size: 0.78rem !important;
-  padding: 0.25rem 0.6rem !important;
-
-  &:hover {
-    color: var(--cui-body-color) !important;
-    background: var(--cui-body-bg) !important;
-  }
-}
-
-.tasko-row-btn-primary {
-  font-size: 0.78rem !important;
-  padding: 0.25rem 0.65rem !important;
-  background: var(--cui-primary-bg-subtle) !important;
-  color: var(--cui-primary) !important;
-
-  &:hover {
-    background: var(--cui-primary) !important;
-    color: #FFFFFF !important;
   }
 }
 
@@ -1135,33 +1098,33 @@
   }
 
   &.tone-success {
-    background: #ECFDF5 !important;
-    color: #047857 !important;
-    border: 1px solid #A7F3D0;
+    background: var(--cui-success-bg-subtle) !important;
+    color: var(--cui-success-text-emphasis) !important;
+    border: 1px solid var(--cui-success-border-subtle);
   }
 
   &.tone-info {
-    background: #EAF3FA !important;
-    color: #0F5C8E !important;
-    border: 1px solid #BFDBFE;
+    background: var(--cui-primary-bg-subtle) !important;
+    color: var(--cui-link-color) !important;
+    border: 1px solid var(--cui-primary-border-subtle);
   }
 
   &.tone-secondary {
-    background: #F1F5F9 !important;
-    color: #475569 !important;
-    border: 1px solid #E2E8F0;
+    background: var(--cui-tertiary-bg) !important;
+    color: var(--cui-secondary-color) !important;
+    border: 1px solid var(--cui-border-color);
   }
 
   &.tone-warning {
-    background: #FFFBEB !important;
-    color: #B45309 !important;
-    border: 1px solid #FDE68A;
+    background: var(--cui-warning-bg-subtle) !important;
+    color: var(--cui-warning-text-emphasis) !important;
+    border: 1px solid var(--cui-warning-border-subtle);
   }
 
   &.tone-danger {
-    background: #FEF2F2 !important;
-    color: #B91C1C !important;
-    border: 1px solid #FECACA;
+    background: var(--cui-danger-bg-subtle) !important;
+    color: var(--cui-danger-text-emphasis) !important;
+    border: 1px solid var(--cui-danger-border-subtle);
   }
 }
 
@@ -1175,90 +1138,12 @@
   flex-wrap: wrap;
 }
 
-// ── Highlight Strip & Tabs (Stock Card Detail) ───────────────────────────────
-
-.tasko-highlight-grid {
-  display: grid;
-  grid-template-columns: auto repeat(5, minmax(0, 1fr));
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.85rem 1.15rem !important;
-}
-
-.tasko-tabs-header {
-  padding: 0.65rem 1.25rem 0;
-  border-bottom: 1px solid var(--cui-border-color);
-  background: color-mix(in srgb, var(--cui-body-bg) 45%, var(--cui-card-bg));
-}
-
-.tasko-nav-tabs {
-  border-bottom: 0 !important;
-  gap: 0.25rem;
-
-  .nav-link {
-    cursor: pointer;
-    font-size: 0.86rem;
-    font-weight: 600;
-    color: var(--cui-secondary-color);
-    border: 1px solid transparent;
-    border-top-left-radius: 0.55rem;
-    border-top-right-radius: 0.55rem;
-    padding: 0.55rem 1rem;
-
-    &:hover {
-      color: var(--cui-primary);
-    }
-
-    &.active {
-      color: var(--cui-primary) !important;
-      background: var(--cui-card-bg) !important;
-      border-color: var(--cui-border-color) var(--cui-border-color) var(--cui-card-bg) !important;
-    }
-  }
-}
-
-@media (max-width: 991.98px) {
-  .tasko-highlight-grid {
-    grid-template-columns: 1fr 1fr;
-  }
-}
+@media (max-width: 991.98px) {}
 
 // =============================================================================
 // Tasko ERP — CoreUI Semantic Element Defaults & Legacy Token Aliases (Faz 4)
 // Ensures all remaining /panel screens & B2C/B2B pages render cleanly without PicoCSS
 // =============================================================================
-
-:root,
-[data-coreui-theme="light"] {
-  --pico-background-color: var(--cui-body-bg);
-  --pico-card-background-color: var(--cui-card-bg);
-  --pico-color: var(--cui-body-color);
-  --pico-contrast: var(--cui-body-color);
-  --pico-muted-color: var(--cui-secondary-color);
-  --pico-muted-border-color: var(--cui-border-color);
-  --pico-table-border-color: var(--cui-border-color);
-  --pico-primary: var(--cui-primary);
-  --pico-primary-background: var(--cui-primary);
-  --pico-primary-hover: var(--tasko-accent-mid);
-  --pico-primary-border: var(--cui-primary);
-  --pico-border-radius: 0.5rem;
-  --pico-del-color: #DC2626;
-  --pico-font-family-sans-serif: var(--cui-font-sans-serif);
-  --pico-font-family-headings: "Outfit", sans-serif;
-  --pico-font-family-monospace: var(--cui-font-monospace);
-}
-
-[data-coreui-theme="dark"] {
-  --pico-background-color: var(--cui-body-bg);
-  --pico-card-background-color: var(--cui-card-bg);
-  --pico-color: var(--cui-body-color);
-  --pico-contrast: var(--cui-body-color);
-  --pico-muted-color: var(--cui-secondary-color);
-  --pico-muted-border-color: var(--cui-border-color);
-  --pico-table-border-color: var(--cui-border-color);
-  --pico-primary: var(--cui-primary);
-  --pico-del-color: #F05050;
-}
 
 // Clean CoreUI-consistent styling for native HTML controls on remaining /panel pages
 .tasko-cui-body {
@@ -1304,60 +1189,7 @@
       background-color: var(--cui-body-bg);
       opacity: 0.85;
     }
-  }
-
-  label:not(.form-label):not(.form-check-label):not(.search-box):not(.toolbar-search) {
-    display: block;
-    font-size: 0.84rem;
-    font-weight: 500;
-    color: var(--cui-body-color);
-
-    > input:not([type="checkbox"]):not([type="radio"]),
-    > select,
-    > textarea {
-      margin-top: 0.3rem;
-    }
-  }
-
-  button:not(.btn):not(.btn-close):not(.nav-link):not(.nav-group-toggle):not(.dropdown-item):not(.drawer-backdrop):not(.search-clear) {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.35rem;
-    padding: 0.45rem 0.9rem;
-    font-size: 0.85rem;
-    font-weight: 600;
-    border-radius: 0.5rem;
-    border: 1px solid var(--cui-primary);
-    background: var(--cui-primary);
-    color: #FFFFFF;
-    cursor: pointer;
-    transition: background-color 0.14s ease, border-color 0.14s ease;
-
-    &:hover:not(:disabled) {
-      background: var(--tasko-accent-mid);
-      border-color: var(--tasko-accent-mid);
-    }
-
-    &:disabled {
-      opacity: 0.55;
-      cursor: not-allowed;
-    }
-
-    &.secondary {
-      background: var(--cui-card-bg);
-      color: var(--cui-body-color);
-      border-color: var(--cui-border-color);
-
-      &:hover:not(:disabled) {
-        background: var(--cui-body-bg);
-        color: var(--cui-primary);
-        border-color: #CBD5E1;
-      }
-    }
-  }
-
-  table:not(.table) {
+  }  table:not(.table) {
     width: 100%;
     border-collapse: collapse;
     background: var(--cui-card-bg);
@@ -1404,9 +1236,9 @@
   p[role="alert"] {
     padding: 0.7rem 1rem;
     border-radius: 0.55rem;
-    background: #FEF2F2;
-    border: 1px solid #FECACA;
-    color: #B91C1C;
+    background: var(--cui-danger-bg-subtle);
+    border: 1px solid var(--cui-danger-border-subtle);
+    color: var(--cui-danger-text-emphasis);
     font-size: 0.86rem;
     font-weight: 500;
   }
@@ -1483,8 +1315,8 @@
     }
 
     &.text-danger:hover:not(:disabled) {
-      background: #FEF2F2;
-      color: #B91C1C !important;
+      background: var(--cui-danger-bg-subtle);
+      color: var(--cui-danger-text-emphasis) !important;
     }
   }
 }
@@ -1588,35 +1420,6 @@
     word-break: break-word;
   }
 }
-
-// Edit Mode: Dense ERP Controls (max-height 34px)
-.tasko-dense-form {
-  .form-label {
-    font-size: 0.75rem;
-    font-weight: 600;
-    color: var(--cui-secondary-color);
-    margin-bottom: 0.2rem;
-  }
-
-  .form-control-sm,
-  .form-select-sm,
-  .adorned-select select {
-    height: 34px;
-    max-height: 34px;
-    font-size: 0.84rem;
-    padding-top: 0.25rem;
-    padding-bottom: 0.25rem;
-  }
-
-  .form-check-label {
-    font-size: 0.82rem;
-  }
-
-  textarea.form-control {
-    font-size: 0.84rem;
-  }
-}
-
 @media (max-width: 991.98px) {
   .tasko-vertical-shell {
     grid-template-columns: 1fr;
@@ -1649,7 +1452,7 @@
     scrollbar-color: transparent transparent;
 
     &:hover {
-      scrollbar-color: #CBD5E1 transparent;
+      scrollbar-color: var(--tasko-border-strong) transparent;
     }
 
     &::-webkit-scrollbar {
@@ -1666,14 +1469,14 @@
     }
 
     &:hover::-webkit-scrollbar-thumb {
-      background: #CBD5E1;
+      background: var(--tasko-border-strong);
     }
   }
 
   .sidebar-footer {
     padding: 0.7rem 0.9rem;
     gap: 0.65rem;
-    background: #FFFFFF;
+    background: var(--tasko-surface);
   }
 
   .tasko-sidebar-shortcuts {
@@ -1683,7 +1486,7 @@
 
 .tasko-cui-card {
   box-shadow: none !important;
-  border: 1px solid #E2E8F0 !important;
+  border: 1px solid var(--cui-border-color) !important;
   border-radius: 0.75rem !important;
 }
 
@@ -1701,20 +1504,20 @@
   align-items: center;
   gap: 0.4rem;
   font-size: 0.78rem;
-  color: #64748B;
+  color: var(--cui-secondary-color);
   margin-bottom: 0.35rem;
 
   button {
     border: 0;
     background: transparent;
     padding: 0;
-    color: #64748B;
+    color: var(--cui-secondary-color);
     font-size: inherit;
     font-weight: 500;
     cursor: pointer;
 
     &:hover {
-      color: #0F5C8E;
+      color: var(--cui-primary);
       text-decoration: underline;
     }
   }
@@ -1730,7 +1533,7 @@
     font-family: "Outfit", sans-serif;
     font-size: 1.45rem;
     font-weight: 700;
-    color: #0F172A;
+    color: var(--cui-emphasis-color);
     line-height: 1.2;
   }
 }
@@ -1740,9 +1543,9 @@
   align-items: center;
   padding: 0.2rem 0.6rem;
   border-radius: 0.45rem;
-  background: #F1F5F9;
-  border: 1px solid #E2E8F0;
-  color: #475569;
+  background: var(--cui-secondary-bg);
+  border: 1px solid var(--cui-border-color);
+  color: var(--cui-secondary-color);
   font-family: var(--cui-font-monospace);
   font-size: 0.78rem;
   font-weight: 600;
@@ -1757,12 +1560,12 @@
 .tasko-btn-ghost {
   background: transparent !important;
   border: 1px solid transparent !important;
-  color: #475569 !important;
+  color: var(--cui-secondary-color) !important;
   font-weight: 500 !important;
 
   &:hover {
-    background: #F1F5F9 !important;
-    color: #0F172A !important;
+    background: var(--cui-secondary-bg) !important;
+    color: var(--cui-emphasis-color) !important;
   }
 }
 
@@ -1771,19 +1574,19 @@
   height: 34px;
   padding: 0 !important;
   border-radius: 0.5rem !important;
-  border: 1px solid #E2E8F0 !important;
-  background: #FFFFFF !important;
-  color: #64748B !important;
+  border: 1px solid var(--cui-border-color) !important;
+  background: var(--tasko-surface) !important;
+  color: var(--cui-secondary-color) !important;
 
   &:hover {
-    border-color: #CBD5E1 !important;
-    color: #0F5C8E !important;
+    border-color: var(--tasko-border-strong) !important;
+    color: var(--cui-primary) !important;
   }
 
   &.is-saved {
-    color: #D97706 !important;
-    background: #FFFBEB !important;
-    border-color: #FDE68A !important;
+    color: var(--cui-warning-text-emphasis) !important;
+    background: var(--cui-warning-bg-subtle) !important;
+    border-color: var(--cui-warning-border-subtle) !important;
   }
 }
 
@@ -1795,7 +1598,7 @@
 
   .metric-cell {
     padding: 0 1.15rem;
-    border-left: 1px solid #E2E8F0;
+    border-left: 1px solid var(--cui-border-color);
     min-width: 0;
 
     &:first-child {
@@ -1807,7 +1610,7 @@
       display: block;
       font-size: 0.75rem;
       font-weight: 500;
-      color: #64748B;
+      color: var(--cui-secondary-color);
       margin-bottom: 0.25rem;
     }
 
@@ -1817,7 +1620,7 @@
       font-size: 0.9rem;
       font-weight: 600;
       font-variant-numeric: tabular-nums;
-      color: #0F172A;
+      color: var(--cui-emphasis-color);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -1832,8 +1635,8 @@
 
 .tasko-vertical-tabs {
   padding: 0.75rem !important;
-  background: #FFFFFF !important;
-  border-right: 1px solid #E2E8F0 !important;
+  background: var(--tasko-surface) !important;
+  border-right: 1px solid var(--cui-border-color) !important;
   gap: 0.25rem !important;
 
   .vtab-btn {
@@ -1843,32 +1646,32 @@
     padding: 0.58rem 0.75rem !important;
     border-radius: 8px !important;
     border-left: 3px solid transparent !important;
-    color: #64748B !important;
+    color: var(--cui-secondary-color) !important;
     font-size: 0.84rem !important;
     font-weight: 500 !important;
 
     &:hover {
-      background: #F8FAFC !important;
-      color: #0F172A !important;
+      background: var(--cui-tertiary-bg) !important;
+      color: var(--cui-emphasis-color) !important;
     }
 
     &.is-active {
-      background: #F0F7FF !important;
-      color: #0F5C8E !important;
-      border-left-color: #0F5C8E !important;
+      background: var(--cui-primary-bg-subtle) !important;
+      color: var(--cui-primary) !important;
+      border-left-color: var(--cui-primary) !important;
       font-weight: 600 !important;
     }
   }
 }
 
-// Spacious Calm Form Area (Uniform 38px controls, 8px radius, #CBD5E1 border)
+// Spacious Calm Form Area (Uniform 38px controls, 8px radius, strong border)
 .tasko-calm-form {
   padding: 1.5rem 1.75rem !important;
 
   .tasko-form-section {
     padding-bottom: 1.35rem;
     margin-bottom: 1.35rem;
-    border-bottom: 1px solid #E2E8F0;
+    border-bottom: 1px solid var(--cui-border-color);
 
     &:last-child {
       padding-bottom: 0;
@@ -1881,14 +1684,14 @@
     font-family: "Outfit", sans-serif;
     font-size: 0.92rem;
     font-weight: 700;
-    color: #0F172A;
+    color: var(--cui-emphasis-color);
     margin-bottom: 0.95rem;
   }
 
   .form-label {
     font-size: 0.78rem;
     font-weight: 500;
-    color: #64748B;
+    color: var(--cui-secondary-color);
     margin-bottom: 0.35rem;
   }
 
@@ -1898,21 +1701,21 @@
     height: 38px;
     max-height: 38px;
     border-radius: 8px;
-    border: 1px solid #CBD5E1;
-    background-color: #FFFFFF;
-    color: #0F172A;
+    border: 1px solid var(--tasko-border-strong);
+    background-color: var(--tasko-surface);
+    color: var(--cui-emphasis-color);
     font-size: 0.875rem;
     padding: 0.42rem 0.75rem;
 
     &:focus {
-      border-color: #0F5C8E;
+      border-color: var(--cui-primary);
       box-shadow: 0 0 0 3px rgba(15, 92, 142, 0.12);
     }
 
     &[readonly],
     &:disabled {
-      background-color: #F8FAFC;
-      color: #475569;
+      background-color: var(--cui-tertiary-bg);
+      color: var(--cui-secondary-color);
     }
   }
 
@@ -1943,8 +1746,8 @@
     gap: 1.75rem;
     padding: 0.65rem 0.95rem;
     border-radius: 8px;
-    background: #F8FAFC;
-    border: 1px solid #E2E8F0;
+    background: var(--cui-tertiary-bg);
+    border: 1px solid var(--cui-border-color);
     margin-bottom: 1rem;
 
     .form-check {
@@ -1961,15 +1764,15 @@
       cursor: pointer;
 
       &:checked {
-        background-color: #0F5C8E;
-        border-color: #0F5C8E;
+        background-color: var(--cui-primary);
+        border-color: var(--cui-primary);
       }
     }
 
     .form-check-label {
       font-size: 0.85rem;
       font-weight: 500;
-      color: #0F172A;
+      color: var(--cui-emphasis-color);
       cursor: pointer;
     }
   }
@@ -1981,16 +1784,16 @@
   justify-content: flex-end;
   gap: 0.6rem;
   padding: 0.9rem 1.75rem !important;
-  border-top: 1px solid #E2E8F0 !important;
-  background: #FFFFFF !important;
+  border-top: 1px solid var(--cui-border-color) !important;
+  background: var(--tasko-surface) !important;
 
   .btn-primary {
-    background-color: #0F5C8E !important;
-    border-color: #0F5C8E !important;
+    background-color: var(--cui-primary) !important;
+    border-color: var(--cui-primary) !important;
 
     &:hover {
-      background-color: #0B4A73 !important;
-      border-color: #0B4A73 !important;
+      background-color: var(--tasko-accent-mid) !important;
+      border-color: var(--tasko-accent-mid) !important;
     }
   }
 }
@@ -2159,39 +1962,6 @@
   &.brand-Hepsiburada { background: var(--tasko-brand-hepsiburada); }
   &.brand-Ciceksepeti { background: var(--tasko-brand-ciceksepeti); }
 }
-
-// Stitch Underline Tabs (Gold active bottom border)
-.tasko-underline-tabs {
-  display: flex;
-  align-items: center;
-  gap: 1.5rem;
-  padding: 0 1.25rem;
-  border-bottom: 1px solid var(--cui-border-color);
-  background: var(--cui-card-bg);
-
-  button {
-    border: 0 !important;
-    border-bottom: 2px solid transparent !important;
-    border-radius: 0 !important;
-    background: transparent !important;
-    padding: 0.8rem 0.1rem !important;
-    font-family: var(--tasko-font-heading);
-    font-size: 0.88rem !important;
-    font-weight: 600 !important;
-    color: var(--cui-secondary-color) !important;
-    cursor: pointer;
-
-    &:hover {
-      color: var(--cui-body-color) !important;
-    }
-
-    &.is-active {
-      color: var(--cui-body-color) !important;
-      border-bottom-color: var(--tasko-gold) !important;
-    }
-  }
-}
-
 // Channel Prices: Calculator Box + 4-Col Channel Cards + Matrix
 .tasko-calc-panel {
   background: var(--cui-body-bg);
@@ -2259,35 +2029,11 @@
       font-variant-numeric: tabular-nums;
       color: var(--cui-body-color);
 
-      &.is-positive { color: #047857; }
-      &.is-negative { color: #DC2626; }
+      &.is-positive { color: var(--cui-success-text-emphasis); }
+      &.is-negative { color: var(--cui-danger); }
     }
   }
 }
-
-.tasko-empty-state {
-  padding: 2.75rem 1.5rem;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.75rem;
-  text-align: center;
-  color: var(--cui-secondary-color);
-
-  .empty-icon {
-    width: 2.75rem;
-    height: 2.75rem;
-    border-radius: 999px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    background: var(--tasko-gold-bg);
-    border: 1px solid var(--tasko-gold-border);
-    color: var(--cui-primary);
-  }
-}
-
 @media (max-width: 1199.98px) {
   .tasko-channel-cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2510,4 +2256,19 @@
   justify-content: flex-end;
   flex-wrap: wrap;
   gap: 0.5rem;
+}
+
+// WCAG AA: active page number must stay >= 4.5:1 in both themes (dark primary #2F71E3 + white is 3.9:1)
+.pagination {
+  --cui-pagination-active-bg: var(--tasko-accent-mid);
+  --cui-pagination-active-border-color: var(--tasko-accent-mid);
+  --cui-pagination-active-color: var(--cui-white);
+}
+
+// WCAG AA: CoreUI paints white text on warning/info fills; both fall under 3:1, so use dark ink.
+.badge.bg-warning,
+.badge.bg-info,
+.btn-warning,
+.btn-info {
+  color: var(--tasko-on-light-fill) !important;
 }

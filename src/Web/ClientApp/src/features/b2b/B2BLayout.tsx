@@ -7,7 +7,7 @@ export function B2BLayout({ children }: { children: ReactNode }) {
   const session = readB2BSession();
 
   return (
-    <div className="storefront b2b-portal">
+    <div className="storefront b2b-portal" data-coreui-theme="light">
       <header className="store-top">
         <Link className="store-brand" to="/bayi">Bayi Portalı</Link>
         <span className="b2b-dealer">{session ? `${session.name} · ${session.dealerLoginCode}` : 'Toptan satış'}</span>
