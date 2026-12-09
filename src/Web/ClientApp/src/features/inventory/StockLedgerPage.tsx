@@ -42,7 +42,7 @@ const channelLabels: Record<SalesChannel, string> = {
   B2B: 'Bayi',
 };
 
-const filterChannels: SalesChannel[] = ['Store', 'Trendyol', 'Hepsiburada', 'Ciceksepeti', 'B2C', 'B2B'];
+const filterChannels: SalesChannel[] = ['Store', 'Trendyol', 'Hepsiburada', 'Ciceksepeti', 'B2C'];
 
 function money(value: number) {
   return Number(value || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 4 });

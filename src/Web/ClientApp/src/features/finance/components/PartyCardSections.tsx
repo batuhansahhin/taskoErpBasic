@@ -42,9 +42,6 @@ export type PartyCardDraft = {
   creditLimit: string;
   riskLimitAction: RiskLimitAction;
   isBlacklisted: boolean;
-  isDealer: boolean;
-  dealerCode: string;
-  dealerPassword: string;
 };
 
 
@@ -462,9 +459,8 @@ function formatTl(value: number) {
   return `${Number(value || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} TL`;
 }
 
-export function TermsSection({ draft, patch, isCustomer, dealer, riskSummary }: SectionProps & {
+export function TermsSection({ draft, patch, isCustomer, riskSummary }: SectionProps & {
   isCustomer: boolean;
-  dealer?: ReactNode;
   riskSummary?: { balance: number; openOrderTotal: number };
 }) {
   const limitNum = Number(draft.creditLimit || 0);
@@ -548,7 +544,6 @@ export function TermsSection({ draft, patch, isCustomer, dealer, riskSummary }: 
               </CCard>
             )}
           </div>
-          {dealer && <div className="pt-2 border-top d-flex flex-column gap-3">{dealer}</div>}
         </>
       )}
     </div>

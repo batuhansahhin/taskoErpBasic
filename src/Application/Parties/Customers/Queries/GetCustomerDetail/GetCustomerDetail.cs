@@ -62,9 +62,6 @@ public class GetCustomerDetailQueryHandler : IRequestHandler<GetCustomerDetailQu
             RiskLimitAction = customer.RiskLimitAction == 0 ? RiskLimitAction.Warn : customer.RiskLimitAction,
             IsBlacklisted = customer.IsBlacklisted,
             OpenOrderTotal = openOrderTotal,
-            IsB2BDealer = customer.IsB2BDealer,
-            DealerLoginCode = customer.DealerLoginCode,
-            HasDealerPassword = !string.IsNullOrWhiteSpace(customer.DealerPasswordHash),
             Balance = entries.Sum(entry => entry.Amount),
             Entries = entries
         }, customer);

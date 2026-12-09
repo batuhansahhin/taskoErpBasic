@@ -17,12 +17,6 @@ public class CustomerDetailDto : PartyCardDetailDto
 
     public decimal OpenOrderTotal { get; init; }
 
-    public bool IsB2BDealer { get; init; }
-
-    public string? DealerLoginCode { get; init; }
-
-    public bool HasDealerPassword { get; init; }
-
     public decimal Balance { get; init; }
 
     public IReadOnlyList<CustomerLedgerItemDto> Entries { get; init; } = [];

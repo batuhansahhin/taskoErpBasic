@@ -63,8 +63,6 @@ public class SaveB2CCatalogItemCommandHandler : IRequestHandler<SaveB2CCatalogIt
             card.Slug,
             card.WebDescription,
             request.IsPublished,
-            card.IsPublishedOnB2B,
-            card.B2BMinOrderQuantity,
             cancellationToken);
 
         var listing = await B2CIsolatedStore.GetOrCreateListingAsync(_context, card, B2CIsolatedStore.SourcePanel, cancellationToken);

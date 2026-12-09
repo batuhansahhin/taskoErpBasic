@@ -111,7 +111,6 @@ export function navigation(isDev: boolean): NavItem[] {
           roles: ['Administrator', 'StockClerk', 'B2CManager'],
           children: marketplace,
         },
-        { id: 'b2b-portal', title: 'B2B Bayi Portalı', href: '/bayi', roles: channels },
       ],
     },
     {

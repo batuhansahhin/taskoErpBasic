@@ -1,6 +1,6 @@
 export const PANEL_BASE = '/panel';
 
-export type AppSurface = 'storefront' | 'panel' | 'b2b';
+export type AppSurface = 'storefront' | 'panel';
 
 /** Join PANEL_BASE with a panel-relative path (e.g. '/stok/kartlar' → '/panel/stok/kartlar'). */
 export function panelPath(path = '/'): string {
@@ -39,13 +39,9 @@ export function isPanelAuthPath(pathname: string): boolean {
   return pathname === panelPath('/login') || pathname === panelPath('/register');
 }
 
-export function isB2BPath(pathname: string): boolean {
-  return pathname === '/bayi' || pathname.startsWith('/bayi/');
-}
-
 /** True when ERP chrome (NavMenu + SideMenu) should be hidden. */
 export function isBareShellPath(pathname: string): boolean {
-  return isStorefrontPath(pathname) || isB2BPath(pathname) || isPanelAuthPath(pathname);
+  return isStorefrontPath(pathname) || isPanelAuthPath(pathname);
 }
 
 /**
@@ -56,7 +52,6 @@ export function resolveSurface(hostname: string, pathname: string): AppSurface {
   const host = hostname.toLowerCase();
   if (host.startsWith('erp.') || host.startsWith('panel.')) return 'panel';
   if (host.startsWith('shop.') || host.startsWith('magaza.') || host.startsWith('www.')) return 'storefront';
-  if (isB2BPath(pathname)) return 'b2b';
   if (isPanelPath(pathname)) return 'panel';
   return 'storefront';
 }
@@ -73,7 +68,7 @@ export function fromLegacyMagaza(pathname: string): string {
 
 /** Map a legacy (pre-/panel) ERP path onto /panel/... */
 export function toPanelFromLegacy(pathname: string): string | null {
-  if (isPanelPath(pathname) || isStorefrontPath(pathname) || isB2BPath(pathname)) return null;
+  if (isPanelPath(pathname) || isStorefrontPath(pathname)) return null;
   if (pathname === '/login' || pathname === '/register') return panelPath(pathname);
   const legacyRoots = ['/firma', '/stok', '/pazaryeri', '/finans', '/b2c', '/raporlar', '/ayarlar'];
   if (legacyRoots.some(root => pathname === root || pathname.startsWith(`${root}/`))) {

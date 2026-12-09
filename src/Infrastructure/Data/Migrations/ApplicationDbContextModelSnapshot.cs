@@ -1009,14 +1009,6 @@ namespace Tasko.Infrastructure.Data.Migrations
                         .HasPrecision(18, 4)
                         .HasColumnType("decimal(18,4)");
 
-                    b.Property<string>("DealerLoginCode")
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
-
-                    b.Property<string>("DealerPasswordHash")
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
-
                     b.Property<int?>("DefaultPaymentMethod")
                         .HasColumnType("int");
 
@@ -1029,9 +1021,6 @@ namespace Tasko.Infrastructure.Data.Migrations
                         .HasColumnType("nvarchar(80)");
 
                     b.Property<bool>("IsActive")
-                        .HasColumnType("bit");
-
-                    b.Property<bool>("IsB2BDealer")
                         .HasColumnType("bit");
 
                     b.Property<bool>("IsBlacklisted")
@@ -1097,10 +1086,6 @@ namespace Tasko.Infrastructure.Data.Migrations
                         .HasColumnType("bit");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("DealerLoginCode")
-                        .IsUnique()
-                        .HasFilter("[DealerLoginCode] IS NOT NULL");
 
                     b.HasIndex("CompanyId", "Code")
                         .IsUnique();
@@ -1851,11 +1836,6 @@ namespace Tasko.Infrastructure.Data.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<int>("B2BMinOrderQuantity")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int")
-                        .HasDefaultValue(1);
-
                     b.Property<int>("B2CDisplayOrder")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int")
@@ -1899,11 +1879,6 @@ namespace Tasko.Infrastructure.Data.Migrations
                         .HasPrecision(18, 4)
                         .HasColumnType("decimal(18,4)");
 
-                    b.Property<decimal>("DealerPrice")
-                        .HasPrecision(18, 4)
-                        .HasColumnType("decimal(18,4)")
-                        .HasColumnName("B2BWholesalePrice");
-
                     b.Property<string>("Description")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
@@ -1915,9 +1890,6 @@ namespace Tasko.Infrastructure.Data.Migrations
                         .HasColumnType("bit");
 
                     b.Property<bool>("IsFeaturedOnB2C")
-                        .HasColumnType("bit");
-
-                    b.Property<bool>("IsPublishedOnB2B")
                         .HasColumnType("bit");
 
                     b.Property<bool>("IsPublishedOnB2C")

@@ -26,10 +26,9 @@ Referans liste (Logo menüsü) eleyerek oluşturuldu. Basic kapsamı dışındak
 |---|---|---|
 | Satış | Mağaza Satışı | 5 |
 | Satış | Vitrin Siparişleri | 7 |
-| Satış | Bayi Siparişleri | 8 |
-| Satış | Pazaryeri Siparişleri | 9 |
-| Satış | İade İşlemleri | 10 |
-| Satış | E-Arşiv Faturaları | 10 |
+| Satış | Pazaryeri Siparişleri | 8 |
+| Satış | İade İşlemleri | 9 |
+| Satış | E-Arşiv Faturaları | 9 |
 | Stok Yönetimi | Stok Kartları | 2 |
 | Stok Yönetimi | Hizmet Kartları | 2 |
 | Stok Yönetimi | Kategoriler | 2 |
@@ -72,4 +71,3 @@ Finans fişi tipleri (tahsilat, tediye, gelen ve gönderilen havale, virman, car
 ## 4. Açık sorular
 
 - Kasa ve Banka grubu ile Cari Hesaplar grubu ayrı mı kalsın, yoksa tek "Finans" grubu altında mı toplansın? Taslakta ayrı tutuldu.
-- Vitrin siparişleri ile Bayi siparişleri ayrı grupta mı, yoksa tek bir "Siparişler" altında kanal filtresiyle mi? Sprint 7'de karar verilecek.

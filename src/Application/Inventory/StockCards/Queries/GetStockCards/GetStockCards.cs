@@ -44,8 +44,7 @@ public class GetStockCardsQueryHandler : IRequestHandler<GetStockCardsQuery, IRe
                 SalesVatRate = card.SalesVatRate,
                 PurchasePrice = card.PurchasePrice,
                 StorePrice = card.StorePrice,
-                WebPrice = card.WebPrice,
-                DealerPrice = card.DealerPrice
+                WebPrice = card.WebPrice
             })
             .ToListAsync(cancellationToken);
 

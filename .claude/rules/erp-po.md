@@ -36,9 +36,9 @@ Kapsam dışı (kurala alınmaz): çek/senet, döviz/kur ve kur farkı dekontlar
 | Kodsuz kart | `0000000001` ile başlar; kullanıcı ilk kodu değiştirebilir, sonrakiler bir artar |
 | Kaydet | `Kaydet` ilk sekmeyi kaydeder; `Kaydet ve Devam Et` sonraki sekmeye geçer |
 | Hareket kilidi | Hareket görmüş kartta kart tipi değiştirilemez ve kart silinemez; bağlı belgeler silinince kilit açılır |
-| Stok kartı sekmeleri | Alış fiyatı, satış fiyatı, bayi fiyatı, resim, barkod |
+| Stok kartı sekmeleri | Alış fiyatı, satış fiyatı, resim, barkod |
 | Hizmet kartı | Satılan veya alınan hizmet (örn. göz muayenesi, cam montajı): stok kartı yapısında `Service` tipi; stok ve maliyet tutulmaz, fiyat ve KDV taşır, stok fişine eklenmez. |
-| Fiyat | Fiyat stok kartındadır: alış fiyatı, satış fiyatı (mağaza ve web sitesi), bayi fiyatı. Web ve bayi fiyatı 0 ise mağaza fiyatı kullanılır. Manuel girişte birim maliyet girilmezse alış fiyatı gelir. Pazaryeri fiyatı kanal fiyat ekranında; boşsa kartın mağaza fiyatı. Fiyat listesi yoktur. |
+| Fiyat | Fiyat stok kartındadır: alış fiyatı ve satış fiyatı (mağaza ve web sitesi). Web fiyatı 0 ise mağaza fiyatı kullanılır. Manuel girişte birim maliyet girilmezse alış fiyatı gelir. Pazaryeri fiyatı kanal fiyat ekranında; boşsa kartın mağaza fiyatı. Fiyat listesi yoktur. |
 
 ## 3. Belge serisi
 

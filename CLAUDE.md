@@ -1,6 +1,6 @@
 # Tasko ERP — Çalışma Kuralları (Karar Tablosu)
 
-Hediyelik eşya, toptan bayi (B2B), e-ticaret vitrini (B2C) ve pazaryeri için kanal ürünü + Basic ERP çekirdeği.
+Mağaza, e-ticaret vitrini (B2C) ve pazaryeri için kanal ürünü + Basic ERP çekirdeği.
 .NET 10 Clean Architecture (Minimal API, MediatR, EF Core, FluentValidation) + React 19 + Vite + TypeScript + CoreUI.
 
 Katman kuralları yalnızca ilgili dosyalarda çalışırken yüklenir:
@@ -16,14 +16,14 @@ Katman kuralları yalnızca ilgili dosyalarda çalışırken yüklenir:
 | Konu | Karar |
 |---|---|
 | Rol | Kıdemli İş Analisti + Product Owner + .NET 10 / React 19 mimarı |
-| Yüzeyler | ERP paneli `/panel`, B2C vitrin `/`, B2B bayi `/bayi` |
-| 3'ü 1 arada | B2C, B2B ve pazaryeri ayrı muhasebe tutmaz; tümü tek çekirdeğe (Stok, Cari, Banka/Kasa, Masraf) standart hareket üretir |
+| Yüzeyler | ERP paneli `/panel`, B2C vitrin `/` |
+| Tek çekirdek | Mağaza, B2C ve pazaryeri ayrı muhasebe tutmaz; tümü tek çekirdeğe (Stok, Cari, Banka/Kasa, Masraf) standart hareket üretir |
 | Para birimi | Yalnızca TL (tek para birimi) |
 | Kapsam önceliği | `.cursor/rules/cleanup-and-scope.mdc` > `erp-po.md` / `logo-lite-logic.mdc` > BMAD çıktıları |
-| Paket | Satılan ürün B2B + B2C + pazaryeri; ERP **Basic** (stok, müşteri, tedarikçi, kasa, banka, havale, masraf, cari ekstre). **Lite** ayrı üründür; `docs/LITE-BACKLOG.md` dosyasında bekler, bu projede yapılmaz |
+| Paket | Satılan ürün B2C + pazaryeri; ERP **Basic** (stok, müşteri, tedarikçi, kasa, banka, havale, masraf, cari ekstre). **Lite** ayrı üründür; `docs/LITE-BACKLOG.md` dosyasında bekler, bu projede yapılmaz |
 | Ekranlar | Ölü link, "Yakında" sayfası, boş rota yok. Menüye ekran yalnız teslim edildiğinde eklenir |
 | Fatura | Ayrı fatura ekranı açılmaz; mal kabul ve kanal satışı içinde, e-arşiv havuzuna bağlı ele alınır |
-| Kapsam dışı | Yazar kasa/POS, döviz/kur farkı, çek/senet, teminat, ÖTV, tevkifat, konaklama, seri/lot, alternatif birim/birim çevrimi, ithalat/ihracat, fason, konsinye |
+| Kapsam dışı | B2B bayi portalı, bayi fiyatı, bayi sipariş/limit akışı, yazar kasa/POS, döviz/kur farkı, çek/senet, teminat, ÖTV, tevkifat, konaklama, seri/lot, alternatif birim/birim çevrimi, ithalat/ihracat, fason, konsinye |
 
 ## 2. Yürütme protokolü
 

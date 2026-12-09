@@ -2,7 +2,6 @@ namespace Tasko.Application.Common.Security;
 
 public enum PortalAudience
 {
-    Dealer = 1,
     StorefrontCustomer = 2,
 }
 

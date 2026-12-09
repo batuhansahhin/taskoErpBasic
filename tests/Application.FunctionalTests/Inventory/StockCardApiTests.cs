@@ -68,7 +68,7 @@ public class StockCardApiTests
     }
 
     [Test]
-    public async Task CardKeepsPurchaseStoreWebAndDealerPrices()
+    public async Task CardKeepsPurchaseStoreAndWebPrices()
     {
         using var client = await LoginAsync();
         var form = await client.GetFromJsonAsync<StockCardFormDto>("/api/StockCards/form");
@@ -85,8 +85,7 @@ public class StockCardApiTests
             SalesVatRate = category.SalesVatRate,
             PurchasePrice = 40m,
             StorePrice = store,
-            WebPrice = 95m,
-            DealerPrice = 70m
+            WebPrice = 95m
         };
 
         var negative = await client.PostAsJsonAsync("/api/StockCards", Command(-1m));
@@ -100,13 +99,11 @@ public class StockCardApiTests
         card.PurchasePrice.ShouldBe(40m);
         card.StorePrice.ShouldBe(100m);
         card.WebPrice.ShouldBe(95m);
-        card.DealerPrice.ShouldBe(70m);
 
         var detail = (await client.GetFromJsonAsync<StockCardDetailDto>($"/api/StockCards/{id}"))!;
         detail.PurchasePrice.ShouldBe(40m);
         detail.StorePrice.ShouldBe(100m);
         detail.WebPrice.ShouldBe(95m);
-        detail.DealerPrice.ShouldBe(70m);
     }
 
     [Test]

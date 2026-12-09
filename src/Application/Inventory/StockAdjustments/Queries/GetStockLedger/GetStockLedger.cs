@@ -117,11 +117,9 @@ public class GetStockLedgerQueryHandler : IRequestHandler<GetStockLedgerQuery, S
             query = query.Where(item => item.document.DocumentType == documentType);
         }
 
-        if (request.Channel is SalesChannel channel)
+        if (request.Channel is SalesChannel)
         {
-            query = channel == SalesChannel.B2B
-                ? query.Where(item => item.document.DocumentType == StockDocumentType.B2BSale)
-                : query.Where(item => item.document.DocumentType == StockDocumentType.MarketplaceSale);
+            query = query.Where(item => item.document.DocumentType == StockDocumentType.MarketplaceSale);
         }
 
         if (request.WarehouseId is > 0)

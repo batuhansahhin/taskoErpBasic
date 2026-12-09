@@ -43,6 +43,4 @@ public class StockCardListItemDto
     public decimal StorePrice { get; init; }
 
     public decimal WebPrice { get; init; }
-
-    public decimal DealerPrice { get; init; }
 }

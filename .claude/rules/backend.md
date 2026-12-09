@@ -44,8 +44,8 @@ Yeni stok fişi tipi:
 | Derleme | `TreatWarningsAsErrors=true`; 0 hata, 0 uyarı |
 | Enum | `StockDocumentType`, `SalesChannelGroup` vb. sayısal değerler kaydırılmaz; yeni değer açık sayıyla sona |
 | Yetki | Her request `[Authorize(Roles = ...)]` taşır; rolsüz `[Authorize]` yeni kodda yasak. Endpoint grubu da rol/policy ile korunur |
-| Roller | `Administrator` (hepsi), `StockClerk` (stok, depo, sayım), `Finance` (cari, banka/kasa, masraf, e-arşiv), `B2CManager` (vitrin, B2B, pazaryeri) |
-| Portal | Vitrin ve bayi kimliği panel kimliğinden izoledir; anonim uç yalnızca vitrin/bayi giriş ve katalog okuma için |
+| Roller | `Administrator` (hepsi), `StockClerk` (stok, depo, sayım), `Finance` (cari, banka/kasa, masraf, e-arşiv), `B2CManager` (vitrin, pazaryeri) |
+| Portal | Vitrin müşteri kimliği panel kimliğinden izoledir; anonim uç yalnızca vitrin giriş ve katalog okuma için |
 | Para | Tutarlar TL; yeni para birimi alanı eklenmez |
 | Mapping | Manuel |
 

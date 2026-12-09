@@ -16,10 +16,4 @@ public class Customer : PartyCard
     public RiskLimitAction RiskLimitAction { get; set; } = RiskLimitAction.Warn;
 
     public bool IsBlacklisted { get; set; }
-
-    public bool IsB2BDealer { get; set; }
-
-    public string? DealerLoginCode { get; set; }
-
-    public string? DealerPasswordHash { get; set; }
 }

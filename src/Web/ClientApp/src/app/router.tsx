@@ -24,8 +24,6 @@ import { OrderConfirmationPage } from '../features/storefront/pages/OrderConfirm
 import { OrderTrackingPage } from '../features/storefront/pages/OrderTrackingPage';
 import { ProductPage } from '../features/storefront/pages/ProductPage';
 import { StorefrontLegalPage } from '../features/storefront/pages/StorefrontLegalPage';
-import { B2BLoginPage } from '../features/b2b/pages/B2BLoginPage';
-import { B2BPortalPage } from '../features/b2b/pages/B2BPortalPage';
 import { CustomerReportPage, InventoryReportPage, SalesProfitPage, StockExtractPage } from '../features/reports/ReportPages';
 import { BankAccountsPage } from '../features/finance/BankAccountsPage';
 import { BanksPage } from '../features/finance/BanksPage';
@@ -144,11 +142,8 @@ export function AppRouter() {
       <Route path={panelPath('/stok/diger-cikis')} element={<Navigate to={panelPath('/stok/mal-kabul')} replace />} />
       <Route path={panelPath('/*')} element={<Navigate to={panelPath()} replace />} />
 
-      {/* B2B stays at /bayi */}
-      <Route path="/bayi/giris" element={<B2BLoginPage />} />
-      <Route path="/bayi" element={<B2BPortalPage />} />
-
       {/* Legacy redirects */}
+      <Route path="/bayi/*" element={<Navigate to="/" replace />} />
       <Route path="/magaza" element={<MagazaLegacyRedirect />} />
       <Route path="/magaza/*" element={<MagazaLegacyRedirect />} />
       <Route path="/login" element={<Navigate to={panelPath('/login')} replace />} />

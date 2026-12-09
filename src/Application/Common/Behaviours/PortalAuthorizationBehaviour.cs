@@ -6,7 +6,7 @@ namespace Tasko.Application.Common.Behaviours;
 
 /// <summary>
 /// <see cref="PortalAuthorizeAttribute"/> taşıyan request'lerde portal oturumunu doğrular.
-/// Token tek başına yetmez: bayi hâlâ aktif ve bayi olmalı, vitrin müşterisi hâlâ var olmalıdır.
+/// Token tek başına yetmez: vitrin müşterisi hâlâ var olmalıdır.
 /// </summary>
 public class PortalAuthorizationBehaviour<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
     where TRequest : notnull
@@ -30,13 +30,6 @@ public class PortalAuthorizationBehaviour<TRequest, TResponse> : IPipelineBehavi
 
         var allowed = attribute.Audience switch
         {
-            PortalAudience.Dealer => _portal.DealerCustomerIdOrNull is int dealerId
-                && await _context.Customers.AsNoTracking().AnyAsync(
-                    item => item.Id == dealerId
-                        && item.IsActive
-                        && item.IsB2BDealer
-                        && item.DealerPasswordHash != null,
-                    cancellationToken),
             PortalAudience.StorefrontCustomer => _portal.StorefrontCustomerIdOrNull is int customerId
                 && await _context.StorefrontCustomers.AsNoTracking().AnyAsync(item => item.Id == customerId, cancellationToken),
             _ => false,

@@ -83,7 +83,6 @@ public class GetSalesProfitQueryHandler : IRequestHandler<GetSalesProfitQuery, S
 
         query = request.Channel switch
         {
-            SalesChannelGroup.B2B => query.Where(line => line.StockDocument.DocumentType == StockDocumentType.B2BSale),
             SalesChannelGroup.B2C => query.Where(line =>
                 line.StockDocument.DocumentType == StockDocumentType.MarketplaceSale
                 && _context.MarketplaceOrders.Any(order =>

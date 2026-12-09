@@ -55,8 +55,6 @@ public record UpdateStockCardCommand : IRequest
 
     public decimal WebPrice { get; init; }
 
-    public decimal DealerPrice { get; init; }
-
     public decimal PurchaseDiscountRate { get; init; }
 
     public decimal SalesDiscountRate { get; init; }
@@ -73,9 +71,6 @@ public record UpdateStockCardCommand : IRequest
 
     public bool IsPublishedOnB2C { get; init; }
 
-    public bool IsPublishedOnB2B { get; init; }
-
-    public int B2BMinOrderQuantity { get; init; } = 1;
 }
 
 public class UpdateStockCardCommandValidator : AbstractValidator<UpdateStockCardCommand>
@@ -110,7 +105,6 @@ public class UpdateStockCardCommandValidator : AbstractValidator<UpdateStockCard
         RuleFor(v => v.PurchasePrice).GreaterThanOrEqualTo(0).WithMessage("Alış fiyatı negatif olamaz.");
         RuleFor(v => v.StorePrice).GreaterThanOrEqualTo(0).WithMessage("Mağaza satış fiyatı negatif olamaz.");
         RuleFor(v => v.WebPrice).GreaterThanOrEqualTo(0).WithMessage("Web satış fiyatı negatif olamaz.");
-        RuleFor(v => v.DealerPrice).GreaterThanOrEqualTo(0).WithMessage("Bayi fiyatı negatif olamaz.");
         RuleFor(v => v.PurchaseDiscountRate).InclusiveBetween(0, 100);
         RuleFor(v => v.SalesDiscountRate).InclusiveBetween(0, 100);
         RuleFor(v => v.SupplierProductCode).MaximumLength(64);
@@ -240,7 +234,6 @@ public class UpdateStockCardCommandHandler : IRequestHandler<UpdateStockCardComm
         card.PurchasePrice = request.PurchasePrice;
         card.StorePrice = request.StorePrice;
         card.WebPrice = request.WebPrice;
-        card.DealerPrice = request.DealerPrice;
         card.PurchaseDiscountRate = request.PurchaseDiscountRate;
         card.SalesDiscountRate = request.SalesDiscountRate;
         card.PreferredSupplierId = request.PreferredSupplierId is > 0 ? request.PreferredSupplierId : null;
@@ -252,8 +245,6 @@ public class UpdateStockCardCommandHandler : IRequestHandler<UpdateStockCardComm
             request.Slug,
             request.WebDescription,
             request.IsPublishedOnB2C,
-            request.IsPublishedOnB2B,
-            request.B2BMinOrderQuantity,
             cancellationToken);
 
         await _context.ExecuteInTransactionAsync(async ct =>

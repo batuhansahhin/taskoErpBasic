@@ -16,8 +16,6 @@ public class RequestAuthorizationTests
     /// <summary>Kimlik gerektirmeyen portal ve entegrasyon request'leri (Sprint 1.5).</summary>
     private static readonly HashSet<string> AnonymousRequests =
     [
-        // B2B bayi girişi
-        "LoginB2BCommand",
         // B2C vitrin: giriş/kayıt, katalog okuma, kupon, misafir checkout, takip, ödeme dönüşü
         "LoginStorefrontCustomerCommand", "RegisterStorefrontCustomerCommand",
         "GetStorefrontAppearanceQuery", "GetStorefrontCategoriesQuery", "GetStorefrontProductQuery",
@@ -31,9 +29,6 @@ public class RequestAuthorizationTests
     /// <summary>Hangi portal kitlesine ait olduğu sabitlenen request'ler; yanlış kitleye kayma testte yakalanır.</summary>
     private static readonly Dictionary<string, PortalAudience> PortalRequests = new()
     {
-        ["GetB2BAccountQuery"] = PortalAudience.Dealer,
-        ["GetB2BCatalogQuery"] = PortalAudience.Dealer,
-        ["PlaceB2BOrderCommand"] = PortalAudience.Dealer,
         ["GetStorefrontAccountProfileQuery"] = PortalAudience.StorefrontCustomer,
         ["UpdateStorefrontAccountProfileCommand"] = PortalAudience.StorefrontCustomer,
         ["GetStorefrontCustomerAddressesQuery"] = PortalAudience.StorefrontCustomer,

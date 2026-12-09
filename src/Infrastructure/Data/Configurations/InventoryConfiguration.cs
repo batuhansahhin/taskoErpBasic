@@ -89,8 +89,6 @@ public class StockCardConfiguration : IEntityTypeConfiguration<StockCard>
         builder.Property(c => c.SupplierProductCode).HasMaxLength(64);
         builder.Property(c => c.Slug).HasMaxLength(150);
         builder.Property(c => c.WebDescription);
-        builder.Property(c => c.DealerPrice).HasPrecision(18, 4).HasColumnName("B2BWholesalePrice");
-        builder.Property(c => c.B2BMinOrderQuantity).HasDefaultValue(1);
         builder.Property(c => c.B2CDisplayOrder).HasDefaultValue(100);
         builder.HasIndex(c => c.Slug).IsUnique();
         builder.HasIndex(c => new { c.CompanyId, c.Code }).IsUnique();
@@ -130,9 +128,6 @@ public class CustomerConfiguration : IEntityTypeConfiguration<Customer>
     {
         PartyCardConfiguration.Configure(builder, "Customer");
         builder.Property(c => c.CreditLimit).HasPrecision(18, 4);
-        builder.Property(c => c.DealerLoginCode).HasMaxLength(50);
-        builder.Property(c => c.DealerPasswordHash).HasMaxLength(200);
-        builder.HasIndex(c => c.DealerLoginCode).IsUnique();
     }
 }
 

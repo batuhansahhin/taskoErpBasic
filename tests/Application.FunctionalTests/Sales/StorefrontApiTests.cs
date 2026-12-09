@@ -83,12 +83,9 @@ public class StorefrontApiTests
             PurchasePrice = detail.PurchasePrice,
             StorePrice = detail.StorePrice,
             WebPrice = detail.WebPrice,
-            DealerPrice = 40m,
             Slug = "demo-vitrin",
             WebDescription = "Vitrin açıklaması",
-            IsPublishedOnB2C = true,
-            IsPublishedOnB2B = true,
-            B2BMinOrderQuantity = 2
+            IsPublishedOnB2C = true
         });
         published.StatusCode.ShouldBe(HttpStatusCode.NoContent, await published.Content.ReadAsStringAsync());
         await ShowUncategorized(client);
@@ -557,7 +554,6 @@ public class StorefrontApiTests
             PurchasePrice = detail.PurchasePrice,
             StorePrice = detail.StorePrice,
             WebPrice = detail.WebPrice,
-            DealerPrice = detail.DealerPrice,
             Slug = slug,
             WebDescription = "Vitrin açıklaması",
             IsPublishedOnB2C = true

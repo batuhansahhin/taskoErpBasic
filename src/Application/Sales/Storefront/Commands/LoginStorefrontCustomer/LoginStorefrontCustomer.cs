@@ -25,13 +25,13 @@ public class LoginStorefrontCustomerCommandValidator : AbstractValidator<LoginSt
 public class LoginStorefrontCustomerCommandHandler : IRequestHandler<LoginStorefrontCustomerCommand, StorefrontAuthDto>
 {
     private readonly IApplicationDbContext _context;
-    private readonly IDealerPasswordHasher _passwords;
+    private readonly IPortalPasswordHasher _passwords;
     private readonly IStorefrontCustomerSession _session;
     private readonly TimeProvider _time;
 
     public LoginStorefrontCustomerCommandHandler(
         IApplicationDbContext context,
-        IDealerPasswordHasher passwords,
+        IPortalPasswordHasher passwords,
         IStorefrontCustomerSession session,
         TimeProvider time)
     {

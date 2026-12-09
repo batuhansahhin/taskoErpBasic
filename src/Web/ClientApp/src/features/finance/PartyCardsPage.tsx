@@ -2,12 +2,11 @@ import { type FormEvent, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   CButton,
-  CFormCheck,
   CFormInput,
   CFormLabel,
   CFormSelect,
 } from '@coreui/react';
-import { Banknote, BarChart3, Contact, Eye, FileSpreadsheet, FileText, HandCoins, KeyRound, MapPin, Pencil, Plus, Trash2, Truck, Users, WalletCards } from 'lucide-react';
+import { Banknote, BarChart3, Contact, Eye, FileSpreadsheet, FileText, HandCoins, MapPin, Pencil, Plus, Trash2, Truck, Users, WalletCards } from 'lucide-react';
 import { useUiPreferences } from '../../components/UiPreferencesContext';
 import { errorText } from '../../shared/api/httpClient';
 import type { CustomerLedgerEntryType, PaymentMethod, SupplierLedgerEntryType } from '../../shared/api/enums';
@@ -51,13 +50,12 @@ import {
   paySupplier,
   recordOpeningBalance,
   recordSupplierOpeningBalance,
-  saveCustomerDealer,
   saveParty,
   updateCustomer,
   updateSupplier,
 } from './api/financeApi';
 
-type PartyDetail = Omit<SupplierDetail, 'entries'> & Partial<Pick<CustomerDetail, 'creditLimit' | 'riskLimitAction' | 'isBlacklisted' | 'openOrderTotal' | 'isB2BDealer' | 'dealerLoginCode' | 'hasDealerPassword'>> & {
+type PartyDetail = Omit<SupplierDetail, 'entries'> & Partial<Pick<CustomerDetail, 'creditLimit' | 'riskLimitAction' | 'isBlacklisted' | 'openOrderTotal'>> & {
   entries: LedgerItem<CustomerLedgerEntryType | SupplierLedgerEntryType>[];
 };
 
@@ -92,9 +90,6 @@ function blankDraft(isCustomer: boolean, code: string): PartyCardDraft {
     creditLimit: '0',
     riskLimitAction: 'Warn',
     isBlacklisted: false,
-    isDealer: false,
-    dealerCode: '',
-    dealerPassword: '',
   };
 }
 
@@ -138,9 +133,6 @@ function draftFrom(detail: PartyDetail): PartyCardDraft {
     creditLimit: String(detail.creditLimit ?? 0),
     riskLimitAction: detail.riskLimitAction ?? 'Warn',
     isBlacklisted: Boolean(detail.isBlacklisted),
-    isDealer: Boolean(detail.isB2BDealer),
-    dealerCode: detail.dealerLoginCode || '',
-    dealerPassword: '',
   };
 }
 
@@ -280,9 +272,6 @@ export function PartyCardsPage({ title, resource }: { title: string; resource: P
               creditLimit: Number(draft.creditLimit || 0),
               riskLimitAction: draft.riskLimitAction,
               isBlacklisted: draft.isBlacklisted,
-              isB2BDealer: draft.isDealer,
-              dealerLoginCode: draft.dealerCode,
-              dealerPassword: draft.dealerPassword,
             }
           : fields;
         await saveParty(resource, body);
@@ -298,15 +287,6 @@ export function PartyCardsPage({ title, resource }: { title: string; resource: P
             isBlacklisted: draft.isBlacklisted,
             isActive: draft.isActive,
           });
-          const dealerChanged = draft.isDealer !== Boolean(editor.isB2BDealer)
-            || (draft.isDealer && (draft.dealerCode !== (editor.dealerLoginCode || '') || draft.dealerPassword !== ''));
-          if (dealerChanged) {
-            await saveCustomerDealer(editor.id, {
-              isB2BDealer: draft.isDealer,
-              dealerLoginCode: draft.dealerCode,
-              dealerPassword: draft.dealerPassword,
-            });
-          }
         } else {
           await updateSupplier(editor.id, { ...fields, code: draft.code, isActive: draft.isActive });
         }
@@ -522,36 +502,6 @@ export function PartyCardsPage({ title, resource }: { title: string; resource: P
     />
   );
 
-  const dealerFields = isCustomer ? (
-    <>
-      <CFormCheck id="customer-dealer" label="B2B bayi yetkisi" checked={draft.isDealer} onChange={event => patch({ isDealer: event.target.checked })} />
-      {draft.isDealer && (
-        <div className="row g-3">
-          <div className="col-sm-6">
-            <Field id="customer-dealer-code" label="Bayi giriş kodu">
-              <CFormInput id="customer-dealer-code" size="sm" maxLength={50} required value={draft.dealerCode} onChange={event => patch({ dealerCode: event.target.value })} />
-            </Field>
-          </div>
-          <div className="col-sm-6">
-            <Field id="customer-dealer-password" label="Bayi şifresi">
-              <CFormInput
-                id="customer-dealer-password"
-                size="sm"
-                type="password"
-                autoComplete="new-password"
-                minLength={6}
-                required={editor === 'new' || !existing?.hasDealerPassword}
-                placeholder={existing?.hasDealerPassword ? 'Kayıtlı, değiştirmek için yazın' : 'En az 6 karakter'}
-                value={draft.dealerPassword}
-                onChange={event => patch({ dealerPassword: event.target.value })}
-              />
-            </Field>
-          </div>
-        </div>
-      )}
-    </>
-  ) : undefined;
-
   const summaryReportTab = existing ? (
     <PartySummaryReportSection
       resource={resource}
@@ -572,7 +522,6 @@ export function PartyCardsPage({ title, resource }: { title: string; resource: P
           draft={draft}
           patch={patch}
           isCustomer={isCustomer}
-          dealer={dealerFields}
           riskSummary={existing && isCustomer ? { balance: existing.balance, openOrderTotal: existing.openOrderTotal ?? 0 } : undefined}
         />
       ),
@@ -610,7 +559,7 @@ export function PartyCardsPage({ title, resource }: { title: string; resource: P
           searchId="party-card-search"
           icon={<Icon size={20} strokeWidth={2.1} />}
           title={title}
-          subtitle={isCustomer ? 'Müşteri ve B2B bayi tanımları, risk ve bakiye takibi' : 'Tedarikçi tanımları, alım ve ödeme takibi'}
+          subtitle={isCustomer ? 'Müşteri tanımları, risk ve bakiye takibi' : 'Tedarikçi tanımları, alım ve ödeme takibi'}
           error={error}
           message={message}
           searchValue={search}
@@ -651,9 +600,6 @@ export function PartyCardsPage({ title, resource }: { title: string; resource: P
             { type: 'divider', key: 'div-1' },
             { key: 'pay', label: payLabel, icon: <HandCoins size={14} aria-hidden="true" />, onClick: () => openDialog('collect', row) },
             { key: 'opening', label: 'Devir Borç Ekle', icon: <WalletCards size={14} aria-hidden="true" />, onClick: () => openDialog('opening', row) },
-            ...(isCustomer
-              ? [{ key: 'dealer', label: 'Bayi Girişi', icon: <KeyRound size={14} aria-hidden="true" />, onClick: () => openDetail(row.id, 'terms') }]
-              : []),
             { type: 'divider', key: 'div-2' },
             { key: 'delete', label: 'Sil', icon: <Trash2 size={14} aria-hidden="true" />, danger: true, onClick: () => remove(row) },
           ]}

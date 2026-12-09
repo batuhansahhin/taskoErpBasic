@@ -13,7 +13,6 @@ public class CardPricesTests
         var card = new StockCard { StorePrice = 100m };
 
         CardPrices.Web(card).ShouldBe(100m);
-        CardPrices.Dealer(card).ShouldBe(100m);
         CardPrices.Marketplace(null, card).ShouldBe(100m);
         CardPrices.Marketplace(0m, card).ShouldBe(100m);
     }
@@ -21,10 +20,9 @@ public class CardPricesTests
     [Test]
     public void ChannelPricesWinWhenSet()
     {
-        var card = new StockCard { StorePrice = 100m, WebPrice = 95m, DealerPrice = 70m };
+        var card = new StockCard { StorePrice = 100m, WebPrice = 95m };
 
         CardPrices.Web(card).ShouldBe(95m);
-        CardPrices.Dealer(card).ShouldBe(70m);
         CardPrices.Marketplace(120m, card).ShouldBe(120m);
     }
 }
