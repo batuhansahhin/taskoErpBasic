@@ -132,6 +132,8 @@ type ErpListViewProps<T> = {
   exportFileName?: string;
   /** Yerleşik "Dışa Aktar" açılır menüsünü gizler. */
   disableExport?: boolean;
+  /** Tablo altında, filtrelenmiş tüm satırlar (yalnız geçerli sayfa değil) için özet (ör. Borç/Alacak toplamı). */
+  summary?: (shownRows: T[]) => ReactNode;
 };
 
 function columnPreference(storageKey: string) {
@@ -170,6 +172,7 @@ export function ErpListView<T>({
   toolbar,
   exportFileName,
   disableExport = false,
+  summary,
 }: ErpListViewProps<T>) {
   const allKeys = columns.map(c => c.key);
   const defaultKeys = allKeys;
@@ -597,6 +600,7 @@ export function ErpListView<T>({
         </div>
 
         <CCardFooter className="bg-transparent border-top px-3 py-2">
+          {summary && !serverPaging && <div className="tasko-list-summary">{summary(shownRows)}</div>}
           {serverPaging ? (
             <ErpPaginationBar
               totalItems={serverPaging.totalCount}

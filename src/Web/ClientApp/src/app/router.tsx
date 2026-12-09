@@ -6,6 +6,7 @@ import { ProtectedRoute } from '../components/api-authorization/ProtectedRoute';
 import { DashboardPage } from '../features/dashboard/DashboardPage';
 import { CompanyProfilePage } from '../features/company/CompanyProfilePage';
 import { PartyCardsPage } from '../features/finance/PartyCardsPage';
+import { PartyTransactionsPage } from '../features/finance/PartyTransactionsPage';
 import { CategoriesPage } from '../features/inventory/CategoriesPage';
 import { PriceListsPage } from '../features/inventory/PriceListsPage';
 import { GoodsReceiptPage } from '../features/inventory/GoodsReceiptPage';
@@ -87,6 +88,7 @@ export function AppRouter() {
       <Route path={panelPath('/stok/sayim')} element={guard(<StockCountPage />)} />
       <Route path={panelPath('/finans/musteriler')} element={guard(<PartyCardsPage title="Müşteriler" resource="Customers" />)} />
       <Route path={panelPath('/finans/tedarikciler')} element={guard(<PartyCardsPage title="Tedarikçiler" resource="Suppliers" />)} />
+      <Route path={panelPath('/finans/cari-hareketler')} element={guard(<PartyTransactionsPage />)} />
       <Route path={panelPath('/raporlar/ekstre')} element={guard(<StockExtractPage />)} />
       <Route path={panelPath('/raporlar/envanter')} element={guard(<InventoryReportPage />)} />
       <Route path={panelPath('/raporlar/cari')} element={guard(<CustomerReportPage />)} />

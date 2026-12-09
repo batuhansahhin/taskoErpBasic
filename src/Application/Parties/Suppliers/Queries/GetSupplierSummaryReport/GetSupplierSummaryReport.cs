@@ -1,7 +1,6 @@
 using Tasko.Application.Common;
 using Tasko.Application.Common.Interfaces;
 using Tasko.Application.Common.Security;
-using Tasko.Domain.Enums;
 
 namespace Tasko.Application.Parties.Suppliers.Queries.GetSupplierSummaryReport;
 
@@ -10,8 +9,6 @@ public record GetSupplierSummaryReportQuery(int SupplierId, int? Year) : IReques
 
 public class GetSupplierSummaryReportQueryHandler : IRequestHandler<GetSupplierSummaryReportQuery, PartySummaryReportDto>
 {
-    private static readonly string[] Categories = ["Alım", "Ödeme", "Cari Devir"];
-
     private readonly IApplicationDbContext _context;
 
     public GetSupplierSummaryReportQueryHandler(IApplicationDbContext context)
@@ -36,22 +33,12 @@ public class GetSupplierSummaryReportQueryHandler : IRequestHandler<GetSupplierS
             .Select(entry => new { entry.TransactionDate, entry.EntryType, entry.Amount })
             .ToListAsync(cancellationToken);
 
-        // SupplierLedgerEntry: PurchasePayable (+) is supplier credit (alacak), Payment (-) is supplier debit (borç).
-        var lines = rawEntries.Select(entry => new PartyLedgerReportLine(
-            entry.TransactionDate,
-            MapCategory(entry.EntryType),
-            entry.Amount < 0 ? Math.Abs(entry.Amount) : 0m,
-            entry.Amount > 0 ? entry.Amount : 0m
-        )).ToList();
+        var lines = rawEntries.Select(entry =>
+        {
+            var (debit, credit) = PartyLedgerDirection.Supplier(entry.Amount);
+            return new PartyLedgerReportLine(entry.TransactionDate, PartyLedgerDirection.Category(entry.EntryType), debit, credit);
+        }).ToList();
 
-        return PartySummaryReportBuilder.Build(lines, Categories, request.Year);
+        return PartySummaryReportBuilder.Build(lines, PartyLedgerDirection.SupplierCategories, request.Year);
     }
-
-    private static string MapCategory(SupplierLedgerEntryType type) => type switch
-    {
-        SupplierLedgerEntryType.PurchasePayable => "Alım",
-        SupplierLedgerEntryType.Payment => "Ödeme",
-        SupplierLedgerEntryType.OpeningBalance => "Cari Devir",
-        _ => "Diğer"
-    };
 }

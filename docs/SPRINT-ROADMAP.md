@@ -125,7 +125,7 @@ Varsayım: ayrı fatura ekranı açılmaz; alış belgesi mal kabul içinde, sat
 | [ ] | 6.2 | Manuel kapama: belirli borç ↔ belirli alacak | Fullstack | Müşteri ve tedarikçi için ayrı ayrı çalışır |
 | [ ] | 6.3 | Otomatik FIFO kapama + kısmi kapama | Backend | Lansman örneği (10.000 + 8.000 borç; 10.000 + 5.000 alacak → 3.000 açık) testte birebir |
 | [ ] | 6.4 | Kapama iptali (manuel ve otomatik) | Fullstack | İptal sonrası hareketler yeniden açık görünür |
-| [ ] | 6.5 | Cari ekstre (açık/kapalı hareket ayrımı), borç/alacak özet raporu | Fullstack | Ekstre bakiyesi defter toplamına eşit; Excel dışa aktarım |
+| [ ] | 6.5 | Cari ekstre (açık/kapalı hareket ayrımı), borç/alacak özet raporu. Ara teslim: Cari Hareket Listesi (`/panel/finans/cari-hareketler`, iki defter tek listede) ve kart içi özet raporlar hazır; açık/kapalı ayrımı 6.1–6.4 sonrası | Fullstack | Ekstre bakiyesi defter toplamına eşit; Excel dışa aktarım |
 | [ ] | 6.6 | Yaşlandırma raporu (belge tarihi ve vade tarihi bazlı) | Fullstack | Kapama verisinden üretilir; testli |
 | [ ] | 6.7 | Mal kabul → tedarikçi borcu (alış belgesi bilgisi mal kabulde: tedarikçi, belge no, KDV) | Fullstack | Post edilen mal kabul stok + tedarikçi cari üretir; ayrı fatura ekranı yok |
 | [ ] | 6.8 | Cari kart tamamlama 4.11'e taşındı; burada yalnız ekstre/kapama ekranlarında yeni alanların (vade gün, birincil adres) kullanımı | Fullstack | Vade gün yaşlandırma raporunda vade tarihini üretir |

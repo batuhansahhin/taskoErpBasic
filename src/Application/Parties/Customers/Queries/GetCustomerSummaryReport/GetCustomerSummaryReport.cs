@@ -1,7 +1,6 @@
 using Tasko.Application.Common;
 using Tasko.Application.Common.Interfaces;
 using Tasko.Application.Common.Security;
-using Tasko.Domain.Enums;
 
 namespace Tasko.Application.Parties.Customers.Queries.GetCustomerSummaryReport;
 
@@ -10,8 +9,6 @@ public record GetCustomerSummaryReportQuery(int CustomerId, int? Year) : IReques
 
 public class GetCustomerSummaryReportQueryHandler : IRequestHandler<GetCustomerSummaryReportQuery, PartySummaryReportDto>
 {
-    private static readonly string[] Categories = ["Satış", "Tahsilat", "İade", "Cari Devir"];
-
     private readonly IApplicationDbContext _context;
 
     public GetCustomerSummaryReportQueryHandler(IApplicationDbContext context)
@@ -36,22 +33,12 @@ public class GetCustomerSummaryReportQueryHandler : IRequestHandler<GetCustomerS
             .Select(entry => new { entry.TransactionDate, entry.EntryType, entry.Amount })
             .ToListAsync(cancellationToken);
 
-        var lines = rawEntries.Select(entry => new PartyLedgerReportLine(
-            entry.TransactionDate,
-            MapCategory(entry.EntryType),
-            entry.Amount > 0 ? entry.Amount : 0m,
-            entry.Amount < 0 ? Math.Abs(entry.Amount) : 0m
-        )).ToList();
+        var lines = rawEntries.Select(entry =>
+        {
+            var (debit, credit) = PartyLedgerDirection.Customer(entry.Amount);
+            return new PartyLedgerReportLine(entry.TransactionDate, PartyLedgerDirection.Category(entry.EntryType), debit, credit);
+        }).ToList();
 
-        return PartySummaryReportBuilder.Build(lines, Categories, request.Year);
+        return PartySummaryReportBuilder.Build(lines, PartyLedgerDirection.CustomerCategories, request.Year);
     }
-
-    private static string MapCategory(CustomerLedgerEntryType type) => type switch
-    {
-        CustomerLedgerEntryType.CreditSale => "Satış",
-        CustomerLedgerEntryType.Collection => "Tahsilat",
-        CustomerLedgerEntryType.ReturnCredit => "İade",
-        CustomerLedgerEntryType.OpeningBalance => "Cari Devir",
-        _ => "Diğer"
-    };
 }

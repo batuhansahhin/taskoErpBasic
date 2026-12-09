@@ -2532,3 +2532,19 @@
 .tasko-choice-toggle .btn.btn-primary {
   border-color: var(--cui-btn-bg, var(--cui-primary));
 }
+
+/* Liste altı toplam satırı (ör. Cari Hareket Listesi Borç/Alacak/Bakiye) */
+.tasko-list-summary {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem 1.5rem;
+  padding-bottom: 0.5rem;
+  margin-bottom: 0.5rem;
+  border-bottom: 1px solid var(--cui-border-color);
+  font-size: 0.85rem;
+
+  strong {
+    font-variant-numeric: tabular-nums;
+  }
+}
