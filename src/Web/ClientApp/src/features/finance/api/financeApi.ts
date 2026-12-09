@@ -1,5 +1,6 @@
 import { http } from '../../../shared/api/httpClient';
 import type {
+  BankAccountType,
   CashAccountType,
   CustomerLedgerEntryType,
   EArchiveProvider,
@@ -402,4 +403,134 @@ export function updateCashAccount(id: number, input: CashAccountInput) {
 
 export function deleteCashAccount(id: number) {
   return http<void>(`/api/CashAccounts/${id}`, { method: 'DELETE' });
+}
+
+/** Banka hesabı kategorisi (örn. 102.01 Vadesiz). Liste banka hesabı formundan gelir. */
+export type CardCategory = { id: number; code: string; name: string };
+
+/** Banka tanımı: banka kurumu (ad, SWIFT). Hesaplar buna bağlanır. */
+export type Bank = {
+  id: number;
+  code: string;
+  name: string;
+  /** İsteğe bağlı; girilirse geçerli BIC. */
+  swiftCode: string | null;
+  isActive: boolean;
+  accountCount: number;
+  /** Hesabı olan banka silinemez. */
+  isLocked: boolean;
+};
+
+export type BankForm = { nextCode: string };
+
+export type BankInput = {
+  /** Yeni kartta boş; kod banka kartı serisinden gelir. */
+  code: string | null;
+  name: string;
+  swiftCode: string | null;
+  isActive: boolean;
+};
+
+export function listBanks() {
+  return http<Bank[]>('/api/Banks');
+}
+
+export function getBankForm() {
+  return http<BankForm>('/api/Banks/form');
+}
+
+export type ImportBanksResult = { imported: number; updated: number; skipped: number };
+
+/** Başlangıç banka listesini ekler; kayıtlı olanlara dokunmaz. */
+export function importDefaultBanks() {
+  return http<ImportBanksResult>('/api/Banks/import-defaults', { method: 'POST' });
+}
+
+export function createBank(input: BankInput) {
+  return http<Bank>('/api/Banks', { method: 'POST', body: JSON.stringify(input) });
+}
+
+export function updateBank(id: number, input: BankInput) {
+  return http<Bank>(`/api/Banks/${id}`, { method: 'PUT', body: JSON.stringify(input) });
+}
+
+export function deleteBank(id: number) {
+  return http<void>(`/api/Banks/${id}`, { method: 'DELETE' });
+}
+
+/** Banka hesabı: vadesiz, vadeli veya kredili mevduat; bir banka kartına bağlı, IBAN firma içinde tekil. */
+export type BankAccount = {
+  id: number;
+  code: string;
+  name: string;
+  bankId: number;
+  bankName: string;
+  swiftCode: string | null;
+  branchName: string | null;
+  iban: string;
+  accountType: BankAccountType;
+  maturityDate: string | null;
+  overdraftLimit: number | null;
+  cardCategoryId: number | null;
+  categoryCode: string | null;
+  categoryName: string | null;
+  isEDocument: boolean;
+  description: string | null;
+  isActive: boolean;
+  /** Hareket görmüş hesap: tip, IBAN ve banka değişmez, hesap silinmez. */
+  isLocked: boolean;
+};
+
+export type BankOption = {
+  id: number;
+  name: string;
+  swiftCode: string | null;
+};
+
+/** Hesap kategorisi seçeneği ve bu kategoride açılacak hesabın kodu. */
+export type AccountCategoryOption = CardCategory & { nextAccountCode: string };
+
+export type BankAccountForm = {
+  banks: BankOption[];
+  categories: AccountCategoryOption[];
+  /** Yeni hesapta ön seçili kategori (102.01); kullanıcı boşaltabilir. */
+  defaultCategoryId: number | null;
+  /** Kategori boşsa üretilecek kod. */
+  uncategorizedNextCode: string;
+};
+
+export type BankAccountInput = {
+  /** Yeni hesapta boş; kod bankanın kategorisinden üretilir. */
+  code: string | null;
+  name: string;
+  bankId: number | null;
+  cardCategoryId: number | null;
+  branchName: string | null;
+  iban: string;
+  accountType: BankAccountType | null;
+  maturityDate: string | null;
+  overdraftLimit: number | null;
+  isEDocument: boolean;
+  description: string | null;
+  isActive: boolean;
+};
+
+export function listBankAccounts() {
+  return http<BankAccount[]>('/api/BankAccounts');
+}
+
+export function getBankAccountForm() {
+  return http<BankAccountForm>('/api/BankAccounts/form');
+}
+
+export function createBankAccount(input: BankAccountInput) {
+  return http<BankAccount>('/api/BankAccounts', { method: 'POST', body: JSON.stringify(input) });
+}
+
+export function updateBankAccount(id: number, input: BankAccountInput) {
+  return http<BankAccount>(`/api/BankAccounts/${id}`, { method: 'PUT', body: JSON.stringify(input) });
+}
+
+export function deleteBankAccount(id: number) {
+  return http<void>(`/api/BankAccounts/${id}`, { method: 'DELETE' });
 }

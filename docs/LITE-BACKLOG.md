@@ -28,7 +28,7 @@ Basic tamamlandıktan sonra ayrı ürün olarak planlanır. Satırlar yukarıdak
 | 4.9-L | Stok maliyetine giren hizmet (nakliye, işçilik) | 5.3 |
 | 4.10-L | Stok kartında temin yeri / satış yeri | 4.10 |
 | 5.1-L | Kasa sorumluları sekmesi | 5.1 |
-| 5.2-L | Vadeli ve kredi banka hesapları; banka web sitesi ve müşteri temsilcisi alanları | 5.2 |
+| 5.2-L | Taksitli kredi ve yatırım fonu hesapları; banka web sitesi ve müşteri temsilcisi alanları (vadeli ve kredili mevduat Basic'e alındı, Sprint 2.6) | 5.2 |
 | 5.4-L | Alacak / borç dekontu, cari hareket fişi, KDV'li tediye makbuzu | 5.4 |
 | 5.6-L | Gelir kartı, gider analizi, satış KDV, gelir tablosu alanı, bütçe sekmesi | 5.6 |
 | 5.8-L | Mükellef sorgulama servisi; cari kart Ek Bilgiler (Mersis No, Harcama Birimi VKN, Satış Notu, E-Fatura URN) | 5.8 |

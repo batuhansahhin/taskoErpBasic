@@ -13,6 +13,7 @@ paths:
 | API | Tüm çağrılar `src/features/<modül>/api/*Api.ts` içinde `shared/api/httpClient.ts` ile; sayfada `fetch` yok |
 | Üretilen | `web-api-client.ts` ve `wwwroot/openapi/v1.json` elle düzenlenmez, import edilmez |
 | Rota / menü | Rota `app/router.tsx`, menü `app/navigation.ts`; panel yolu `panelPath()` → `/panel/...` |
+| Temel Veriler & Ayarlar | Kurulum ve referans tanımları bu grupta: `Firma Tanımları`, `Personel & Yetkiler`, `Banka Tanımları`. Breadcrumb `Temel Veriler & Ayarlar / ...`. Yeni tanım ekranı (örn. hareket serileri) yalnız teslim edildiğinde eklenir |
 | Yüzey izolasyonu | Vitrin `/`, müşteri hesabı `/hesabim/...`, bayi `/bayi`, panel `/panel` kimlikleri ayrıdır |
 
 ## Sabit sayfa şablonu (istisnasız)

@@ -188,7 +188,7 @@ export function CashAccountsPage() {
           searchId="cash-account-search"
           icon={null}
           title="Kasa Kartları"
-          subtitle="Nakit ve şirket kredi kartı kasaları (kategori 100.01, TL)"
+          subtitle="Nakit ve şirket kredi kartı kasaları"
           error={error}
           message={message}
           searchValue={search}

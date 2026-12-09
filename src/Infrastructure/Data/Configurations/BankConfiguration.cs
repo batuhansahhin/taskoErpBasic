@@ -11,8 +11,19 @@ public class BankAccountConfiguration : IEntityTypeConfiguration<BankAccount>
         builder.ToTable("BankAccounts");
         builder.Property(account => account.Code).HasMaxLength(32).IsRequired();
         builder.Property(account => account.Name).HasMaxLength(200).IsRequired();
-        builder.Property(account => account.BankName).HasMaxLength(120).IsRequired();
+        builder.Property(account => account.OverdraftLimit).HasPrecision(18, 2);
+
+        builder.HasOne(account => account.Bank)
+            .WithMany(bank => bank.Accounts)
+            .HasForeignKey(account => account.BankId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(account => account.CardCategory)
+            .WithMany()
+            .HasForeignKey(account => account.CardCategoryId)
+            .OnDelete(DeleteBehavior.Restrict);
         builder.Property(account => account.Iban).HasMaxLength(34).IsRequired();
+        builder.Property(account => account.BranchName).HasMaxLength(120);
+        builder.Property(account => account.Description).HasMaxLength(500);
 
         builder.HasIndex(account => new { account.CompanyId, account.Iban }).IsUnique();
         builder.HasIndex(account => new { account.CompanyId, account.Code }).IsUnique();
@@ -20,6 +31,43 @@ public class BankAccountConfiguration : IEntityTypeConfiguration<BankAccount>
         builder.HasOne(account => account.Company)
             .WithMany()
             .HasForeignKey(account => account.CompanyId)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+public class BankConfiguration : IEntityTypeConfiguration<Bank>
+{
+    public void Configure(EntityTypeBuilder<Bank> builder)
+    {
+        builder.ToTable("Banks");
+        builder.Property(bank => bank.Code).HasMaxLength(32).IsRequired();
+        builder.Property(bank => bank.Name).HasMaxLength(120).IsRequired();
+        builder.Property(bank => bank.SwiftCode).HasMaxLength(11);
+
+        builder.HasIndex(bank => new { bank.CompanyId, bank.Code }).IsUnique();
+        builder.HasIndex(bank => new { bank.CompanyId, bank.Name }).IsUnique();
+        builder.HasIndex(bank => new { bank.CompanyId, bank.SwiftCode }).IsUnique().HasFilter("[SwiftCode] IS NOT NULL");
+
+        builder.HasOne(bank => bank.Company)
+            .WithMany()
+            .HasForeignKey(bank => bank.CompanyId)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+public class CardCategoryConfiguration : IEntityTypeConfiguration<CardCategory>
+{
+    public void Configure(EntityTypeBuilder<CardCategory> builder)
+    {
+        builder.ToTable("CardCategories");
+        builder.Property(category => category.Code).HasMaxLength(32).IsRequired();
+        builder.Property(category => category.Name).HasMaxLength(120).IsRequired();
+
+        builder.HasIndex(category => new { category.CompanyId, category.Kind, category.Code }).IsUnique();
+
+        builder.HasOne(category => category.Company)
+            .WithMany()
+            .HasForeignKey(category => category.CompanyId)
             .OnDelete(DeleteBehavior.Restrict);
     }
 }

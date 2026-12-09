@@ -86,7 +86,7 @@ export function CompanyProfilePage() {
       <ErpPageHeader
         icon={<Building2 size={20} strokeWidth={2.1} />}
         title="Firma Tanımları"
-        subtitle="Şirket bilgileri, ondalık hassasiyetleri ve belge numara serileri"
+        subtitle="Firma bilgileri, çalışma parametreleri ve arayüz tercihleri"
       />
 
       {error && <CAlert color="danger" className="mb-0">{error}</CAlert>}
