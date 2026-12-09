@@ -137,6 +137,7 @@ export function navigation(isDev: boolean): NavItem[] {
             { id: 'musteriler', title: 'Müşteriler', to: panelPath('/finans/musteriler'), roles: finance },
             { id: 'tedarikciler', title: 'Tedarikçiler', to: panelPath('/finans/tedarikciler'), roles: finance },
             { id: 'kasalar', title: 'Kasa Kartları', to: panelPath('/finans/kasalar'), roles: finance },
+            { id: 'bankalar', title: 'Banka Kartları', to: panelPath('/finans/bankalar'), roles: finance },
           ],
         },
         {

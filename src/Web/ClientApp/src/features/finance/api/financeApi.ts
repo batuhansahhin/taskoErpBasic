@@ -1,5 +1,6 @@
 import { http } from '../../../shared/api/httpClient';
 import type {
+  BankAccountType,
   CashAccountType,
   CustomerLedgerEntryType,
   EArchiveProvider,
@@ -402,4 +403,56 @@ export function updateCashAccount(id: number, input: CashAccountInput) {
 
 export function deleteCashAccount(id: number) {
   return http<void>(`/api/CashAccounts/${id}`, { method: 'DELETE' });
+}
+
+/** Banka kartı (Sprint 2.6): vadesiz hesap, kategori 102.01, IBAN firma içinde tekil. */
+export type BankAccount = {
+  id: number;
+  code: string;
+  name: string;
+  bankName: string;
+  branchName: string | null;
+  iban: string;
+  accountType: BankAccountType;
+  accountCategory: string;
+  isEDocument: boolean;
+  description: string | null;
+  isActive: boolean;
+  /** Hareket görmüş banka: tip ve IBAN değişmez, banka silinmez. */
+  isLocked: boolean;
+};
+
+export type BankAccountForm = { nextCode: string; accountCategory: string };
+
+export type BankAccountInput = {
+  /** Yeni kartta boş; kod banka kartı serisinden gelir. */
+  code: string | null;
+  name: string;
+  bankName: string;
+  branchName: string | null;
+  iban: string;
+  accountType: BankAccountType | null;
+  isEDocument: boolean;
+  description: string | null;
+  isActive: boolean;
+};
+
+export function listBankAccounts() {
+  return http<BankAccount[]>('/api/BankAccounts');
+}
+
+export function getBankAccountForm() {
+  return http<BankAccountForm>('/api/BankAccounts/form');
+}
+
+export function createBankAccount(input: BankAccountInput) {
+  return http<BankAccount>('/api/BankAccounts', { method: 'POST', body: JSON.stringify(input) });
+}
+
+export function updateBankAccount(id: number, input: BankAccountInput) {
+  return http<BankAccount>(`/api/BankAccounts/${id}`, { method: 'PUT', body: JSON.stringify(input) });
+}
+
+export function deleteBankAccount(id: number) {
+  return http<void>(`/api/BankAccounts/${id}`, { method: 'DELETE' });
 }

@@ -26,6 +26,9 @@ export type PaymentMethod = 'Cash' | 'Card' | 'Credit' | 'Transfer';
 /** Kasa kartı tipi (backend `CashAccountType`). POS ve teminat kasası kapsam dışı. */
 export type CashAccountType = 'Cash' | 'CompanyCreditCard';
 
+/** Banka hesap tipi (backend `BankAccountType`). Basic'te yalnız Checking (vadesiz) açılır. */
+export type BankAccountType = 'Checking' | 'Savings' | 'Credit';
+
 export type CustomerLedgerEntryType = 'CreditSale' | 'Collection' | 'ReturnCredit' | 'OpeningBalance';
 
 export type SupplierLedgerEntryType = 'PurchasePayable' | 'Payment' | 'OpeningBalance';
