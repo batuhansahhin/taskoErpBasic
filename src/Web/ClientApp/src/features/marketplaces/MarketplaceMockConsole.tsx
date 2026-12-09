@@ -1,5 +1,26 @@
 import { useEffect, useState } from 'react';
+import {
+  CAlert,
+  CButton,
+  CCard,
+  CCardBody,
+  CCardFooter,
+  CCardHeader,
+  CCol,
+  CFormInput,
+  CFormLabel,
+  CFormSelect,
+  CRow,
+  CTable,
+  CTableBody,
+  CTableDataCell,
+  CTableHead,
+  CTableHeaderCell,
+  CTableRow,
+} from '@coreui/react';
+import { FlaskConical, Send, XCircle } from 'lucide-react';
 import { errorText } from '../../shared/api/httpClient';
+import { ErpPageHeader, ErpStatusBadge } from '../../shared/components/coreui';
 import {
   type MarketplaceMapping,
   type MockMarketplaceState,
@@ -106,91 +127,135 @@ export function MarketplaceMockConsole() {
     }
   };
 
+  const customerField = (id: string, label: string, key: keyof MockCustomer) => (
+    <CCol md={4}>
+      <CFormLabel htmlFor={id}>{label}</CFormLabel>
+      <CFormInput id={id} size="sm" value={customer[key]} onChange={event => setCustomer({ ...customer, [key]: event.target.value })} />
+    </CCol>
+  );
+
   return (
-    <section className="mock-console" id="mock-console">
-      <h2>Deneme Siparişi</h2>
-      <p className="credential-meta">Sandbox işaretli ayarlar geliştirme ortamında bu sunucuya gider. Canlı anahtar burada kullanılmaz.</p>
-      {error && <p role="alert">{error}</p>}
-      {message && <p id="mock-message">{message}</p>}
-      <div className="credential-actions">
-        <label>
-          Kanal
-          <select id="mock-channel" value={channel} onChange={event => changeChannel(event.target.value)}>
-            {channels.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-          </select>
-        </label>
-        <label>
-          Eşleşmiş ürün
-          <select id="mock-product" value={selected ? String(selected.id) : ''} onChange={event => setProductId(event.target.value)}>
-            {products.length === 0 && <option value="">Eşleme yok</option>}
-            {products.map(item => (
-              <option key={item.id} value={item.id}>{item.code} · {item.name} · {item.externalBarcode}</option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Adet
-          <input id="mock-qty" type="number" min="0.0001" step="any" value={quantity} onChange={event => setQuantity(event.target.value)} />
-        </label>
-        <label>
-          Müşteri
-          <input id="mock-customer" value={customer.customerName} onChange={event => setCustomer({ ...customer, customerName: event.target.value })} />
-        </label>
-        <label>
-          İl
-          <input id="mock-city" value={customer.city} onChange={event => setCustomer({ ...customer, city: event.target.value })} />
-        </label>
-        <label>
-          İlçe
-          <input id="mock-district" value={customer.district} onChange={event => setCustomer({ ...customer, district: event.target.value })} />
-        </label>
-        <button id="mock-send" type="button" disabled={busy || !selected} onClick={send}>Sahte Sipariş Gönder</button>
-      </div>
-      <h3>Pazaryerine ulaşan son stok</h3>
-      <div className="table-scroll">
-        <table id="mock-stock">
-          <thead>
-            <tr><th>Kanal</th><th>Barkod</th><th>Adet</th><th>Zaman</th></tr>
-          </thead>
-          <tbody>
-            {(state.stock ?? []).length === 0 && <tr><td colSpan={4}>Henüz stok bildirimi yok.</td></tr>}
-            {(state.stock ?? []).map(row => (
-              <tr key={`${row.channel}-${row.barcode}`}>
-                <td>{row.channel}</td>
-                <td>{row.barcode}</td>
-                <td>{row.quantity}</td>
-                <td>{new Date(row.receivedAt).toLocaleString('tr-TR')}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <h3>Mock siparişler</h3>
-      <div className="table-scroll">
-        <table id="mock-orders">
-          <thead>
-            <tr><th>Kanal</th><th>Sipariş</th><th>Müşteri</th><th>Barkod</th><th>Adet</th><th>Durum</th><th></th></tr>
-          </thead>
-          <tbody>
-            {(state.orders ?? []).length === 0 && <tr><td colSpan={7}>Mock sipariş yok.</td></tr>}
-            {(state.orders ?? []).map(order => (
-              <tr key={`${order.channel}-${order.orderNumber}`}>
-                <td>{order.channel}</td>
-                <td>{order.orderNumber}</td>
-                <td>{order.customerName}</td>
-                <td>{order.barcode}</td>
-                <td>{order.quantity}</td>
-                <td>{order.status}</td>
-                <td>
-                  {order.status !== 'Cancelled' && (
-                    <button type="button" className="secondary" onClick={() => cancel(order)}>İptal Et</button>
+    <div className="d-flex flex-column gap-3" id="mock-console">
+      <ErpPageHeader
+        icon={<FlaskConical size={20} strokeWidth={2.1} />}
+        title="Deneme Siparişi"
+        subtitle="Sandbox işaretli pazaryeri ayarları geliştirme ortamında bu sunucuya gider; canlı anahtar kullanılmaz"
+      />
+      {error && <CAlert color="danger" className="mb-0">{error}</CAlert>}
+      {message && <CAlert id="mock-message" color="success" className="mb-0">{message}</CAlert>}
+
+      <CCard className="tasko-cui-card">
+        <CCardBody>
+          <CRow className="g-3">
+            <CCol md={4}>
+              <CFormLabel htmlFor="mock-channel">Kanal</CFormLabel>
+              <CFormSelect id="mock-channel" size="sm" value={channel} onChange={event => changeChannel(event.target.value)}>
+                {channels.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+              </CFormSelect>
+            </CCol>
+            <CCol md={6}>
+              <CFormLabel htmlFor="mock-product">Eşleşmiş ürün</CFormLabel>
+              <CFormSelect id="mock-product" size="sm" value={selected ? String(selected.id) : ''} onChange={event => setProductId(event.target.value)}>
+                {products.length === 0 && <option value="">Eşleme yok</option>}
+                {products.map(item => (
+                  <option key={item.id} value={item.id}>{item.code} · {item.name} · {item.externalBarcode}</option>
+                ))}
+              </CFormSelect>
+            </CCol>
+            <CCol md={2}>
+              <CFormLabel htmlFor="mock-qty">Adet</CFormLabel>
+              <CFormInput id="mock-qty" size="sm" type="number" min="0.0001" step="any" value={quantity} onChange={event => setQuantity(event.target.value)} />
+            </CCol>
+            {customerField('mock-customer', 'Müşteri', 'customerName')}
+            {customerField('mock-city', 'İl', 'city')}
+            {customerField('mock-district', 'İlçe', 'district')}
+          </CRow>
+        </CCardBody>
+        <CCardFooter className="bg-transparent d-flex justify-content-end px-4 py-3">
+          <CButton id="mock-send" type="button" size="sm" color="primary" disabled={busy || !selected} onClick={send}>
+            <Send size={14} aria-hidden="true" />
+            <span>Sahte Sipariş Gönder</span>
+          </CButton>
+        </CCardFooter>
+      </CCard>
+
+      <CRow className="g-3">
+        <CCol lg={5}>
+          <CCard className="tasko-cui-card h-100">
+            <CCardHeader className="bg-transparent"><h3 className="h6 fw-bold mb-0">Pazaryerine ulaşan son stok</h3></CCardHeader>
+            <CCardBody className="p-0">
+              <CTable id="mock-stock" small hover responsive className="tasko-cui-table mb-0">
+                <CTableHead>
+                  <CTableRow>
+                    <CTableHeaderCell>Kanal</CTableHeaderCell>
+                    <CTableHeaderCell>Barkod</CTableHeaderCell>
+                    <CTableHeaderCell className="text-end">Adet</CTableHeaderCell>
+                    <CTableHeaderCell>Zaman</CTableHeaderCell>
+                  </CTableRow>
+                </CTableHead>
+                <CTableBody>
+                  {(state.stock ?? []).length === 0 && (
+                    <CTableRow><CTableDataCell colSpan={4} className="text-body-secondary">Henüz stok bildirimi yok.</CTableDataCell></CTableRow>
                   )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </section>
+                  {(state.stock ?? []).map(row => (
+                    <CTableRow key={`${row.channel}-${row.barcode}`}>
+                      <CTableDataCell>{row.channel}</CTableDataCell>
+                      <CTableDataCell className="font-monospace">{row.barcode}</CTableDataCell>
+                      <CTableDataCell className="text-end">{row.quantity}</CTableDataCell>
+                      <CTableDataCell className="text-nowrap small">{new Date(row.receivedAt).toLocaleString('tr-TR')}</CTableDataCell>
+                    </CTableRow>
+                  ))}
+                </CTableBody>
+              </CTable>
+            </CCardBody>
+          </CCard>
+        </CCol>
+        <CCol lg={7}>
+          <CCard className="tasko-cui-card h-100">
+            <CCardHeader className="bg-transparent"><h3 className="h6 fw-bold mb-0">Mock siparişler</h3></CCardHeader>
+            <CCardBody className="p-0">
+              <CTable id="mock-orders" small hover responsive className="tasko-cui-table mb-0">
+                <CTableHead>
+                  <CTableRow>
+                    <CTableHeaderCell>Kanal</CTableHeaderCell>
+                    <CTableHeaderCell>Sipariş</CTableHeaderCell>
+                    <CTableHeaderCell>Müşteri</CTableHeaderCell>
+                    <CTableHeaderCell>Barkod</CTableHeaderCell>
+                    <CTableHeaderCell className="text-end">Adet</CTableHeaderCell>
+                    <CTableHeaderCell>Durum</CTableHeaderCell>
+                    <CTableHeaderCell />
+                  </CTableRow>
+                </CTableHead>
+                <CTableBody>
+                  {(state.orders ?? []).length === 0 && (
+                    <CTableRow><CTableDataCell colSpan={7} className="text-body-secondary">Mock sipariş yok.</CTableDataCell></CTableRow>
+                  )}
+                  {(state.orders ?? []).map(order => (
+                    <CTableRow key={`${order.channel}-${order.orderNumber}`}>
+                      <CTableDataCell>{order.channel}</CTableDataCell>
+                      <CTableDataCell>{order.orderNumber}</CTableDataCell>
+                      <CTableDataCell>{order.customerName}</CTableDataCell>
+                      <CTableDataCell className="font-monospace">{order.barcode}</CTableDataCell>
+                      <CTableDataCell className="text-end">{order.quantity}</CTableDataCell>
+                      <CTableDataCell>
+                        <ErpStatusBadge tone={order.status === 'Cancelled' ? 'secondary' : 'info'} label={order.status === 'Cancelled' ? 'İptal' : order.status} />
+                      </CTableDataCell>
+                      <CTableDataCell className="text-end">
+                        {order.status !== 'Cancelled' && (
+                          <CButton type="button" size="sm" color="light" className="tasko-btn-outline" onClick={() => cancel(order)}>
+                            <XCircle size={14} aria-hidden="true" />
+                            <span>İptal Et</span>
+                          </CButton>
+                        )}
+                      </CTableDataCell>
+                    </CTableRow>
+                  ))}
+                </CTableBody>
+              </CTable>
+            </CCardBody>
+          </CCard>
+        </CCol>
+      </CRow>
+    </div>
   );
 }

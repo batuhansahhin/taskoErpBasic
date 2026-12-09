@@ -1,4 +1,5 @@
 import type { KeyboardEvent, Ref } from 'react';
+import { CFormInput, CFormLabel, CInputGroup } from '@coreui/react';
 import { ProductLookupActions, type QuickProduct } from './ProductLookupActions';
 
 type BarcodeScannerInputProps = {
@@ -35,12 +36,10 @@ export function BarcodeScannerInput({
 
   return (
     <div className="lookup-field">
-      <span className="lookup-caption">{label}</span>
-      <div className="inset-control">
-        <div className="inset-tools">
-          <ProductLookupActions id={id} value={value} selectedId={selectedId} onCreated={onCreated} />
-        </div>
-        <input
+      <CFormLabel htmlFor={id}>{label}</CFormLabel>
+      <CInputGroup size="sm" className="inset-control">
+        <ProductLookupActions id={id} value={value} selectedId={selectedId} onCreated={onCreated} />
+        <CFormInput
           id={id}
           ref={inputRef}
           value={value}
@@ -49,7 +48,7 @@ export function BarcodeScannerInput({
           onChange={event => onChange(event.target.value)}
           onKeyDown={handleKeyDown}
         />
-      </div>
+      </CInputGroup>
     </div>
   );
 }

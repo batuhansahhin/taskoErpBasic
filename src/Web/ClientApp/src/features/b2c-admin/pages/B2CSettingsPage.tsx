@@ -1,6 +1,24 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
+import {
+  CAlert,
+  CButton,
+  CCard,
+  CCardBody,
+  CCardFooter,
+  CCardHeader,
+  CCol,
+  CFormInput,
+  CFormLabel,
+  CFormTextarea,
+  CNav,
+  CNavItem,
+  CNavLink,
+  CRow,
+} from '@coreui/react';
+import { FileText, Palette } from 'lucide-react';
 import { panelPath } from '../../../app/surfaces';
+import { ErpPageHeader } from '../../../shared/components/coreui';
 import { errorText } from '../../../shared/api/httpClient';
 import {
   getB2CSettings,
@@ -11,6 +29,10 @@ import {
 import { StorefrontLivePreview } from '../components/StorefrontLivePreview';
 
 type TabId = 'brand' | 'banner' | 'shipping' | 'legal';
+
+type TextKey = {
+  [K in keyof B2CSettings]-?: B2CSettings[K] extends string | null | undefined ? K : never;
+}[keyof B2CSettings];
 
 const tabs: { id: TabId; label: string }[] = [
   { id: 'brand', label: 'Marka & Tema' },
@@ -108,6 +130,7 @@ export function B2CSettingsPage() {
   const [error, setError] = useState('');
   const [saved, setSaved] = useState('');
   const [uploading, setUploading] = useState(false);
+  const [saving, setSaving] = useState(false);
   const logoInputId = useId();
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -125,6 +148,7 @@ export function B2CSettingsPage() {
 
   const save = async (event: FormEvent) => {
     event.preventDefault();
+    setSaving(true);
     setError('');
     setSaved('');
     try {
@@ -136,6 +160,8 @@ export function B2CSettingsPage() {
       setSaved('Vitrin ayarları kaydedildi.');
     } catch (reason) {
       setError(errorText(reason));
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -156,297 +182,215 @@ export function B2CSettingsPage() {
     }
   };
 
-  return (
-    <div className="b2c-designer">
-      <header className="b2c-designer-head">
-        <div>
-          <h2>Vitrin Ayarları ve Tasarım</h2>
-          <p>Sol tarafta düzenleyin, sağda canlı vitrin önizlemesini anlık görün.</p>
-        </div>
-        <button type="submit" form="b2c-settings">Kaydet</button>
-      </header>
+  const field = (
+    id: string,
+    label: string,
+    key: TextKey,
+    options: { maxLength: number; rows?: number; placeholder?: string; col?: number } = { maxLength: 120 },
+  ) => (
+    <CCol md={options.col ?? 12}>
+      <CFormLabel htmlFor={id}>{label}</CFormLabel>
+      {options.rows ? (
+        <CFormTextarea id={id} maxLength={options.maxLength} rows={options.rows} value={form[key] ?? ''} onChange={event => update({ [key]: event.target.value })} />
+      ) : (
+        <CFormInput id={id} size="sm" maxLength={options.maxLength} placeholder={options.placeholder} value={form[key] ?? ''} onChange={event => update({ [key]: event.target.value })} />
+      )}
+    </CCol>
+  );
 
-      {error && <p role="alert">{error}</p>}
-      {saved && <p className="b2c-designer-ok">{saved}</p>}
+  const legalBlock = (id: string, label: string, key: TextKey, template: (source: B2CSettings) => string) => (
+    <CCol xs={12}>
+      <div className="d-flex align-items-center justify-content-between gap-2 mb-1">
+        <CFormLabel htmlFor={id} className="mb-0">{label}</CFormLabel>
+        <CButton type="button" size="sm" color="light" className="tasko-btn-outline" onClick={() => update({ [key]: template(form) })}>
+          <FileText size={14} aria-hidden="true" />
+          <span>Örnek Şablon Doldur</span>
+        </CButton>
+      </div>
+      <CFormTextarea id={id} maxLength={4000} rows={5} value={form[key] ?? ''} onChange={event => update({ [key]: event.target.value })} />
+    </CCol>
+  );
+
+  const validColor = /^#[0-9A-F]{6}$/i.test(form.primaryColor || '') ? (form.primaryColor as string) : '#0F5C4C';
+
+  return (
+    <div className="d-flex flex-column gap-3">
+      <ErpPageHeader
+        icon={<Palette size={20} strokeWidth={2.1} />}
+        title="Vitrin Ayarları ve Tasarım"
+        subtitle="Solda düzenleyin, sağda canlı vitrin önizlemesini anlık görün"
+        actions={(
+          <CButton id="b2c-settings-save" type="submit" form="b2c-settings" size="sm" color="primary" disabled={saving}>
+            {saving ? 'Kaydediliyor...' : 'Kaydet'}
+          </CButton>
+        )}
+      />
+
+      {error && <CAlert color="danger" className="mb-0">{error}</CAlert>}
+      {saved && <CAlert color="success" className="mb-0">{saved}</CAlert>}
 
       <div className="b2c-designer-grid">
-        <section className="b2c-designer-editor">
-          <div className="b2c-designer-tabs" role="tablist" aria-label="Vitrin ayar sekmeleri">
-            {tabs.map(item => (
-              <button
-                key={item.id}
-                type="button"
-                role="tab"
-                aria-selected={tab === item.id}
-                className={tab === item.id ? 'is-active' : undefined}
-                onClick={() => setTab(item.id)}
-              >
-                {item.label}
-              </button>
-            ))}
-          </div>
+        <CCard className="tasko-cui-card">
+          <CCardHeader className="bg-transparent pb-0 border-0">
+            <CNav variant="underline" role="tablist" aria-label="Vitrin ayar sekmeleri">
+              {tabs.map(item => (
+                <CNavItem key={item.id}>
+                  <CNavLink as="button" type="button" role="tab" aria-selected={tab === item.id} active={tab === item.id} onClick={() => setTab(item.id)}>
+                    {item.label}
+                  </CNavLink>
+                </CNavItem>
+              ))}
+            </CNav>
+          </CCardHeader>
+          <CCardBody>
+            <form id="b2c-settings" onSubmit={save}>
+              {tab === 'brand' && (
+                <CRow className="g-3" role="tabpanel">
+                  {field('b2c-title', 'Mağaza başlığı', 'storefrontTitle', { maxLength: 120 })}
 
-          <form id="b2c-settings" onSubmit={save}>
-            {tab === 'brand' && (
-              <div className="b2c-designer-pane" role="tabpanel">
-                <label>
-                  Mağaza başlığı
-                  <input
-                    id="b2c-title"
-                    maxLength={120}
-                    value={form.storefrontTitle ?? ''}
-                    onChange={event => update({ storefrontTitle: event.target.value })}
-                  />
-                </label>
-
-                <div className="b2c-logo-drop">
-                  <input
-                    ref={fileRef}
-                    id={logoInputId}
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp,image/gif"
-                    hidden
-                    onChange={event => void onLogoFile(event.target.files?.[0])}
-                  />
-                  <label
-                    htmlFor={logoInputId}
-                    className={uploading ? 'is-busy' : undefined}
-                    onDragOver={event => event.preventDefault()}
-                    onDrop={event => {
-                      event.preventDefault();
-                      void onLogoFile(event.dataTransfer.files?.[0]);
-                    }}
-                  >
-                    {form.logoUrl ? (
-                      <img src={form.logoUrl} alt="Mağaza logosu önizleme" />
-                    ) : (
-                      <span className="b2c-logo-placeholder">Logo</span>
-                    )}
-                    <div>
-                      <strong>{uploading ? 'Yükleniyor…' : 'Logo yükle'}</strong>
-                      <em>PNG, JPG, WEBP veya GIF · tıklayın veya sürükleyip bırakın</em>
-                    </div>
-                  </label>
-                  <input
-                    id="b2c-logo"
-                    maxLength={500}
-                    placeholder="veya logo URL"
-                    value={form.logoUrl ?? ''}
-                    onChange={event => update({ logoUrl: event.target.value })}
-                  />
-                </div>
-
-                <fieldset className="b2c-palette">
-                  <legend>Hazır renk paletleri</legend>
-                  <div className="b2c-palette-grid">
-                    {palettes.map(palette => (
-                      <button
-                        key={palette.id}
-                        type="button"
-                        className={form.primaryColor?.toUpperCase() === palette.color ? 'is-active' : undefined}
-                        style={{ ['--swatch' as string]: palette.color }}
-                        onClick={() => update({ primaryColor: palette.color })}
+                  <CCol xs={12}>
+                    <div className="b2c-logo-drop">
+                      <input
+                        ref={fileRef}
+                        id={logoInputId}
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp,image/gif"
+                        hidden
+                        onChange={event => void onLogoFile(event.target.files?.[0])}
+                      />
+                      <label
+                        htmlFor={logoInputId}
+                        className={uploading ? 'is-busy' : undefined}
+                        onDragOver={event => event.preventDefault()}
+                        onDrop={event => {
+                          event.preventDefault();
+                          void onLogoFile(event.dataTransfer.files?.[0]);
+                        }}
                       >
-                        <span className="b2c-swatch" />
-                        {palette.name}
-                      </button>
-                    ))}
-                  </div>
-                </fieldset>
+                        {form.logoUrl ? (
+                          <img src={form.logoUrl} alt="Mağaza logosu önizleme" />
+                        ) : (
+                          <span className="b2c-logo-placeholder">Logo</span>
+                        )}
+                        <div>
+                          <strong>{uploading ? 'Yükleniyor…' : 'Logo yükle'}</strong>
+                          <em>PNG, JPG, WEBP veya GIF · tıklayın veya sürükleyip bırakın</em>
+                        </div>
+                      </label>
+                      <CFormInput
+                        id="b2c-logo"
+                        size="sm"
+                        maxLength={500}
+                        placeholder="veya logo URL"
+                        aria-label="Logo URL"
+                        value={form.logoUrl ?? ''}
+                        onChange={event => update({ logoUrl: event.target.value })}
+                      />
+                    </div>
+                  </CCol>
 
-                <label className="b2c-hex-picker">
-                  Ana tema rengi
-                  <div>
-                    <input
-                      id="b2c-primary-color"
-                      type="color"
-                      value={/^#[0-9A-F]{6}$/i.test(form.primaryColor || '') ? (form.primaryColor as string) : '#0F5C4C'}
-                      onChange={event => update({ primaryColor: event.target.value.toUpperCase() })}
-                    />
-                    <input
-                      id="b2c-primary-hex"
-                      maxLength={7}
-                      value={form.primaryColor || '#0F5C4C'}
-                      onChange={event => {
-                        const value = event.target.value.toUpperCase();
-                        if (/^#[0-9A-F]{0,6}$/.test(value)) update({ primaryColor: value });
-                      }}
-                    />
-                  </div>
-                </label>
+                  <CCol xs={12}>
+                    <div className="form-label">Hazır renk paletleri</div>
+                    <div className="d-flex flex-wrap gap-2">
+                      {palettes.map(palette => {
+                        const active = form.primaryColor?.toUpperCase() === palette.color;
+                        return (
+                          <CButton
+                            key={palette.id}
+                            type="button"
+                            size="sm"
+                            color={active ? 'primary' : 'light'}
+                            className={active ? undefined : 'tasko-btn-outline'}
+                            aria-pressed={active}
+                            onClick={() => update({ primaryColor: palette.color })}
+                          >
+                            <span className="b2c-swatch" style={{ ['--swatch' as string]: palette.color }} aria-hidden="true" />
+                            <span>{palette.name}</span>
+                          </CButton>
+                        );
+                      })}
+                    </div>
+                  </CCol>
 
-                <p className="b2c-designer-note">
-                  Stok gizleme, kategorisiz ürün ve tampon stok ayarları{' '}
-                  <Link to={panelPath('/b2c/parametreler')}>Sistem Parametreleri</Link> sayfasındadır.
-                </p>
-              </div>
-            )}
+                  <CCol md={6}>
+                    <CFormLabel htmlFor="b2c-primary-hex">Ana tema rengi</CFormLabel>
+                    <div className="d-flex gap-2">
+                      <CFormInput
+                        id="b2c-primary-color"
+                        type="color"
+                        size="sm"
+                        aria-label="Ana tema rengi seçici"
+                        className="form-control-color"
+                        value={validColor}
+                        onChange={event => update({ primaryColor: event.target.value.toUpperCase() })}
+                      />
+                      <CFormInput
+                        id="b2c-primary-hex"
+                        size="sm"
+                        maxLength={7}
+                        className="font-monospace"
+                        value={form.primaryColor || '#0F5C4C'}
+                        onChange={event => {
+                          const value = event.target.value.toUpperCase();
+                          if (/^#[0-9A-F]{0,6}$/.test(value)) update({ primaryColor: value });
+                        }}
+                      />
+                    </div>
+                  </CCol>
 
-            {tab === 'banner' && (
-              <div className="b2c-designer-pane" role="tabpanel">
-                <label>
-                  Duyuru şeridi
-                  <input
-                    id="b2c-announcement"
-                    maxLength={240}
-                    value={form.announcementText ?? ''}
-                    onChange={event => update({ announcementText: event.target.value })}
-                  />
-                </label>
-                <label>
-                  Asimetrik hero banner metni
-                  <textarea
-                    id="b2c-hero"
-                    maxLength={300}
-                    rows={4}
-                    value={form.heroBannerText ?? ''}
-                    onChange={event => update({ heroBannerText: event.target.value })}
-                  />
-                </label>
-                <p className="b2c-designer-note">
-                  Duyuru metni üst şeritte ve sağdaki fırsat kartında birlikte güncellenir.
-                </p>
-              </div>
-            )}
+                  <CCol xs={12}>
+                    <small className="text-body-secondary">
+                      Stok gizleme, kategorisiz ürün ve tampon stok ayarları{' '}
+                      <Link className="tasko-code-link" to={panelPath('/b2c/parametreler')}>Sistem Parametreleri</Link> sayfasındadır.
+                    </small>
+                  </CCol>
+                </CRow>
+              )}
 
-            {tab === 'shipping' && (
-              <div className="b2c-designer-pane" role="tabpanel">
-                <label>
-                  Kargo ücreti
-                  <input
-                    id="b2c-shipping-fee"
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    value={form.b2CShippingFee}
-                    onChange={event => update({ b2CShippingFee: Number(event.target.value || 0) })}
-                  />
-                </label>
-                <label>
-                  Ücretsiz kargo baremi
-                  <input
-                    id="b2c-shipping-threshold"
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    value={form.b2CFreeShippingThreshold}
-                    onChange={event => update({ b2CFreeShippingThreshold: Number(event.target.value || 0) })}
-                  />
-                </label>
-                <label>
-                  Havale / EFT IBAN
-                  <textarea
-                    id="b2c-bank"
-                    maxLength={300}
-                    rows={4}
-                    value={form.b2CBankAccountInfo ?? ''}
-                    onChange={event => update({ b2CBankAccountInfo: event.target.value })}
-                  />
-                </label>
-              </div>
-            )}
+              {tab === 'banner' && (
+                <CRow className="g-3" role="tabpanel">
+                  {field('b2c-announcement', 'Duyuru şeridi', 'announcementText', { maxLength: 240 })}
+                  {field('b2c-hero', 'Hero banner metni', 'heroBannerText', { maxLength: 300, rows: 4 })}
+                  <CCol xs={12}>
+                    <small className="text-body-secondary">Duyuru metni üst şeritte ve sağdaki fırsat kartında birlikte güncellenir.</small>
+                  </CCol>
+                </CRow>
+              )}
 
-            {tab === 'legal' && (
-              <div className="b2c-designer-pane" role="tabpanel">
-                <label>
-                  İletişim adresi
-                  <textarea
-                    id="b2c-address"
-                    maxLength={400}
-                    rows={2}
-                    value={form.contactAddress ?? ''}
-                    onChange={event => update({ contactAddress: event.target.value })}
-                  />
-                </label>
-                <label>
-                  Telefon
-                  <input
-                    id="b2c-phone"
-                    maxLength={40}
-                    value={form.contactPhone ?? ''}
-                    onChange={event => update({ contactPhone: event.target.value })}
-                  />
-                </label>
-                <label>
-                  E-posta
-                  <input
-                    id="b2c-email"
-                    maxLength={120}
-                    value={form.contactEmail ?? ''}
-                    onChange={event => update({ contactEmail: event.target.value })}
-                  />
-                </label>
-                <label>
-                  Vergi dairesi
-                  <input
-                    id="b2c-tax-office"
-                    maxLength={120}
-                    value={form.taxOffice ?? ''}
-                    onChange={event => update({ taxOffice: event.target.value })}
-                  />
-                </label>
-                <label>
-                  Hakkımızda
-                  <textarea
-                    id="b2c-about"
-                    maxLength={4000}
-                    rows={4}
-                    value={form.aboutText ?? ''}
-                    onChange={event => update({ aboutText: event.target.value })}
-                  />
-                </label>
+              {tab === 'shipping' && (
+                <CRow className="g-3" role="tabpanel">
+                  <CCol md={6}>
+                    <CFormLabel htmlFor="b2c-shipping-fee">Kargo ücreti (TL)</CFormLabel>
+                    <CFormInput id="b2c-shipping-fee" size="sm" type="number" min="0" step="0.01" value={form.b2CShippingFee} onChange={event => update({ b2CShippingFee: Number(event.target.value || 0) })} />
+                  </CCol>
+                  <CCol md={6}>
+                    <CFormLabel htmlFor="b2c-shipping-threshold">Ücretsiz kargo baremi (TL)</CFormLabel>
+                    <CFormInput id="b2c-shipping-threshold" size="sm" type="number" min="0" step="0.01" value={form.b2CFreeShippingThreshold} onChange={event => update({ b2CFreeShippingThreshold: Number(event.target.value || 0) })} />
+                  </CCol>
+                  {field('b2c-bank', 'Havale / EFT IBAN', 'b2CBankAccountInfo', { maxLength: 300, rows: 4 })}
+                </CRow>
+              )}
 
-                <div className="b2c-legal-block">
-                  <div className="b2c-legal-head">
-                    <span>Teslimat &amp; İade</span>
-                    <button type="button" className="secondary" onClick={() => update({ deliveryReturnsText: deliveryTemplate(form) })}>
-                      Örnek Şablon Doldur
-                    </button>
-                  </div>
-                  <textarea
-                    id="b2c-delivery"
-                    maxLength={4000}
-                    rows={5}
-                    value={form.deliveryReturnsText ?? ''}
-                    onChange={event => update({ deliveryReturnsText: event.target.value })}
-                  />
-                </div>
-
-                <div className="b2c-legal-block">
-                  <div className="b2c-legal-head">
-                    <span>Mesafeli Satış Sözleşmesi</span>
-                    <button type="button" className="secondary" onClick={() => update({ distanceSalesText: distanceSalesTemplate(form) })}>
-                      Örnek Şablon Doldur
-                    </button>
-                  </div>
-                  <textarea
-                    id="b2c-distance"
-                    maxLength={4000}
-                    rows={5}
-                    value={form.distanceSalesText ?? ''}
-                    onChange={event => update({ distanceSalesText: event.target.value })}
-                  />
-                </div>
-
-                <div className="b2c-legal-block">
-                  <div className="b2c-legal-head">
-                    <span>KVKK</span>
-                    <button type="button" className="secondary" onClick={() => update({ kvkkText: kvkkTemplate(form) })}>
-                      Örnek Şablon Doldur
-                    </button>
-                  </div>
-                  <textarea
-                    id="b2c-kvkk"
-                    maxLength={4000}
-                    rows={5}
-                    value={form.kvkkText ?? ''}
-                    onChange={event => update({ kvkkText: event.target.value })}
-                  />
-                </div>
-              </div>
-            )}
-          </form>
-        </section>
+              {tab === 'legal' && (
+                <CRow className="g-3" role="tabpanel">
+                  {field('b2c-address', 'İletişim adresi', 'contactAddress', { maxLength: 400, rows: 2 })}
+                  {field('b2c-phone', 'Telefon', 'contactPhone', { maxLength: 40, col: 4 })}
+                  {field('b2c-email', 'E-posta', 'contactEmail', { maxLength: 120, col: 4 })}
+                  {field('b2c-tax-office', 'Vergi dairesi', 'taxOffice', { maxLength: 120, col: 4 })}
+                  {field('b2c-about', 'Hakkımızda', 'aboutText', { maxLength: 4000, rows: 4 })}
+                  {legalBlock('b2c-delivery', 'Teslimat ve İade', 'deliveryReturnsText', deliveryTemplate)}
+                  {legalBlock('b2c-distance', 'Mesafeli Satış Sözleşmesi', 'distanceSalesText', distanceSalesTemplate)}
+                  {legalBlock('b2c-kvkk', 'KVKK', 'kvkkText', kvkkTemplate)}
+                </CRow>
+              )}
+            </form>
+          </CCardBody>
+          <CCardFooter className="bg-transparent d-flex justify-content-end px-4 py-3">
+            <CButton type="submit" form="b2c-settings" size="sm" color="primary" disabled={saving}>
+              {saving ? 'Kaydediliyor...' : 'Kaydet'}
+            </CButton>
+          </CCardFooter>
+        </CCard>
 
         <StorefrontLivePreview form={form} mode={previewMode} onModeChange={setPreviewMode} />
       </div>

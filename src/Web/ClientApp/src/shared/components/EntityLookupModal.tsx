@@ -1,6 +1,24 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { Maximize2, Minimize2, X } from 'lucide-react';
+import {
+  CButton,
+  CFormInput,
+  CInputGroup,
+  CInputGroupText,
+  CModal,
+  CModalBody,
+  CModalFooter,
+  CModalHeader,
+  CModalTitle,
+  CPagination,
+  CPaginationItem,
+  CTable,
+  CTableBody,
+  CTableDataCell,
+  CTableHead,
+  CTableHeaderCell,
+  CTableRow,
+} from '@coreui/react';
+import { ArrowDown, ArrowUp, ArrowUpDown, Maximize2, Minimize2, Search } from 'lucide-react';
 import { money, stockText } from '../utils/formatters';
 
 export type LookupColumn<T> = {
@@ -54,7 +72,6 @@ export function EntityLookupModal<T>({
   initialQuery = '',
   pageSize = 20,
 }: EntityLookupModalProps<T>) {
-  const [host, setHost] = useState<HTMLDivElement | null>(null);
   const [query, setQuery] = useState(initialQuery);
   const [sortKey, setSortKey] = useState(columns[0]?.key ?? '');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
@@ -63,18 +80,10 @@ export function EntityLookupModal<T>({
   const [full, setFull] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    const node = document.createElement('div');
-    const mount = document.getElementById('root') ?? document.body;
-    mount.appendChild(node);
-    setHost(node);
-    return () => node.remove();
-  }, []);
-
-  useEffect(() => {
+  const focusSearch = () => {
     searchRef.current?.focus();
     searchRef.current?.select();
-  }, [host]);
+  };
 
   const filtered = useMemo(() => {
     const term = query.trim().toLocaleLowerCase('tr-TR');
@@ -97,11 +106,6 @@ export function EntityLookupModal<T>({
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        onClose();
-        return;
-      }
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
         event.preventDefault();
         if (visible.length === 0) return;
@@ -137,92 +141,118 @@ export function EntityLookupModal<T>({
     pageCount <= 7 || Math.abs(number - safePage) <= 2 || number === 1 || number === pageCount
   ));
 
-  if (!host) return null;
+  const sortIcon = (key: string) => {
+    if (sortKey !== key) return <ArrowUpDown size={12} aria-hidden="true" className="opacity-50" />;
+    return sortDir === 'asc' ? <ArrowUp size={12} aria-hidden="true" /> : <ArrowDown size={12} aria-hidden="true" />;
+  };
 
-  return createPortal(
-    <>
-      <button type="button" className="drawer-backdrop modal-backdrop entity-lookup-backdrop" aria-label="Kapat" onClick={onClose} />
-      <div className={full ? 'entity-lookup is-full' : 'entity-lookup'} id={dialogId} role="dialog" aria-modal="true" aria-labelledby={titleId}>
-        <header className="entity-lookup-head">
-          <h2 id={titleId}>{title}</h2>
-          <div>
-            <button type="button" className="lookup-icon" title={full ? 'Küçült' : 'Tam ekran'} aria-label={full ? 'Küçült' : 'Tam ekran'} onClick={() => setFull(current => !current)}>
-              {full ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
-            </button>
-            <button type="button" className="lookup-icon" title="Kapat" aria-label="Kapat" onClick={onClose}>
-              <X size={16} />
-            </button>
-          </div>
-        </header>
-        <div className="lookup-search">
-          <input
+  return (
+    <CModal
+      visible
+      size="xl"
+      fullscreen={full}
+      alignment="center"
+      scrollable
+      id={dialogId}
+      aria-labelledby={titleId}
+      className="entity-lookup-modal"
+      onShow={focusSearch}
+      onClose={onClose}
+    >
+      <CModalHeader>
+        <CModalTitle id={titleId}>{title}</CModalTitle>
+        <CButton
+          type="button"
+          size="sm"
+          color="link"
+          className="text-body-secondary ms-auto me-2 p-1"
+          title={full ? 'Küçült' : 'Tam ekran'}
+          aria-label={full ? 'Küçült' : 'Tam ekran'}
+          onClick={() => setFull(current => !current)}
+        >
+          {full ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
+        </CButton>
+      </CModalHeader>
+      <CModalBody className="d-flex flex-column gap-3">
+        <CInputGroup size="sm">
+          <CInputGroupText><Search size={14} aria-hidden="true" /></CInputGroupText>
+          <CFormInput
             id={searchId}
             ref={searchRef}
             value={query}
             placeholder="Ara"
+            aria-label="Ara"
             onChange={event => {
               setQuery(event.target.value);
               setPage(1);
             }}
           />
-          <button type="button" onClick={() => searchRef.current?.focus()}>Arama</button>
-        </div>
-        <div className="table-scroll lookup-table-scroll">
-          <table className="lookup-table">
-            <thead>
-              <tr>
+        </CInputGroup>
+        <div className="table-responsive">
+          <CTable small hover className="tasko-cui-table mb-0">
+            <CTableHead>
+              <CTableRow>
                 {columns.map(column => (
-                  <th key={column.key} className={column.align === 'end' ? 'num' : undefined}>
-                    <button type="button" className="sort-head" onClick={() => toggleSort(column.key)}>
+                  <CTableHeaderCell key={column.key} className={column.align === 'end' ? 'text-end' : undefined}>
+                    <CButton
+                      type="button"
+                      size="sm"
+                      color="link"
+                      className="p-0 text-reset fw-semibold text-decoration-none d-inline-flex align-items-center gap-1"
+                      onClick={() => toggleSort(column.key)}
+                    >
                       {column.title}
-                      <span aria-hidden="true">{sortKey === column.key ? (sortDir === 'asc' ? '↑' : '↓') : '↕'}</span>
-                    </button>
-                  </th>
+                      {sortIcon(column.key)}
+                    </CButton>
+                  </CTableHeaderCell>
                 ))}
-              </tr>
-            </thead>
-            <tbody>
+              </CTableRow>
+            </CTableHead>
+            <CTableBody>
               {visible.length === 0 && (
-                <tr><td colSpan={columns.length}>Kayıt yok.</td></tr>
+                <CTableRow><CTableDataCell colSpan={columns.length} className="text-body-secondary">Kayıt yok.</CTableDataCell></CTableRow>
               )}
               {visible.map(row => {
                 const key = rowKey(row);
                 return (
-                  <tr
+                  <CTableRow
                     key={key}
                     id={rowId?.(row)}
+                    active={key === selectedKey}
                     className={key === selectedKey ? 'is-selected' : undefined}
+                    style={{ cursor: 'pointer' }}
                     onClick={() => setSelectedKey(key)}
                     onDoubleClick={() => onConfirm(row)}
                   >
                     {columns.map(column => (
-                      <td key={column.key} className={column.align === 'end' ? 'num' : undefined}>
+                      <CTableDataCell key={column.key} className={column.align === 'end' ? 'text-end' : undefined}>
                         {column.render ? column.render(row) : shown(column.value(row))}
-                      </td>
+                      </CTableDataCell>
                     ))}
-                  </tr>
+                  </CTableRow>
                 );
               })}
-            </tbody>
-          </table>
+            </CTableBody>
+          </CTable>
         </div>
-        <footer className="lookup-foot">
-          <div className="lookup-pages" aria-label="Sayfalar">
-            <button type="button" disabled={safePage <= 1} onClick={() => setPage(safePage - 1)}>&lt;</button>
+      </CModalBody>
+      <CModalFooter className="justify-content-between">
+        <div className="d-flex align-items-center gap-3">
+          <CPagination size="sm" className="mb-0" aria-label="Sayfalar">
+            <CPaginationItem as="button" disabled={safePage <= 1} onClick={() => setPage(safePage - 1)} aria-label="Önceki">&lsaquo;</CPaginationItem>
             {pages.map(number => (
-              <button key={number} type="button" aria-current={number === safePage ? 'page' : undefined} onClick={() => setPage(number)}>{number}</button>
+              <CPaginationItem as="button" key={number} active={number === safePage} onClick={() => setPage(number)}>{number}</CPaginationItem>
             ))}
-            <button type="button" disabled={safePage >= pageCount} onClick={() => setPage(safePage + 1)}>&gt;</button>
-          </div>
-          <p>Gösteriliyor: {from}-{to} / {filtered.length} kayıt</p>
-        </footer>
-        <div className="lookup-actions">
-          <button type="button" disabled={!selected} onClick={() => selected && onConfirm(selected)}>Tamam</button>
-          <button type="button" className="secondary" onClick={onClose}>İptal</button>
+            <CPaginationItem as="button" disabled={safePage >= pageCount} onClick={() => setPage(safePage + 1)} aria-label="Sonraki">&rsaquo;</CPaginationItem>
+          </CPagination>
+          <small className="text-body-secondary">Gösteriliyor: {from}-{to} / {filtered.length} kayıt</small>
         </div>
-      </div>
-    </>,
-    host,
+        <div className="d-flex gap-2">
+          <CButton type="button" size="sm" color="light" className="tasko-btn-outline" onClick={onClose}>İptal</CButton>
+          <CButton type="button" size="sm" color="primary" disabled={!selected} onClick={() => selected && onConfirm(selected)}>Tamam</CButton>
+        </div>
+      </CModalFooter>
+    </CModal>
   );
 }
 
