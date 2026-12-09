@@ -44,7 +44,7 @@ public class UpdateCompanyProfileCommandValidator : AbstractValidator<UpdateComp
         RuleFor(command => command.PricePrecision).InclusiveBetween(0, 5).WithMessage("Birim fiyat hassasiyeti 0 ile 5 arasında olmalı.");
         RuleForEach(command => command.Series).ChildRules(series =>
         {
-            series.RuleFor(item => item.Prefix).MaximumLength(6).Matches("^[A-Za-z]*$").WithMessage("Önek yalnız harf olabilir.");
+            series.RuleFor(item => item.Prefix).MaximumLength(6).Matches("^[A-Za-z0-9.]*$").WithMessage("Önek yalnız harf, rakam ve nokta içerebilir.");
             series.RuleFor(item => item.Digits).InclusiveBetween(1, 10).WithMessage("Hane 1 ile 10 arasında olmalı.");
         });
     }
