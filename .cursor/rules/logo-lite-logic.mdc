@@ -38,7 +38,7 @@ Kapsam dışı (kurala alınmaz): çek/senet, döviz/kur ve kur farkı dekontlar
 | Hareket kilidi | Hareket görmüş kartta kart tipi değiştirilemez ve kart silinemez; bağlı belgeler silinince kilit açılır |
 | Stok kartı sekmeleri | Alış fiyatı, satış fiyatı, resim, barkod. Temin yeri (tedarikçi + onun kodu) ve satış yeri (müşteri + onun kodu) `[Lite]` |
 | Hizmet kartı | `[Lite]` Genel hizmet değildir; nakliye ve işçilik gibi stok maliyetine giren kalemdir |
-| Fiyat listesi | Satış listesi belgede seçilir ve güncellenir; bayi fiyatı B2B kanal fiyatıdır. Alış listesi ve kopyalama `[Lite]` |
+| Fiyat listesi | Satış listesi belgede seçilir ve güncellenir; bayi fiyatı bayinin cari kartındaki satış listesinden, yoksa stok kartı toptan fiyatından gelir. Alış listesi ve kopyalama `[Lite]` |
 
 ## 3. Belge serisi
 

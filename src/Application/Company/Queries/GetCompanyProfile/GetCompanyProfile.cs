@@ -31,6 +31,8 @@ public class CompanyProfileDto
 
     public int PricePrecision { get; init; }
 
+    public bool PricesExcludeVat { get; init; }
+
     public decimal B2CShippingFee { get; init; }
 
     public decimal B2CFreeShippingThreshold { get; init; }
@@ -78,6 +80,7 @@ public class GetCompanyProfileQueryHandler : IRequestHandler<GetCompanyProfileQu
             TaxNumber = company.TaxNumber,
             QuantityPrecision = company.QuantityPrecision,
             PricePrecision = company.PricePrecision,
+            PricesExcludeVat = company.PricesExcludeVat,
             B2CShippingFee = company.B2CShippingFee,
             B2CFreeShippingThreshold = company.B2CFreeShippingThreshold,
             B2CBankAccountInfo = company.B2CBankAccountInfo,

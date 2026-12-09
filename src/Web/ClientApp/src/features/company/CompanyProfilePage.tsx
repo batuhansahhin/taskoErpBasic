@@ -34,6 +34,7 @@ export function CompanyProfilePage() {
   const [taxNumber, setTaxNumber] = useState('');
   const [quantityPrecision, setQuantityPrecision] = useState('0');
   const [pricePrecision, setPricePrecision] = useState('2');
+  const [pricesExcludeVat, setPricesExcludeVat] = useState(false);
   const [series, setSeries] = useState<Series[]>([]);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
@@ -44,6 +45,7 @@ export function CompanyProfilePage() {
     setTaxNumber(profile.taxNumber ?? '');
     setQuantityPrecision(String(profile.quantityPrecision ?? 0));
     setPricePrecision(String(profile.pricePrecision ?? 2));
+    setPricesExcludeVat(profile.pricesExcludeVat ?? false);
     setSeries(profile.series ?? []);
     window.dispatchEvent(new CustomEvent('tasko-company', { detail: profile.name }));
   };
@@ -67,6 +69,7 @@ export function CompanyProfilePage() {
         taxNumber,
         quantityPrecision: Number(quantityPrecision),
         pricePrecision: Number(pricePrecision),
+        pricesExcludeVat,
         series: series.map(item => ({ key: item.key, prefix: item.prefix, digits: Number(item.digits) })),
       });
       apply(profile);
@@ -111,6 +114,13 @@ export function CompanyProfilePage() {
               <CCol md={6}>
                 <CFormLabel htmlFor="company-price-precision">Birim Fiyat Hassasiyeti</CFormLabel>
                 <CFormInput size="sm" id="company-price-precision" type="number" min="0" max="5" value={pricePrecision} onChange={event => setPricePrecision(event.target.value)} required />
+              </CCol>
+              <CCol md={6}>
+                <CFormLabel htmlFor="company-vat-default">Fiyat KDV Ön Değeri</CFormLabel>
+                <CFormSelect size="sm" id="company-vat-default" value={pricesExcludeVat ? 'excluded' : 'included'} onChange={event => setPricesExcludeVat(event.target.value === 'excluded')}>
+                  <option value="included">KDV Dahil</option>
+                  <option value="excluded">KDV Hariç</option>
+                </CFormSelect>
               </CCol>
             </CRow>
           </CCardBody>

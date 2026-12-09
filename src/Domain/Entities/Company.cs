@@ -12,6 +12,9 @@ public class Company : BaseAuditableEntity
 
     public int PricePrecision { get; set; } = 2;
 
+    /// <summary>Belge fiyat ön değeri. false (varsayılan): fiyatlar KDV dahil; true: KDV hariç girilir.</summary>
+    public bool PricesExcludeVat { get; set; }
+
     public decimal B2CShippingFee { get; set; }
 
     public decimal B2CFreeShippingThreshold { get; set; }

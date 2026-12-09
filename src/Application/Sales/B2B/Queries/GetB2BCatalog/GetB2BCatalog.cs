@@ -28,27 +28,31 @@ public class GetB2BCatalogQueryHandler : IRequestHandler<GetB2BCatalogQuery, IRe
 {
     private readonly IPortalUser _portal;
     private readonly IApplicationDbContext _context;
+    private readonly TimeProvider _timeProvider;
 
-    public GetB2BCatalogQueryHandler(IApplicationDbContext context, IPortalUser portal)
+    public GetB2BCatalogQueryHandler(IApplicationDbContext context, IPortalUser portal, TimeProvider timeProvider)
     {
         _portal = portal;
+        _timeProvider = timeProvider;
         _context = context;
     }
 
     public async Task<IReadOnlyList<B2BCatalogItemDto>> Handle(GetB2BCatalogQuery request, CancellationToken cancellationToken)
     {
-        await B2BDealers.RequireAsync(_context, _portal.DealerCustomerId, cancellationToken);
+        var dealer = await B2BDealers.RequireAsync(_context, _portal.DealerCustomerId, cancellationToken);
         var cards = await _context.StockCards.AsNoTracking()
             .Where(card => card.IsActive && card.IsPublishedOnB2B)
             .OrderBy(card => card.Code)
             .ToListAsync(cancellationToken);
         var snapshot = await B2BStock.LoadAsync(_context, cards, cancellationToken);
+        var today = DateOnly.FromDateTime(_timeProvider.GetUtcNow().UtcDateTime);
+        var prices = await B2BDealerPrices.LoadAsync(_context, dealer, today, cards, cancellationToken);
         return cards.Select(card => new B2BCatalogItemDto
         {
             Id = card.Id,
             Code = card.Code,
             Name = card.Name,
-            B2BWholesalePrice = card.B2BWholesalePrice,
+            B2BWholesalePrice = prices[card.Id],
             B2BMinOrderQuantity = card.B2BMinOrderQuantity < 1 ? 1 : card.B2BMinOrderQuantity,
             Quantity = StorefrontCatalog.Quantity(card, snapshot.WarehouseId, snapshot.Balances, snapshot.Recipe)
         }).ToList();

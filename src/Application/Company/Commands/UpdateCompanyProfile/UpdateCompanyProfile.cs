@@ -29,6 +29,8 @@ public record UpdateCompanyProfileCommand : IRequest<CompanyProfileDto>
 
     public int PricePrecision { get; init; }
 
+    public bool PricesExcludeVat { get; init; }
+
     public List<UpdateCompanySeriesInput> Series { get; init; } = [];
 }
 
@@ -42,7 +44,7 @@ public class UpdateCompanyProfileCommandValidator : AbstractValidator<UpdateComp
         RuleFor(command => command.PricePrecision).InclusiveBetween(0, 5).WithMessage("Birim fiyat hassasiyeti 0 ile 5 arasında olmalı.");
         RuleForEach(command => command.Series).ChildRules(series =>
         {
-            series.RuleFor(item => item.Prefix).MaximumLength(6).Matches("^[A-Za-z]*$").WithMessage("Önek yalnız harf olabilir.");
+            series.RuleFor(item => item.Prefix).MaximumLength(6).Matches("^[A-Za-z0-9.]*$").WithMessage("Önek yalnız harf, rakam ve nokta içerebilir.");
             series.RuleFor(item => item.Digits).InclusiveBetween(1, 10).WithMessage("Hane 1 ile 10 arasında olmalı.");
         });
     }
@@ -68,6 +70,7 @@ public class UpdateCompanyProfileCommandHandler : IRequestHandler<UpdateCompanyP
         company.TaxNumber = string.IsNullOrWhiteSpace(request.TaxNumber) ? null : request.TaxNumber.Trim();
         company.QuantityPrecision = request.QuantityPrecision;
         company.PricePrecision = request.PricePrecision;
+        company.PricesExcludeVat = request.PricesExcludeVat;
 
         var series = await _context.NumberSeries.Where(item => item.CompanyId == companyId).ToListAsync(cancellationToken);
         foreach (var input in request.Series)

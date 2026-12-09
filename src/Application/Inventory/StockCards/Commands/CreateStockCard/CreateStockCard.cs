@@ -97,7 +97,6 @@ public class CreateStockCardCommandHandler : IRequestHandler<CreateStockCardComm
         {
             CompanyId = companyId,
             CategoryId = category.Id,
-            Code = await StockCardNumbers.NextAsync(_context, companyId, category.Code, cancellationToken),
             Name = request.Name.Trim(),
             Barcode = BlankToNull(request.Barcode),
             ParentProductId = request.ParentProductId is > 0 ? request.ParentProductId : null,
@@ -133,6 +132,7 @@ public class CreateStockCardCommandHandler : IRequestHandler<CreateStockCardComm
 
         await _context.ExecuteInTransactionAsync(async ct =>
         {
+            card.Code = await StockCardNumbers.NextAsync(_context, companyId, category.Code, ct);
             _context.StockCards.Add(card);
             await _context.SaveChangesAsync(ct);
 

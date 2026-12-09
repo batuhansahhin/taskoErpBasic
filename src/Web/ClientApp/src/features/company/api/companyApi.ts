@@ -13,6 +13,8 @@ export type CompanyProfile = {
   taxNumber?: string | null;
   quantityPrecision: number;
   pricePrecision: number;
+  /** false: fiyatlar KDV dahil (varsayılan), true: KDV hariç. */
+  pricesExcludeVat: boolean;
   b2CShippingFee: number;
   b2CFreeShippingThreshold: number;
   b2CBankAccountInfo?: string | null;

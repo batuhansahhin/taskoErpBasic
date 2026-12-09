@@ -58,7 +58,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
               <Layers size={13} strokeWidth={2.4} />
             </span>
             <strong>Tasko</strong>
-            <span>Lite ERP</span>
+            <span>Basic ERP</span>
           </div>
           <small>© {new Date().getFullYear()} Tasko ERP. Tüm hakları saklıdır.</small>
         </CFooter>

@@ -811,6 +811,9 @@ namespace Tasko.Infrastructure.Data.Migrations
                     b.Property<int>("PricePrecision")
                         .HasColumnType("int");
 
+                    b.Property<bool>("PricesExcludeVat")
+                        .HasColumnType("bit");
+
                     b.Property<string>("PrimaryColor")
                         .HasMaxLength(7)
                         .HasColumnType("nvarchar(7)");

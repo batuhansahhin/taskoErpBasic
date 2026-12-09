@@ -147,6 +147,44 @@ public class StockAdjustmentApiTests
         line.Barcode.ShouldBe("8690000000001");
     }
 
+    [Test]
+    public async Task CountSurplusEntersAtInventoryCostAndKeepsAverage()
+    {
+        using var client = await LoginAsync();
+        var lookups = await client.GetFromJsonAsync<StockEntryLookupsDto>("/api/StockEntries/lookups");
+        var warehouseId = lookups!.Warehouses[0].Id;
+        var stockCardId = lookups.StockCards[0].Id;
+        var received = await client.PostAsJsonAsync("/api/StockEntries", new CreateStockEntryCommand
+        {
+            DocumentType = StockDocumentType.ManualEntry,
+            DocumentDate = new DateOnly(2026, 11, 15),
+            WarehouseId = warehouseId,
+            Lines = [new Tasko.Application.Inventory.StockEntries.StockEntryLineInput { StockCardId = stockCardId, Quantity = 5m, UnitCost = 12m }]
+        });
+        received.StatusCode.ShouldBe(HttpStatusCode.Created);
+        var receiptId = await received.Content.ReadFromJsonAsync<int>();
+        (await client.PostAsync($"/api/StockEntries/{receiptId}/post", content: null)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        var count = await client.PostAsJsonAsync("/api/StockAdjustments/counts", new RecordStockCountCommand
+        {
+            WarehouseId = warehouseId,
+            StockCardId = stockCardId,
+            CountedQuantity = 8m
+        });
+        count.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var counted = await count.Content.ReadFromJsonAsync<StockMovementResultDto>();
+        counted!.UnitCost.ShouldBe(12m);
+        (await client.PostAsync($"/api/StockEntries/{counted.DocumentId}/post", content: null)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        var balance = Balance(stockCardId, warehouseId);
+        balance.Quantity.ShouldBe(8m);
+        balance.AverageUnitCost.ShouldBe(12m);
+        using var scope = _factory.Services.CreateScope();
+        scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().StockDocumentLines
+            .Single(line => line.StockDocumentId == counted.DocumentId)
+            .UnitCost.ShouldBe(12m);
+    }
+
     private Tasko.Domain.Entities.StockBalance Balance(int stockCardId, int warehouseId)
     {
         using var scope = _factory.Services.CreateScope();
