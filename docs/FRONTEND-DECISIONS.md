@@ -20,16 +20,40 @@ Hedef kullanıcı: mağaza sahibi veya çalışanı. Ekranlar günlük iş sıra
 
 ### 1.2 Ağaç (sprint sırasıyla açılır)
 
-| Grup | Ekranlar | Sprint |
-|---|---|---|
-| Satış | Mağaza Satışı, Vitrin Siparişleri, Bayi Siparişleri, Pazaryeri Siparişleri | 5, 7, 8, 9 |
-| Stok | Stok Kartları, Hizmet Kartları, Kategoriler, Depolar, Devir Girişi, Manuel Giriş, Sayım | 2, 3 |
-| Cari | Müşteriler, Tedarikçiler, Cari Ekstre | 2, 6 |
-| Kasa ve Banka | Kasa Kartları, Banka Kartları, Finans Fişleri, Masraf Kartları | 2, 4 |
-| Raporlar | Stok Envanteri, Borç/Alacak Özeti | 6 |
-| Ayarlar | Firma Bilgileri, Kullanıcılar ve Yetkiler, Vitrin Ayarları, Ödeme Ayarları | 1, 2, 7 |
+Referans liste (Logo menüsü) eleyerek oluşturuldu. Basic kapsamı dışındakiler ağaca alınmadı: çek/senet, teminat, POS kredi kartı girişi ve tahsilatı, kur farkı dekontları, alış ve satış faturaları, irsaliyeler, satınalma siparişleri, proforma, ilaç ve teknolojik destek faturaları, e-fatura, e-irsaliye, e-bankacılık, e-SMM, fiyat listeleri, depo transferi, fire, manuel çıkış, işletme içi sarf, üretim, şoför listesi, maliyet hesaplama, Lite'a giden cari bakiye kapama ve dekontlar.
 
-Bu tablo ağacın son hâlidir; bir sprint ekranı teslim etmeden ilgili öğe menüye eklenmez.
+| Grup | Ekran | Sprint |
+|---|---|---|
+| Satış | Mağaza Satışı | 5 |
+| Satış | Vitrin Siparişleri | 7 |
+| Satış | Bayi Siparişleri | 8 |
+| Satış | Pazaryeri Siparişleri | 9 |
+| Satış | İade İşlemleri | 10 |
+| Satış | E-Arşiv Faturaları | 10 |
+| Stok Yönetimi | Stok Kartları | 2 |
+| Stok Yönetimi | Hizmet Kartları | 2 |
+| Stok Yönetimi | Kategoriler | 2 |
+| Stok Yönetimi | Depolar | 2 |
+| Stok Yönetimi | Devir Girişi | 3 |
+| Stok Yönetimi | Manuel Giriş | 3 |
+| Stok Yönetimi | Sayım | 3 |
+| Cari Hesaplar | Müşteri Kartları | 2 |
+| Cari Hesaplar | Tedarikçi Kartları | 2 |
+| Cari Hesaplar | Cari Ekstre | 6 |
+| Kasa ve Banka | Kasa Kartları | 2 |
+| Kasa ve Banka | Banka Kartları | 2 |
+| Kasa ve Banka | Masraf Kartları | 4 |
+| Kasa ve Banka | Finans Fişleri | 4 |
+| Raporlar | Stok Hareket Listesi | 6 |
+| Raporlar | Stok Envanteri ve Maliyet | 6 |
+| Raporlar | Cari Hareket Listesi | 6 |
+| Raporlar | Borç/Alacak Özeti | 6 |
+| Ayarlar | Firma Bilgileri | 1 |
+| Ayarlar | Kullanıcılar ve Yetkiler | 1 |
+| Ayarlar | Vitrin Ayarları | 7 |
+| Ayarlar | Ödeme Ayarları | 7 |
+
+Finans fişi tipleri (tahsilat, tediye, gelen ve gönderilen havale, virman, cari devir, masraf fişi) ayrı menü öğesi olarak değil, Finans Fişleri ekranında tip filtresiyle ve "+ Yeni" menüsünden açılır.
 
 ## 2. Ekran düzeni
 
@@ -46,5 +70,5 @@ Bu tablo ağacın son hâlidir; bir sprint ekranı teslim etmeden ilgili öğe m
 
 ## 4. Açık sorular
 
-- Kasa ve banka kartları Finans Kartları altında mı, yoksa ayrı bir Kasa ve Banka grubunda mı? Taslakta ikisi de geçiyor; karar verilmedi.
+- Kasa ve Banka grubu ile Cari Hesaplar grubu ayrı mı kalsın, yoksa tek "Finans" grubu altında mı toplansın? Taslakta ayrı tutuldu.
 - Vitrin siparişleri ile Bayi siparişleri ayrı grupta mı, yoksa tek bir "Siparişler" altında kanal filtresiyle mi? Sprint 7'de karar verilecek.
