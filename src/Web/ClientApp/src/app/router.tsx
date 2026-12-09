@@ -79,10 +79,7 @@ export function AppRouter() {
       <Route path={panelPath('/stok/depolar')} element={guard(<WarehousesPage />)} />
       <Route path={panelPath('/stok/devir-giris')} element={guard(<GoodsReceiptPage initialType="OpeningEntry" />)} />
       <Route path={panelPath('/stok/mal-kabul')} element={guard(<GoodsReceiptPage initialType="ManualEntry" />)} />
-      <Route path={panelPath('/stok/diger-giris')} element={guard(<GoodsReceiptPage initialType="OtherIn" />)} />
       <Route path={panelPath('/stok/manuel-cikis')} element={guard(<GoodsReceiptPage initialType="ManualOut" />)} />
-      <Route path={panelPath('/stok/sarf-cikis')} element={guard(<GoodsReceiptPage initialType="InternalConsumption" />)} />
-      <Route path={panelPath('/stok/diger-cikis')} element={guard(<GoodsReceiptPage initialType="OtherOut" />)} />
       <Route path={panelPath('/stok/transfer')} element={guard(<TransferStockPage />)} />
       <Route path={panelPath('/stok/fire')} element={guard(<WasteEntryPage />)} />
       <Route path={panelPath('/stok/sayim')} element={guard(<StockCountPage />)} />
@@ -97,6 +94,9 @@ export function AppRouter() {
 
       {/* Panel-internal aliases & fallback */}
       <Route path={panelPath('/stok/manuel-giris')} element={<Navigate to={panelPath('/stok/mal-kabul')} replace />} />
+      <Route path={panelPath('/stok/diger-giris')} element={<Navigate to={panelPath('/stok/mal-kabul')} replace />} />
+      <Route path={panelPath('/stok/sarf-cikis')} element={<Navigate to={panelPath('/stok/manuel-cikis')} replace />} />
+      <Route path={panelPath('/stok/diger-cikis')} element={<Navigate to={panelPath('/stok/manuel-cikis')} replace />} />
       <Route path={panelPath('/*')} element={<Navigate to={panelPath()} replace />} />
 
       {/* B2B stays at /bayi */}

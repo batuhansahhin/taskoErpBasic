@@ -129,10 +129,7 @@ function useBodyHost() {
 const voucherMeta: Record<string, { title: string; isOut: boolean }> = {
   ManualEntry: { title: 'Mal Girişi', isOut: false },
   OpeningEntry: { title: 'Devir Girişi', isOut: false },
-  OtherIn: { title: 'Diğer Giriş', isOut: false },
   ManualOut: { title: 'Manuel Çıkış', isOut: true },
-  InternalConsumption: { title: 'İşletme İçi Sarf Çıkışı', isOut: true },
-  OtherOut: { title: 'Diğer Çıkış', isOut: true },
 };
 
 export function GoodsReceiptPage({ initialType = 'ManualEntry' }: { initialType?: string } = {}) {
@@ -1039,12 +1036,9 @@ export function GoodsReceiptPage({ initialType = 'ManualEntry' }: { initialType?
                   <optgroup label="Stok Girişleri">
                     <option value="ManualEntry">Mal Girişi</option>
                     <option value="OpeningEntry">Devir Girişi</option>
-                    <option value="OtherIn">Diğer Giriş</option>
                   </optgroup>
                   <optgroup label="Stok Çıkışları">
                     <option value="ManualOut">Manuel Çıkış</option>
-                    <option value="InternalConsumption">İşletme İçi Sarf</option>
-                    <option value="OtherOut">Diğer Çıkış</option>
                   </optgroup>
                 </CFormSelect>
               </div>
@@ -1145,12 +1139,9 @@ export function GoodsReceiptPage({ initialType = 'ManualEntry' }: { initialType?
                   <optgroup label="Stok Girişleri">
                     <option value="ManualEntry">Mal Girişi</option>
                     <option value="OpeningEntry">Devir Girişi</option>
-                    <option value="OtherIn">Diğer Giriş</option>
                   </optgroup>
                   <optgroup label="Stok Çıkışları">
                     <option value="ManualOut">Manuel Çıkış</option>
-                    <option value="InternalConsumption">İşletme İçi Sarf</option>
-                    <option value="OtherOut">Diğer Çıkış</option>
                   </optgroup>
                 </CFormSelect>
               </CCol>
