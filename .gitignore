@@ -498,3 +498,4 @@ _bmad-output/
 # Eski SPA build çıktısı (Vite outDir: ClientApp/build)
 src/Web/wwwroot/index.html
 src/Web/wwwroot/assets/
+.serena/

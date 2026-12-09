@@ -32,6 +32,8 @@ Katman kuralları yalnızca ilgili dosyalarda çalışırken yüklenir:
 | Plan | Kod değiştirmeden önce en fazla 20 satırlık **Etki ve Değişiklik Planı** (kabul kriterleri + dosyalar + migration özeti); onay bekle |
 | Dilim | 1: Domain + EF + Migration → 2: Application + Endpoint + Functional test → 3: Frontend (`*Api.ts` + ekran) |
 | Okuma | Yalnızca görevle ilgili dosyalar. `bin/`, `obj/`, `node_modules/`, `web-api-client.ts`, `wwwroot/openapi/`, migration içerikleri okunmaz |
+| Kod analizi | C# ve TypeScript sembol/referans taramalarında ham dosya okumak yerine önce `serena` MCP araçları kullanılır |
+| Kütüphane dokümanı | .NET 10, EF Core, React 19 ve CoreUI API'lerinden emin olunmadığında tahmin yürütülmez; `context7` ile güncel doküman kontrol edilir |
 | Çıktı | Giriş/kapanış cümlesi yok; kararlar, değişen dosyalar, doğrulama sonucu |
 | Hata döngüsü | Aynı derleme/test hatası 2 denemede çözülmezse dur; kök nedeni 2 cümleyle açıkla, alternatif öner |
 | Commit | Yalnızca kullanıcı isterse; secret commit edilmez |
