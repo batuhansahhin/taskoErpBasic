@@ -69,7 +69,7 @@ public class GetStockEntryLookupsQueryHandler : IRequestHandler<GetStockEntryLoo
 
         var stockCards = await _context.StockCards
             .AsNoTracking()
-            .Where(c => c.CompanyId == companyId && c.IsActive)
+            .Where(c => c.CompanyId == companyId && c.IsActive && c.CardType != StockCardType.Service)
             .OrderBy(c => c.Code)
             .Select(c => new StockEntryCardLookupDto
             {

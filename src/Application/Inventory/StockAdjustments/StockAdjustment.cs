@@ -44,7 +44,7 @@ internal static class StockAdjustment
                 throw new ValidationException([new ValidationFailure(nameof(stockCardId), "Ürün bulunamadı.")]);
             }
 
-            return selected;
+            return RequireStockTracked(selected, nameof(stockCardId));
         }
 
         var code = barcode?.Trim();
@@ -64,7 +64,7 @@ internal static class StockAdjustment
 
         if (card is not null)
         {
-            return card;
+            return RequireStockTracked(card, nameof(barcode));
         }
 
         var extraId = await context.StockCardBarcodes
@@ -78,6 +78,16 @@ internal static class StockAdjustment
         if (card is null)
         {
             throw new ValidationException([new ValidationFailure(nameof(barcode), "Barkod bulunamadı.")]);
+        }
+
+        return RequireStockTracked(card, nameof(barcode));
+    }
+
+    public static StockCard RequireStockTracked(StockCard card, string field)
+    {
+        if (!StockCardKinds.TracksStock(card.CardType))
+        {
+            throw new ValidationException([new ValidationFailure(field, StockCardKinds.ServiceNotAllowedMessage)]);
         }
 
         return card;

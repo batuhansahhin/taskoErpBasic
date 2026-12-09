@@ -32,10 +32,28 @@ public sealed class StockPostingService : IStockPostingService
 
     public async Task<StockPostingResult> PostAsync(StockDocument document, CancellationToken cancellationToken)
     {
-        var posting = Post(document, _timeProvider.GetUtcNow());
+        var posting = await WithoutServiceCardsAsync(Post(document, _timeProvider.GetUtcNow()), cancellationToken);
         _context.StockLedgerEntries.AddRange(posting.StockEntries);
         var balances = await ApplyBalancesAsync(document, posting, cancellationToken);
         return new StockPostingResult(posting, balances);
+    }
+
+    /// <summary>Hizmet kartı satırları belgede kalır ama stok defterine ve bakiyeye yazılmaz.</summary>
+    private async Task<DocumentPosting> WithoutServiceCardsAsync(DocumentPosting posting, CancellationToken cancellationToken)
+    {
+        var cardIds = posting.StockEntries.Select(entry => entry.StockCardId).Distinct().ToList();
+        if (cardIds.Count == 0)
+        {
+            return posting;
+        }
+
+        var services = await _context.StockCards.AsNoTracking()
+            .Where(card => cardIds.Contains(card.Id) && card.CardType == StockCardType.Service)
+            .Select(card => card.Id)
+            .ToListAsync(cancellationToken);
+        return services.Count == 0
+            ? posting
+            : new DocumentPosting(posting.StockEntries.Where(entry => !services.Contains(entry.StockCardId)).ToList());
     }
 
     private static DocumentPosting Post(StockDocument document, DateTimeOffset postedAt)

@@ -5,6 +5,7 @@ using Tasko.Application.Common.Security;
 using Tasko.Application.Inventory.StockEntries;
 using Tasko.Domain.Entities;
 using Tasko.Domain.Enums;
+using Tasko.Domain.Inventory;
 using FluentValidation.Results;
 using ValidationException = Tasko.Application.Common.Exceptions.ValidationException;
 
@@ -71,6 +72,15 @@ public class CreateStockEntryCommandHandler : IRequestHandler<CreateStockEntryCo
             {
                 throw new ValidationException([new ValidationFailure(nameof(request.TargetWarehouseId), "Hedef depo bulunamadı.")]);
             }
+        }
+
+        var lineCardIds = request.Lines.Select(line => line.StockCardId).Distinct().ToList();
+        var hasService = await _context.StockCards.AnyAsync(
+            card => card.CompanyId == companyId && lineCardIds.Contains(card.Id) && card.CardType == StockCardType.Service,
+            cancellationToken);
+        if (hasService)
+        {
+            throw new ValidationException([new ValidationFailure(nameof(request.Lines), StockCardKinds.ServiceNotAllowedMessage)]);
         }
 
         var document = StockDocument.CreateDraft(
