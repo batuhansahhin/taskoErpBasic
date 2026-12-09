@@ -6,6 +6,9 @@ using Tasko.Application.Inventory.StockEntries.Queries.GetStockEntry;
 using Tasko.Application.Inventory.StockEntries.Queries.GetStockEntryLookups;
 using Tasko.Application.Parties;
 using Tasko.Application.Parties.Customers.Commands.CreateCustomer;
+using Tasko.Application.Parties.Customers.Commands.RecordCustomerCollection;
+using Tasko.Application.Parties.Customers.Commands.RecordCustomerOpeningBalance;
+using Tasko.Application.Parties.Customers.Commands.UpdateCustomer;
 using Tasko.Application.Parties.Suppliers.Commands.CreateSupplier;
 using Tasko.Application.Parties.Suppliers.Queries.GetSupplierDetail;
 using Tasko.Domain.Constants;
@@ -220,6 +223,178 @@ public class PartyCardApiTests
         supplier.AccountCategory.ShouldBe("320.01");
         supplier.IsEDespatchTaxpayer.ShouldBeTrue();
         supplier.IsActive.ShouldBeTrue();
+    }
+
+    [Test]
+    public async Task ExtendedCustomerCardFieldsNotesContractsOpenOrdersAndSummaryReportWork()
+    {
+        using var client = await _factory.LoginAsAsync(Roles.Administrator);
+
+        var invalidContract = await client.PostAsJsonAsync("/api/Customers", Company() with
+        {
+            Contracts =
+            [
+                new PartyContractDto
+                {
+                    ContractNo = "SZ-BAD",
+                    StartDate = new DateOnly(2026, 6, 1),
+                    EndDate = new DateOnly(2026, 5, 1),
+                    Amount = 1000m
+                }
+            ]
+        });
+        invalidContract.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+
+        var created = await client.PostAsJsonAsync("/api/Customers", Company() with
+        {
+            AccountType = "Alıcı + Satıcı",
+            Sector = "Hediyelik Eşya",
+            VatExempt = true,
+            EInvoiceUrnPostCode = "urn:mail:defaultpk@deneme.com.tr",
+            MersisNo = "0123456789000019",
+            SpendingUnitTaxNumber = "9876543210",
+            SalesNote = "Kırılacak ürün özenli paketlensin",
+            CreditLimit = 50000m,
+            RiskLimitAction = RiskLimitAction.Block,
+            IsBlacklisted = true,
+            ContactPersons =
+            [
+                new PartyContactPersonDto
+                {
+                    FullName = "Zeynep Demir",
+                    Department = "Satınalma",
+                    Role = "Müdür",
+                    Phone = "02124440000",
+                    MobilePhone = "05321112233",
+                    Email = "zeynep@deneme.test",
+                    IsActive = true
+                }
+            ],
+            BankAccounts =
+            [
+                new PartyBankAccountDto
+                {
+                    BankName = "Garanti BBVA",
+                    BranchName = "Kadıköy Şubesi",
+                    Iban = ValidIban,
+                    IsActive = true
+                }
+            ],
+            InfoNotes =
+            [
+                new PartyInfoNoteDto
+                {
+                    Reason = "Tahsilat Hatırlatma",
+                    NoteDate = new DateOnly(2026, 4, 15),
+                    StaffName = "Batuhan",
+                    Alert = true,
+                    IsActive = true,
+                    Content = "Ay sonu ödeme teyit edildi"
+                }
+            ],
+            Contracts =
+            [
+                new PartyContractDto
+                {
+                    ContractNo = "SZ-2026-01",
+                    StartDate = new DateOnly(2026, 1, 1),
+                    EndDate = new DateOnly(2026, 12, 31),
+                    Amount = 120000m
+                }
+            ]
+        });
+        created.StatusCode.ShouldBe(HttpStatusCode.Created, await created.Content.ReadAsStringAsync());
+        var id = await created.Content.ReadFromJsonAsync<int>();
+
+        var detail = (await client.GetFromJsonAsync<CustomerDetailDto>($"/api/Customers/{id}"))!;
+        detail.AccountType.ShouldBe("Alıcı + Satıcı");
+        detail.Sector.ShouldBe("Hediyelik Eşya");
+        detail.VatExempt.ShouldBeTrue();
+        detail.EInvoiceUrnPostCode.ShouldBe("urn:mail:defaultpk@deneme.com.tr");
+        detail.MersisNo.ShouldBe("0123456789000019");
+        detail.SpendingUnitTaxNumber.ShouldBe("9876543210");
+        detail.SalesNote.ShouldBe("Kırılacak ürün özenli paketlensin");
+        detail.CreditLimit.ShouldBe(50000m);
+        detail.RiskLimitAction.ShouldBe(RiskLimitAction.Block);
+        detail.IsBlacklisted.ShouldBeTrue();
+        detail.ContactPersons.ShouldHaveSingleItem().Department.ShouldBe("Satınalma");
+        detail.ContactPersons[0].MobilePhone.ShouldBe("05321112233");
+        detail.BankAccounts.ShouldHaveSingleItem().BranchName.ShouldBe("Kadıköy Şubesi");
+        detail.InfoNotes.ShouldHaveSingleItem().Reason.ShouldBe("Tahsilat Hatırlatma");
+        detail.InfoNotes[0].Alert.ShouldBeTrue();
+        detail.Contracts.ShouldHaveSingleItem().ContractNo.ShouldBe("SZ-2026-01");
+        detail.Contracts[0].Amount.ShouldBe(120000m);
+
+        var updated = await client.PutAsJsonAsync($"/api/Customers/{id}", new UpdateCustomerCommand
+        {
+            CustomerId = id,
+            Code = detail.Code,
+            PartyKind = PartyKind.Company,
+            Title = "Deneme A.Ş.",
+            TaxNumber = ValidVkn,
+            IsActive = true,
+            CreditLimit = 75000m,
+            RiskLimitAction = RiskLimitAction.Warn,
+            IsBlacklisted = false,
+            AccountType = "Alıcı",
+            Sector = "Perakende",
+            VatExempt = false,
+            SalesNote = "Güncel not",
+            InfoNotes = detail.InfoNotes,
+            Contracts = detail.Contracts
+        });
+        updated.StatusCode.ShouldBe(HttpStatusCode.NoContent, await updated.Content.ReadAsStringAsync());
+
+        // Add draft stock document (open order) + opening balance + collection to verify OpenOrderTotal & SummaryReport
+        var lookups = (await client.GetFromJsonAsync<StockEntryLookupsDto>("/api/StockEntries/lookups"))!;
+        (await client.PostAsJsonAsync("/api/StockEntries", new CreateStockEntryCommand
+        {
+            DocumentType = StockDocumentType.ManualOut,
+            DocumentDate = DateOnly.FromDateTime(DateTime.UtcNow),
+            WarehouseId = lookups.Warehouses[0].Id,
+            CustomerId = id,
+            Lines = [new StockEntryLineInput { StockCardId = lookups.StockCards[0].Id, Quantity = 5, UnitCost = 250m }]
+        })).StatusCode.ShouldBe(HttpStatusCode.Created);
+
+        (await client.PostAsJsonAsync($"/api/Customers/{id}/opening-balance", new RecordCustomerOpeningBalanceCommand
+        {
+            CustomerId = id,
+            Amount = 10000m,
+            Note = "Açılış"
+        })).StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        (await client.PostAsJsonAsync($"/api/Customers/{id}/collections", new RecordCustomerCollectionCommand
+        {
+            CustomerId = id,
+            Amount = 4000m,
+            PaymentMethod = PaymentMethod.Cash,
+            Note = "Nakit"
+        })).StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        var after = (await client.GetFromJsonAsync<CustomerDetailDto>($"/api/Customers/{id}"))!;
+        after.CreditLimit.ShouldBe(75000m);
+        after.RiskLimitAction.ShouldBe(RiskLimitAction.Warn);
+        after.IsBlacklisted.ShouldBeFalse();
+        after.OpenOrderTotal.ShouldBe(1250m);
+        after.Balance.ShouldBe(6000m);
+
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var report = (await client.GetFromJsonAsync<PartySummaryReportDto>($"/api/Customers/{id}/summary-report?year={today.Year}"))!;
+        report.Year.ShouldBe(today.Year);
+        report.MonthlyDebtCredit.Count.ShouldBe(12);
+        var currentMonth = report.MonthlyDebtCredit.Single(row => row.Month == today.Month);
+        currentMonth.DebitTotal.ShouldBe(10000m);
+        currentMonth.CreditTotal.ShouldBe(4000m);
+        currentMonth.Balance.ShouldBe(6000m);
+        currentMonth.Direction.ShouldBe("B");
+
+        var devir = report.MovementStatuses.Single(row => row.Category == "Cari Devir");
+        devir.Debit.ShouldBe(10000m);
+        devir.Total.ShouldBe(10000m);
+        var tahsilat = report.MovementStatuses.Single(row => row.Category == "Tahsilat");
+        tahsilat.Credit.ShouldBe(4000m);
+        tahsilat.Total.ShouldBe(4000m);
+        report.MovementStatuses.ShouldNotContain(row => row.Category.Contains("Çek") || row.Category.Contains("Senet"));
     }
 
     private static CreateCustomerCommand Company() => new()

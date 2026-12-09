@@ -856,6 +856,10 @@ namespace Tasko.Infrastructure.Data.Migrations
                         .HasMaxLength(16)
                         .HasColumnType("nvarchar(16)");
 
+                    b.Property<string>("AccountType")
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(16)
@@ -889,6 +893,10 @@ namespace Tasko.Infrastructure.Data.Migrations
                         .HasPrecision(5, 2)
                         .HasColumnType("decimal(5,2)");
 
+                    b.Property<string>("EInvoiceUrnPostCode")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
                     b.Property<string>("FirstName")
                         .HasMaxLength(80)
                         .HasColumnType("nvarchar(80)");
@@ -897,6 +905,9 @@ namespace Tasko.Infrastructure.Data.Migrations
                         .HasColumnType("bit");
 
                     b.Property<bool>("IsB2BDealer")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsBlacklisted")
                         .HasColumnType("bit");
 
                     b.Property<bool>("IsEDespatchTaxpayer")
@@ -914,6 +925,10 @@ namespace Tasko.Infrastructure.Data.Migrations
                     b.Property<string>("LastName")
                         .HasMaxLength(80)
                         .HasColumnType("nvarchar(80)");
+
+                    b.Property<string>("MersisNo")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -936,8 +951,23 @@ namespace Tasko.Infrastructure.Data.Migrations
                     b.Property<int?>("PurchasePriceListId")
                         .HasColumnType("int");
 
+                    b.Property<int>("RiskLimitAction")
+                        .HasColumnType("int");
+
+                    b.Property<string>("SalesNote")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
                     b.Property<int?>("SalesPriceListId")
                         .HasColumnType("int");
+
+                    b.Property<string>("Sector")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("SpendingUnitTaxNumber")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
                     b.Property<string>("TaxNumber")
                         .HasMaxLength(11)
@@ -952,6 +982,9 @@ namespace Tasko.Infrastructure.Data.Migrations
                         .HasColumnType("nvarchar(200)");
 
                     b.Property<bool>("UsedOnInvoice")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("VatExempt")
                         .HasColumnType("bit");
 
                     b.HasKey("Id");
@@ -2586,6 +2619,10 @@ namespace Tasko.Infrastructure.Data.Migrations
                         .HasMaxLength(16)
                         .HasColumnType("nvarchar(16)");
 
+                    b.Property<string>("AccountType")
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(16)
@@ -2606,6 +2643,10 @@ namespace Tasko.Infrastructure.Data.Migrations
                     b.Property<decimal>("DiscountRate")
                         .HasPrecision(5, 2)
                         .HasColumnType("decimal(5,2)");
+
+                    b.Property<string>("EInvoiceUrnPostCode")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
 
                     b.Property<string>("FirstName")
                         .HasMaxLength(80)
@@ -2630,6 +2671,10 @@ namespace Tasko.Infrastructure.Data.Migrations
                         .HasMaxLength(80)
                         .HasColumnType("nvarchar(80)");
 
+                    b.Property<string>("MersisNo")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -2651,8 +2696,20 @@ namespace Tasko.Infrastructure.Data.Migrations
                     b.Property<int?>("PurchasePriceListId")
                         .HasColumnType("int");
 
+                    b.Property<string>("SalesNote")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
                     b.Property<int?>("SalesPriceListId")
                         .HasColumnType("int");
+
+                    b.Property<string>("Sector")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("SpendingUnitTaxNumber")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
                     b.Property<string>("TaxNumber")
                         .HasMaxLength(11)
@@ -2667,6 +2724,9 @@ namespace Tasko.Infrastructure.Data.Migrations
                         .HasColumnType("nvarchar(200)");
 
                     b.Property<bool>("UsedOnInvoice")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("VatExempt")
                         .HasColumnType("bit");
 
                     b.HasKey("Id");
@@ -3114,6 +3174,10 @@ namespace Tasko.Infrastructure.Data.Migrations
                                 .HasMaxLength(80)
                                 .HasColumnType("nvarchar(80)");
 
+                            b1.Property<string>("BranchName")
+                                .HasMaxLength(120)
+                                .HasColumnType("nvarchar(120)");
+
                             b1.Property<int>("CustomerId")
                                 .HasColumnType("int");
 
@@ -3121,6 +3185,9 @@ namespace Tasko.Infrastructure.Data.Migrations
                                 .IsRequired()
                                 .HasMaxLength(34)
                                 .HasColumnType("nvarchar(34)");
+
+                            b1.Property<bool>("IsActive")
+                                .HasColumnType("bit");
 
                             b1.HasKey("Id");
 
@@ -3143,6 +3210,10 @@ namespace Tasko.Infrastructure.Data.Migrations
                             b1.Property<int>("CustomerId")
                                 .HasColumnType("int");
 
+                            b1.Property<string>("Department")
+                                .HasMaxLength(100)
+                                .HasColumnType("nvarchar(100)");
+
                             b1.Property<string>("Email")
                                 .HasMaxLength(120)
                                 .HasColumnType("nvarchar(120)");
@@ -3151,6 +3222,13 @@ namespace Tasko.Infrastructure.Data.Migrations
                                 .IsRequired()
                                 .HasMaxLength(120)
                                 .HasColumnType("nvarchar(120)");
+
+                            b1.Property<bool>("IsActive")
+                                .HasColumnType("bit");
+
+                            b1.Property<string>("MobilePhone")
+                                .HasMaxLength(32)
+                                .HasColumnType("nvarchar(32)");
 
                             b1.Property<string>("Phone")
                                 .HasMaxLength(32)
@@ -3199,6 +3277,85 @@ namespace Tasko.Infrastructure.Data.Migrations
                                 .HasForeignKey("CustomerId");
                         });
 
+                    b.OwnsMany("Tasko.Domain.Entities.PartyContract", "Contracts", b1 =>
+                        {
+                            b1.Property<int>("Id")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("int");
+
+                            SqlServerPropertyBuilderExtensions.UseIdentityColumn(b1.Property<int>("Id"));
+
+                            b1.Property<decimal>("Amount")
+                                .HasPrecision(18, 2)
+                                .HasColumnType("decimal(18,2)");
+
+                            b1.Property<string>("ContractNo")
+                                .IsRequired()
+                                .HasMaxLength(64)
+                                .HasColumnType("nvarchar(64)");
+
+                            b1.Property<int>("CustomerId")
+                                .HasColumnType("int");
+
+                            b1.Property<DateOnly?>("EndDate")
+                                .HasColumnType("date");
+
+                            b1.Property<DateOnly>("StartDate")
+                                .HasColumnType("date");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("CustomerId");
+
+                            b1.ToTable("CustomerContracts", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("CustomerId");
+                        });
+
+                    b.OwnsMany("Tasko.Domain.Entities.PartyInfoNote", "InfoNotes", b1 =>
+                        {
+                            b1.Property<int>("Id")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("int");
+
+                            SqlServerPropertyBuilderExtensions.UseIdentityColumn(b1.Property<int>("Id"));
+
+                            b1.Property<bool>("Alert")
+                                .HasColumnType("bit");
+
+                            b1.Property<string>("Content")
+                                .HasMaxLength(500)
+                                .HasColumnType("nvarchar(500)");
+
+                            b1.Property<int>("CustomerId")
+                                .HasColumnType("int");
+
+                            b1.Property<bool>("IsActive")
+                                .HasColumnType("bit");
+
+                            b1.Property<DateOnly>("NoteDate")
+                                .HasColumnType("date");
+
+                            b1.Property<string>("Reason")
+                                .IsRequired()
+                                .HasMaxLength(200)
+                                .HasColumnType("nvarchar(200)");
+
+                            b1.Property<string>("StaffName")
+                                .HasMaxLength(120)
+                                .HasColumnType("nvarchar(120)");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("CustomerId");
+
+                            b1.ToTable("CustomerInfoNotes", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("CustomerId");
+                        });
+
                     b.Navigation("Addresses");
 
                     b.Navigation("BankAccounts");
@@ -3208,6 +3365,10 @@ namespace Tasko.Infrastructure.Data.Migrations
                     b.Navigation("ContactPersons");
 
                     b.Navigation("Contacts");
+
+                    b.Navigation("Contracts");
+
+                    b.Navigation("InfoNotes");
 
                     b.Navigation("PurchasePriceList");
 
@@ -3739,10 +3900,17 @@ namespace Tasko.Infrastructure.Data.Migrations
                                 .HasMaxLength(80)
                                 .HasColumnType("nvarchar(80)");
 
+                            b1.Property<string>("BranchName")
+                                .HasMaxLength(120)
+                                .HasColumnType("nvarchar(120)");
+
                             b1.Property<string>("Iban")
                                 .IsRequired()
                                 .HasMaxLength(34)
                                 .HasColumnType("nvarchar(34)");
+
+                            b1.Property<bool>("IsActive")
+                                .HasColumnType("bit");
 
                             b1.Property<int>("SupplierId")
                                 .HasColumnType("int");
@@ -3765,6 +3933,10 @@ namespace Tasko.Infrastructure.Data.Migrations
 
                             SqlServerPropertyBuilderExtensions.UseIdentityColumn(b1.Property<int>("Id"));
 
+                            b1.Property<string>("Department")
+                                .HasMaxLength(100)
+                                .HasColumnType("nvarchar(100)");
+
                             b1.Property<string>("Email")
                                 .HasMaxLength(120)
                                 .HasColumnType("nvarchar(120)");
@@ -3773,6 +3945,13 @@ namespace Tasko.Infrastructure.Data.Migrations
                                 .IsRequired()
                                 .HasMaxLength(120)
                                 .HasColumnType("nvarchar(120)");
+
+                            b1.Property<bool>("IsActive")
+                                .HasColumnType("bit");
+
+                            b1.Property<string>("MobilePhone")
+                                .HasMaxLength(32)
+                                .HasColumnType("nvarchar(32)");
 
                             b1.Property<string>("Phone")
                                 .HasMaxLength(32)
@@ -3824,6 +4003,85 @@ namespace Tasko.Infrastructure.Data.Migrations
                                 .HasForeignKey("SupplierId");
                         });
 
+                    b.OwnsMany("Tasko.Domain.Entities.PartyContract", "Contracts", b1 =>
+                        {
+                            b1.Property<int>("Id")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("int");
+
+                            SqlServerPropertyBuilderExtensions.UseIdentityColumn(b1.Property<int>("Id"));
+
+                            b1.Property<decimal>("Amount")
+                                .HasPrecision(18, 2)
+                                .HasColumnType("decimal(18,2)");
+
+                            b1.Property<string>("ContractNo")
+                                .IsRequired()
+                                .HasMaxLength(64)
+                                .HasColumnType("nvarchar(64)");
+
+                            b1.Property<DateOnly?>("EndDate")
+                                .HasColumnType("date");
+
+                            b1.Property<DateOnly>("StartDate")
+                                .HasColumnType("date");
+
+                            b1.Property<int>("SupplierId")
+                                .HasColumnType("int");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("SupplierId");
+
+                            b1.ToTable("SupplierContracts", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("SupplierId");
+                        });
+
+                    b.OwnsMany("Tasko.Domain.Entities.PartyInfoNote", "InfoNotes", b1 =>
+                        {
+                            b1.Property<int>("Id")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("int");
+
+                            SqlServerPropertyBuilderExtensions.UseIdentityColumn(b1.Property<int>("Id"));
+
+                            b1.Property<bool>("Alert")
+                                .HasColumnType("bit");
+
+                            b1.Property<string>("Content")
+                                .HasMaxLength(500)
+                                .HasColumnType("nvarchar(500)");
+
+                            b1.Property<bool>("IsActive")
+                                .HasColumnType("bit");
+
+                            b1.Property<DateOnly>("NoteDate")
+                                .HasColumnType("date");
+
+                            b1.Property<string>("Reason")
+                                .IsRequired()
+                                .HasMaxLength(200)
+                                .HasColumnType("nvarchar(200)");
+
+                            b1.Property<string>("StaffName")
+                                .HasMaxLength(120)
+                                .HasColumnType("nvarchar(120)");
+
+                            b1.Property<int>("SupplierId")
+                                .HasColumnType("int");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("SupplierId");
+
+                            b1.ToTable("SupplierInfoNotes", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("SupplierId");
+                        });
+
                     b.Navigation("Addresses");
 
                     b.Navigation("BankAccounts");
@@ -3833,6 +4091,10 @@ namespace Tasko.Infrastructure.Data.Migrations
                     b.Navigation("ContactPersons");
 
                     b.Navigation("Contacts");
+
+                    b.Navigation("Contracts");
+
+                    b.Navigation("InfoNotes");
 
                     b.Navigation("PurchasePriceList");
 

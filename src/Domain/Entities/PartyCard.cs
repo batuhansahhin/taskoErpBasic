@@ -17,6 +17,11 @@ public abstract class PartyCard : BaseAuditableEntity
 
     public PartyKind PartyKind { get; set; } = PartyKind.Company;
 
+    /// <summary>Cari tipi (örn. Distribütör, Bayi, Toptan, Perakende).</summary>
+    public string? AccountType { get; set; }
+
+    public string? Sector { get; set; }
+
     public string? Title { get; set; }
 
     public string? FirstName { get; set; }
@@ -43,6 +48,16 @@ public abstract class PartyCard : BaseAuditableEntity
     /// <summary>Cari iskonto yüzdesi (0–100).</summary>
     public decimal DiscountRate { get; set; }
 
+    public bool VatExempt { get; set; }
+
+    public string? EInvoiceUrnPostCode { get; set; }
+
+    public string? MersisNo { get; set; }
+
+    public string? SpendingUnitTaxNumber { get; set; }
+
+    public string? SalesNote { get; set; }
+
     public int? SalesPriceListId { get; set; }
 
     public int? PurchasePriceListId { get; set; }
@@ -58,6 +73,10 @@ public abstract class PartyCard : BaseAuditableEntity
     public List<PartyContactPerson> ContactPersons { get; set; } = [];
 
     public List<PartyBankAccount> BankAccounts { get; set; } = [];
+
+    public List<PartyInfoNote> InfoNotes { get; set; } = [];
+
+    public List<PartyContract> Contracts { get; set; } = [];
 
     public Company Company { get; set; } = null!;
 

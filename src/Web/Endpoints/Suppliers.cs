@@ -8,6 +8,7 @@ using Tasko.Application.Parties.Suppliers.Commands.UpdateSupplier;
 using Tasko.Application.Parties.Suppliers.Queries.GetSupplierDetail;
 using Tasko.Application.Parties.Suppliers.Queries.GetSupplierForm;
 using Tasko.Application.Parties.Suppliers.Queries.GetSuppliers;
+using Tasko.Application.Parties.Suppliers.Queries.GetSupplierSummaryReport;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace Tasko.Web.Endpoints;
@@ -22,6 +23,7 @@ public class Suppliers : IEndpointGroup
         groupBuilder.MapGet(GetSuppliers);
         groupBuilder.MapGet(GetSupplierForm, "form");
         groupBuilder.MapGet(GetSupplierDetail, "{id:int}");
+        groupBuilder.MapGet(GetSupplierSummaryReport, "{id:int}/summary-report");
         groupBuilder.MapPost(CreateSupplier);
         groupBuilder.MapPut(UpdateSupplier, "{id:int}");
         groupBuilder.MapDelete(DeleteSupplier, "{id:int}");
@@ -42,6 +44,11 @@ public class Suppliers : IEndpointGroup
     public static async Task<Ok<SupplierDetailDto>> GetSupplierDetail(ISender sender, int id)
     {
         return TypedResults.Ok(await sender.Send(new GetSupplierDetailQuery(id)));
+    }
+
+    public static async Task<Ok<PartySummaryReportDto>> GetSupplierSummaryReport(ISender sender, int id, int? year)
+    {
+        return TypedResults.Ok(await sender.Send(new GetSupplierSummaryReportQuery(id, year)));
     }
 
     public static async Task<NoContent> UpdateSupplier(ISender sender, int id, UpdateSupplierCommand command)

@@ -23,6 +23,7 @@ public static class PartyCardMapper
 
         card.PartyKind = input.PartyKind == 0 ? PartyKind.Company : input.PartyKind;
         card.AccountCategory = Clean(input.AccountCategory) ?? defaultCategory;
+        card.AccountType = Clean(input.AccountType);
         card.Title = card.PartyKind == PartyKind.Company ? Clean(input.Title) ?? Clean(input.Name) : null;
         card.FirstName = card.PartyKind == PartyKind.Person ? Clean(input.FirstName) : null;
         card.LastName = card.PartyKind == PartyKind.Person ? Clean(input.LastName) : null;
@@ -30,13 +31,19 @@ public static class PartyCardMapper
         card.RefreshDisplayName();
         card.TaxOffice = Clean(input.TaxOffice);
         card.TaxNumber = Clean(input.TaxNumber);
+        card.Sector = Clean(input.Sector);
         card.UsedOnInvoice = input.UsedOnInvoice;
         card.OnlineReconciliation = input.OnlineReconciliation;
         card.IsEInvoiceTaxpayer = input.IsEInvoiceTaxpayer;
         card.IsEDespatchTaxpayer = input.IsEDespatchTaxpayer;
+        card.EInvoiceUrnPostCode = Clean(input.EInvoiceUrnPostCode);
+        card.MersisNo = Clean(input.MersisNo);
+        card.SpendingUnitTaxNumber = Clean(input.SpendingUnitTaxNumber);
+        card.SalesNote = Clean(input.SalesNote);
         card.PaymentTermDays = input.PaymentTermDays;
         card.DefaultPaymentMethod = input.DefaultPaymentMethod;
         card.DiscountRate = input.DiscountRate;
+        card.VatExempt = input.VatExempt;
         card.SalesPriceListId = input.SalesPriceListId is > 0 ? input.SalesPriceListId : null;
         card.PurchasePriceListId = input.PurchasePriceListId is > 0 ? input.PurchasePriceListId : null;
         card.Note = Clean(input.Note);
@@ -58,13 +65,42 @@ public static class PartyCardMapper
             .Select(person => new PartyContactPerson
             {
                 FullName = person.FullName.Trim(),
+                Department = Clean(person.Department),
                 Role = Clean(person.Role),
                 Phone = Clean(person.Phone),
-                Email = Clean(person.Email)
+                MobilePhone = Clean(person.MobilePhone),
+                Email = Clean(person.Email),
+                IsActive = person.IsActive
             })
             .ToList();
         card.BankAccounts = input.BankAccounts
-            .Select(bank => new PartyBankAccount { BankName = bank.BankName.Trim(), Iban = PartyIdentityRules.NormalizeIban(bank.Iban) })
+            .Select(bank => new PartyBankAccount
+            {
+                BankName = bank.BankName.Trim(),
+                BranchName = Clean(bank.BranchName),
+                Iban = PartyIdentityRules.NormalizeIban(bank.Iban),
+                IsActive = bank.IsActive
+            })
+            .ToList();
+        card.InfoNotes = input.InfoNotes
+            .Select(note => new PartyInfoNote
+            {
+                Reason = Clean(note.Reason) ?? string.Empty,
+                NoteDate = note.NoteDate == default ? DateOnly.FromDateTime(DateTime.UtcNow) : note.NoteDate,
+                StaffName = Clean(note.StaffName),
+                Alert = note.Alert,
+                IsActive = note.IsActive,
+                Content = Clean(note.Content)
+            })
+            .ToList();
+        card.Contracts = input.Contracts
+            .Select(contract => new PartyContract
+            {
+                ContractNo = contract.ContractNo.Trim(),
+                StartDate = contract.StartDate ?? DateOnly.FromDateTime(DateTime.UtcNow),
+                EndDate = contract.EndDate,
+                Amount = contract.Amount
+            })
             .ToList();
     }
 
@@ -74,6 +110,7 @@ public static class PartyCardMapper
         dto.Id = card.Id;
         dto.Code = card.Code;
         dto.AccountCategory = card.AccountCategory;
+        dto.AccountType = card.AccountType;
         dto.Name = card.Name;
         dto.PartyKind = card.PartyKind;
         dto.Title = card.Title;
@@ -81,13 +118,19 @@ public static class PartyCardMapper
         dto.LastName = card.LastName;
         dto.TaxOffice = card.TaxOffice;
         dto.TaxNumber = card.TaxNumber;
+        dto.Sector = card.Sector;
         dto.UsedOnInvoice = card.UsedOnInvoice;
         dto.OnlineReconciliation = card.OnlineReconciliation;
         dto.IsEInvoiceTaxpayer = card.IsEInvoiceTaxpayer;
         dto.IsEDespatchTaxpayer = card.IsEDespatchTaxpayer;
+        dto.EInvoiceUrnPostCode = card.EInvoiceUrnPostCode;
+        dto.MersisNo = card.MersisNo;
+        dto.SpendingUnitTaxNumber = card.SpendingUnitTaxNumber;
+        dto.SalesNote = card.SalesNote;
         dto.PaymentTermDays = card.PaymentTermDays;
         dto.DefaultPaymentMethod = card.DefaultPaymentMethod;
         dto.DiscountRate = card.DiscountRate;
+        dto.VatExempt = card.VatExempt;
         dto.SalesPriceListId = card.SalesPriceListId;
         dto.PurchasePriceListId = card.PurchasePriceListId;
         dto.Note = card.Note;
@@ -110,11 +153,36 @@ public static class PartyCardMapper
         dto.ContactPersons = card.ContactPersons.Select(person => new PartyContactPersonDto
         {
             FullName = person.FullName,
+            Department = person.Department,
             Role = person.Role,
             Phone = person.Phone,
-            Email = person.Email
+            MobilePhone = person.MobilePhone,
+            Email = person.Email,
+            IsActive = person.IsActive
         }).ToList();
-        dto.BankAccounts = card.BankAccounts.Select(bank => new PartyBankAccountDto { BankName = bank.BankName, Iban = bank.Iban }).ToList();
+        dto.BankAccounts = card.BankAccounts.Select(bank => new PartyBankAccountDto
+        {
+            BankName = bank.BankName,
+            BranchName = bank.BranchName,
+            Iban = bank.Iban,
+            IsActive = bank.IsActive
+        }).ToList();
+        dto.InfoNotes = card.InfoNotes.Select(note => new PartyInfoNoteDto
+        {
+            Reason = note.Reason,
+            NoteDate = note.NoteDate,
+            StaffName = note.StaffName,
+            Alert = note.Alert,
+            IsActive = note.IsActive,
+            Content = note.Content
+        }).ToList();
+        dto.Contracts = card.Contracts.Select(contract => new PartyContractDto
+        {
+            ContractNo = contract.ContractNo,
+            StartDate = contract.StartDate,
+            EndDate = contract.EndDate,
+            Amount = contract.Amount
+        }).ToList();
         return dto;
     }
 

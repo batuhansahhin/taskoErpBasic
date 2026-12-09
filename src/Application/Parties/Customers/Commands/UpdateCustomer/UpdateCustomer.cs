@@ -3,6 +3,7 @@ using Tasko.Application.Common.Interfaces;
 using Tasko.Application.Common.Security;
 using Tasko.Application.Parties.Customers;
 using Tasko.Domain.Entities;
+using Tasko.Domain.Enums;
 using FluentValidation.Results;
 using ValidationException = Tasko.Application.Common.Exceptions.ValidationException;
 
@@ -17,6 +18,10 @@ public record UpdateCustomerCommand : PartyCardInput, IRequest
 
     public decimal CreditLimit { get; init; }
 
+    public RiskLimitAction RiskLimitAction { get; init; } = RiskLimitAction.Warn;
+
+    public bool IsBlacklisted { get; init; }
+
     public bool IsActive { get; init; }
 }
 
@@ -27,6 +32,7 @@ public class UpdateCustomerCommandValidator : AbstractValidator<UpdateCustomerCo
         Include(new PartyCardInputValidator());
         RuleFor(command => command.Code).NotEmpty().MaximumLength(16).WithMessage("Kart kodu zorunludur.");
         RuleFor(command => command.CreditLimit).GreaterThanOrEqualTo(0).WithMessage("Kredi limiti negatif olamaz.");
+        RuleFor(command => command.RiskLimitAction).IsInEnum();
     }
 }
 
@@ -63,6 +69,8 @@ public class UpdateCustomerCommandHandler : IRequestHandler<UpdateCustomerComman
 
         customer.Code = code;
         customer.CreditLimit = request.CreditLimit;
+        customer.RiskLimitAction = request.RiskLimitAction == 0 ? RiskLimitAction.Warn : request.RiskLimitAction;
+        customer.IsBlacklisted = request.IsBlacklisted;
         customer.IsActive = request.IsActive;
         await PartyCardMapper.ApplyAsync(_context, companyId, customer, request, Customer.DefaultAccountCategory, cancellationToken);
         await _context.SaveChangesAsync(cancellationToken);

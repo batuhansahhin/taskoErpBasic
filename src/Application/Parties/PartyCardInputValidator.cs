@@ -10,6 +10,12 @@ public class PartyCardInputValidator : AbstractValidator<PartyCardInput>
     {
         RuleFor(v => v.PartyKind).IsInEnum().WithMessage("Cari tipi Şirket ya da Kişi olmalı.");
         RuleFor(v => v.AccountCategory).MaximumLength(16);
+        RuleFor(v => v.AccountType).MaximumLength(40);
+        RuleFor(v => v.Sector).MaximumLength(80);
+        RuleFor(v => v.EInvoiceUrnPostCode).MaximumLength(120);
+        RuleFor(v => v.MersisNo).MaximumLength(32);
+        RuleFor(v => v.SpendingUnitTaxNumber).MaximumLength(20);
+        RuleFor(v => v.SalesNote).MaximumLength(1000);
 
         When(v => v.PartyKind != PartyKind.Person, () =>
         {
@@ -73,8 +79,10 @@ public class PartyCardInputValidator : AbstractValidator<PartyCardInput>
         RuleForEach(v => v.ContactPersons).ChildRules(person =>
         {
             person.RuleFor(p => p.FullName).NotEmpty().WithMessage("Yetkili kişi adı zorunludur.").MaximumLength(120);
+            person.RuleFor(p => p.Department).MaximumLength(80);
             person.RuleFor(p => p.Role).MaximumLength(80);
             person.RuleFor(p => p.Phone).MaximumLength(32);
+            person.RuleFor(p => p.MobilePhone).MaximumLength(32);
             person.RuleFor(p => p.Email).MaximumLength(120).EmailAddress().When(p => !string.IsNullOrWhiteSpace(p.Email))
                 .WithMessage("Yetkili e-posta adresi geçersiz.");
         });
@@ -82,8 +90,26 @@ public class PartyCardInputValidator : AbstractValidator<PartyCardInput>
         RuleForEach(v => v.BankAccounts).ChildRules(bank =>
         {
             bank.RuleFor(b => b.BankName).NotEmpty().WithMessage("Banka adı zorunludur.").MaximumLength(80);
+            bank.RuleFor(b => b.BranchName).MaximumLength(80);
             bank.RuleFor(b => b.Iban).Must(PartyIdentityRules.IsValidIban)
                 .WithMessage("IBAN TR ile başlayan 26 karakter olmalı ve kontrol hanesi doğru olmalı.");
+        });
+
+        RuleForEach(v => v.InfoNotes).ChildRules(note =>
+        {
+            note.RuleFor(n => n.Reason).MaximumLength(120);
+            note.RuleFor(n => n.StaffName).MaximumLength(120);
+            note.RuleFor(n => n.Content).MaximumLength(1000);
+        });
+
+        RuleForEach(v => v.Contracts).ChildRules(contract =>
+        {
+            contract.RuleFor(c => c.ContractNo).NotEmpty().WithMessage("Sözleşme no zorunludur.").MaximumLength(60);
+            contract.RuleFor(c => c.Amount).GreaterThanOrEqualTo(0).WithMessage("Sözleşme tutarı negatif olamaz.");
+            contract.RuleFor(c => c)
+                .Must(c => !c.StartDate.HasValue || !c.EndDate.HasValue || c.EndDate.Value >= c.StartDate.Value)
+                .WithName("EndDate")
+                .WithMessage("Sözleşme bitiş tarihi başlangıç tarihinden önce olamaz.");
         });
     }
 }

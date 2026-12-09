@@ -1,3 +1,5 @@
+using Tasko.Domain.Enums;
+
 namespace Tasko.Domain.Entities;
 
 public class Customer : PartyCard
@@ -10,6 +12,10 @@ public class Customer : PartyCard
     }
 
     public decimal CreditLimit { get; set; }
+
+    public RiskLimitAction RiskLimitAction { get; set; } = RiskLimitAction.Warn;
+
+    public bool IsBlacklisted { get; set; }
 
     public bool IsB2BDealer { get; set; }
 

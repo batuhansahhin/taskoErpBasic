@@ -2,6 +2,7 @@ using Tasko.Application.Common;
 using Tasko.Application.Common.Interfaces;
 using Tasko.Application.Common.Security;
 using Tasko.Application.Parties;
+using Tasko.Domain.Enums;
 
 namespace Tasko.Application.Parties.Customers.Queries.GetCustomerDetail;
 
@@ -46,9 +47,21 @@ public class GetCustomerDetailQueryHandler : IRequestHandler<GetCustomerDetailQu
         var hasDocument = await _context.StockDocuments
             .AnyAsync(document => document.CompanyId == companyId && document.CustomerId == customer.Id, cancellationToken);
 
+        var openOrderLines = await _context.StockDocuments
+            .AsNoTracking()
+            .Where(document => document.CompanyId == companyId
+                && document.CustomerId == customer.Id
+                && document.Status == DocumentStatus.Draft)
+            .SelectMany(document => document.Lines.Select(line => new { line.Quantity, line.UnitPrice, line.UnitCost }))
+            .ToListAsync(cancellationToken);
+        var openOrderTotal = openOrderLines.Sum(line => line.Quantity * (line.UnitPrice > 0 ? line.UnitPrice : line.UnitCost));
+
         var detail = PartyCardMapper.Fill(new CustomerDetailDto
         {
             CreditLimit = customer.CreditLimit,
+            RiskLimitAction = customer.RiskLimitAction == 0 ? RiskLimitAction.Warn : customer.RiskLimitAction,
+            IsBlacklisted = customer.IsBlacklisted,
+            OpenOrderTotal = openOrderTotal,
             IsB2BDealer = customer.IsB2BDealer,
             DealerLoginCode = customer.DealerLoginCode,
             HasDealerPassword = !string.IsNullOrWhiteSpace(customer.DealerPasswordHash),
