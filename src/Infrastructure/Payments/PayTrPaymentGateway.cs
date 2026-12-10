@@ -16,6 +16,9 @@ public class PayTrPaymentGateway : ICardPaymentGateway
 
     public string ProviderName => "PayTR";
 
+    public bool IsDemoMode => _options.AllowDemoPayments
+        && (string.IsNullOrWhiteSpace(_options.MerchantId) || string.IsNullOrWhiteSpace(_options.MerchantKey));
+
     public Task<CardPaymentSession> StartAsync(CardPaymentRequest request, CancellationToken cancellationToken)
     {
         var token = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{request.OrderId}:{request.OrderNumber}:{Guid.NewGuid():N}"))).ToLowerInvariant();
@@ -42,9 +45,8 @@ public class PayTrPaymentGateway : ICardPaymentGateway
             return Task.FromResult(new CardPaymentResult(false, null, "Ödeme jetonu yok."));
         }
 
-        var ok = string.Equals(callback.Status, "success", StringComparison.OrdinalIgnoreCase)
-            || string.Equals(callback.Status, "paid", StringComparison.OrdinalIgnoreCase)
-            || string.IsNullOrWhiteSpace(callback.Status);
+        // Durum açıkça başarılı değilse ödeme başarısızdır; boş durum onay sayılmaz.
+        var ok = string.Equals(callback.Status, "success", StringComparison.OrdinalIgnoreCase);
         return Task.FromResult(new CardPaymentResult(
             ok,
             callback.ProviderReference ?? callback.Token[..Math.Min(12, callback.Token.Length)],

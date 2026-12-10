@@ -4,6 +4,12 @@ public interface ICardPaymentGateway
 {
     string ProviderName { get; }
 
+    /// <summary>
+    /// Sağlayıcı anahtarı yok ve demo ödeme açık (yalnız geliştirme). Yalnız bu modda ödeme sonucu tarayıcıdan
+    /// tamamlanabilir; gerçek modda ödeme yalnız sağlayıcının imzalı bildirimiyle onaylanır.
+    /// </summary>
+    bool IsDemoMode { get; }
+
     Task<CardPaymentSession> StartAsync(CardPaymentRequest request, CancellationToken cancellationToken);
 
     Task<CardPaymentResult> CompleteAsync(CardPaymentCallback callback, CancellationToken cancellationToken);

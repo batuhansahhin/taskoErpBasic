@@ -20,6 +20,8 @@ using Tasko.Application.Sales.Storefront.Queries.GetStorefrontCatalog;
 using Tasko.Domain.Enums;
 using Tasko.Infrastructure.Data;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Tasko.ApiTests;
@@ -505,6 +507,79 @@ public class StorefrontApiTests
             var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
             db.MarketplaceOrders.Single(item => item.Id == created.Id).PaymentStatus.ShouldBe(PaymentStatus.Paid);
         }
+    }
+
+    [Test]
+    public async Task CardPaymentNeedsItsTokenAndExplicitSuccess()
+    {
+        using var anon = _factory.CreateClient();
+        var (orderId, token) = await PendingCardOrderAsync(anon);
+
+        var byIdOnly = await anon.PostAsJsonAsync("/api/storefront/payments/complete", new CompleteCardPaymentCommand { OrderId = orderId, Status = "success" });
+        byIdOnly.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        var wrongToken = await anon.PostAsJsonAsync("/api/storefront/payments/complete", new CompleteCardPaymentCommand { Token = "baska-jeton", OrderId = orderId, Status = "success" });
+        wrongToken.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        var otherOrder = await anon.PostAsJsonAsync("/api/storefront/payments/complete", new CompleteCardPaymentCommand { Token = token, OrderId = orderId + 1, Status = "success" });
+        otherOrder.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        PaymentStatusOf(orderId).ShouldBe(PaymentStatus.Pending);
+
+        var noStatus = await anon.PostAsJsonAsync("/api/storefront/payments/complete", new CompleteCardPaymentCommand { Token = token });
+        noStatus.StatusCode.ShouldBe(HttpStatusCode.OK, await noStatus.Content.ReadAsStringAsync());
+        PaymentStatusOf(orderId).ShouldBe(PaymentStatus.Failed);
+    }
+
+    [Test]
+    public async Task WithMerchantKeysTheBrowserCannotMarkAnOrderPaid()
+    {
+        await using var live = _factory.WithWebHostBuilder(builder =>
+        {
+            builder.UseSetting("PayTR:MerchantId", "test-merchant");
+            builder.UseSetting("PayTR:MerchantKey", "test-key");
+            builder.UseSetting("PayTR:MerchantSalt", "test-salt");
+        });
+        using var anon = live.CreateClient();
+        var (orderId, token) = await PendingCardOrderAsync(anon);
+
+        var complete = await anon.PostAsJsonAsync("/api/storefront/payments/complete", new CompleteCardPaymentCommand { Token = token, OrderId = orderId, Status = "success" });
+        complete.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await complete.Content.ReadAsStringAsync()).ShouldContain("bildirimiyle onaylanır");
+        PaymentStatusOf(orderId).ShouldBe(PaymentStatus.Pending);
+    }
+
+    /// <summary>Stoklu, vitrinde yayında bir kart açar ve anonim kart ödemeli sipariş verir.</summary>
+    private async Task<(int OrderId, string Token)> PendingCardOrderAsync(HttpClient anon)
+    {
+        using var client = await LoginAsync();
+        var lookups = await client.GetFromJsonAsync<StockEntryLookupsDto>("/api/StockEntries/lookups");
+        var card = lookups!.StockCards[0];
+        await Receive(client, lookups.Warehouses[0].Id, card.Id, 2m, 10m);
+        await Publish(client, card.Id, "kart-vitrin");
+        (await client.PutAsJsonAsync($"/api/products/{card.Id}/channel-prices", new SaveChannelPricesCommand
+        {
+            Channels =
+            [
+                new ChannelPriceInput { Channel = SalesChannel.Store, SalePrice = 80m, VatRate = 20m },
+                new ChannelPriceInput { Channel = SalesChannel.Trendyol, SalePrice = 90m, VatRate = 20m },
+                new ChannelPriceInput { Channel = SalesChannel.Hepsiburada, VatRate = 20m },
+                new ChannelPriceInput { Channel = SalesChannel.Ciceksepeti, VatRate = 20m }
+            ]
+        })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        await ShowUncategorized(client);
+
+        var sale = await anon.PostAsJsonAsync("/api/storefront/checkout", Checkout("kart-vitrin", "5552223344", "Kredi Kartı", 1m));
+        sale.StatusCode.ShouldBe(HttpStatusCode.Created, await sale.Content.ReadAsStringAsync());
+        var created = (await sale.Content.ReadFromJsonAsync<MarketplaceOrderResultDto>())!;
+        created.PaymentStatus.ShouldBe(PaymentStatus.Pending);
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        return (created.Id, db.MarketplaceOrders.Single(item => item.Id == created.Id).PaymentToken!);
+    }
+
+    private PaymentStatus PaymentStatusOf(int orderId)
+    {
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        return db.MarketplaceOrders.AsNoTracking().Single(item => item.Id == orderId).PaymentStatus;
     }
 
     private static async Task CreateCoupon(HttpClient client, CreateB2CCouponCommand command)

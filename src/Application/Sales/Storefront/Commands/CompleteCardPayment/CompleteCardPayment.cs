@@ -23,9 +23,9 @@ public class CompleteCardPaymentCommandValidator : AbstractValidator<CompleteCar
 {
     public CompleteCardPaymentCommandValidator()
     {
-        RuleFor(command => command)
-            .Must(command => !string.IsNullOrWhiteSpace(command.Token) || command.OrderId is > 0)
-            .WithMessage("Ödeme jetonu veya sipariş gerekli.");
+        RuleFor(command => command.Token)
+            .NotEmpty()
+            .WithMessage("Ödeme jetonu gerekli.");
     }
 }
 
@@ -42,17 +42,21 @@ public class CompleteCardPaymentCommandHandler : IRequestHandler<CompleteCardPay
 
     public async Task<CompleteCardPaymentResult> Handle(CompleteCardPaymentCommand request, CancellationToken cancellationToken)
     {
+        // Girişsiz uç: gerçek modda siparişi "ödendi" yapan tek yol sağlayıcının imzalı bildirimidir.
+        if (!_cardPayments.IsDemoMode)
+        {
+            throw new ValidationException([new ValidationFailure(nameof(request.Token), "Kart ödemesi ödeme sağlayıcısının bildirimiyle onaylanır.")]);
+        }
+
         var companyId = await CompanyScope.RequireIdAsync(_context, cancellationToken);
-        var orderId = request.OrderId;
-        var token = request.Token;
+        var token = request.Token!.Trim();
         var order = await _context.MarketplaceOrders
             .SingleOrDefaultAsync(item =>
                 item.CompanyId == companyId
                 && item.Channel == SalesChannel.B2C
-                && ((orderId != null && item.Id == orderId)
-                    || (token != null && token != "" && item.PaymentToken == token)),
+                && item.PaymentToken == token,
                 cancellationToken);
-        if (order is null)
+        if (order is null || (request.OrderId is int orderId && order.Id != orderId))
         {
             throw new ValidationException([new ValidationFailure(nameof(request.Token), "Sipariş bulunamadı.")]);
         }
@@ -68,7 +72,7 @@ public class CompleteCardPaymentCommandHandler : IRequestHandler<CompleteCardPay
         }
 
         var result = await _cardPayments.CompleteAsync(
-            new CardPaymentCallback(order.PaymentToken ?? request.Token ?? string.Empty, request.Status ?? "success", request.ProviderReference),
+            new CardPaymentCallback(token, request.Status ?? string.Empty, request.ProviderReference),
             cancellationToken);
         order.PaymentStatus = result.Success ? PaymentStatus.Paid : PaymentStatus.Failed;
         await _context.SaveChangesAsync(cancellationToken);
