@@ -1,4 +1,4 @@
-import { isValidElement, type ReactNode, useEffect, useMemo, useState } from 'react';
+import { isValidElement, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import {
   CAlert,
   CBadge,
@@ -128,6 +128,13 @@ type ErpListViewProps<T> = {
   serverPaging?: { page: number; pageSize: number; totalCount: number; onPageChange: (page: number) => void };
   /** Tablonun üstünde, arama kutusunun yanında duran ek içerik (ör. toplu işlem butonu). */
   toolbar?: ReactNode;
+  /**
+   * Seçime bağlı toplu işlem düğmeleri: yerleşik seçim kutularıyla seçilen (filtrelenmiş tüm sayfalardaki) satırları alır
+   * ve araç çubuğunda gösterir. Sayfa kendi seçim sütununu açmaz.
+   */
+  selectionActions?: (selectedRows: T[]) => ReactNode;
+  /** Seçim değişince (yalnız seçilen kayıtlar değiştiğinde) seçili satırları bildirir; ör. seçime göre önizleme. */
+  onSelectionChange?: (selectedRows: T[]) => void;
   /** Dışa aktarım dosya adı (.csv otomatik eklenir). Verilmezse sayfa başlığından üretilir. */
   exportFileName?: string;
   /** Yerleşik "Dışa Aktar" açılır menüsünü gizler. */
@@ -170,6 +177,8 @@ export function ErpListView<T>({
   pageSize = 15,
   serverPaging,
   toolbar,
+  selectionActions,
+  onSelectionChange,
   exportFileName,
   disableExport = false,
   summary,
@@ -294,6 +303,14 @@ export function ErpListView<T>({
     [shownRows, selectedKeys, rowKey],
   );
 
+  // Satır dizisi her çizimde yeniden üretilebilir; bildirim yalnız seçilen kayıtların kimlikleri değişince gider.
+  const selectionSignature = selectedRows.map(row => String(rowKey(row))).join('|');
+  const latestSelection = useRef({ rows: selectedRows, notify: onSelectionChange });
+  latestSelection.current = { rows: selectedRows, notify: onSelectionChange };
+  useEffect(() => {
+    latestSelection.current.notify?.(latestSelection.current.rows);
+  }, [selectionSignature]);
+
   const exportRowsToCsv = (targetRows: T[]) => {
     if (targetRows.length === 0) return;
     const readCell = (col: ErpListColumn<T>, row: T): string => {
@@ -413,6 +430,7 @@ export function ErpListView<T>({
           )}
           <div className="d-flex align-items-center gap-2 ms-auto">
             {toolbar}
+            {selectionActions?.(selectedRows)}
             <CDropdown alignment="end" autoClose="outside">
               <CDropdownToggle
                 size="sm"

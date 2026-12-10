@@ -1,6 +1,6 @@
 import { type FormEvent, useEffect, useState } from 'react';
-import { CButton, CFormCheck, CFormInput, CFormLabel, CFormSelect } from '@coreui/react';
-import { Barcode, CheckSquare, Download, FlaskConical, PackageCheck, Plus, Printer, ShoppingBag, Square, Truck, Upload } from 'lucide-react';
+import { CButton, CFormInput, CFormLabel, CFormSelect } from '@coreui/react';
+import { Barcode, Download, FlaskConical, PackageCheck, Plus, Printer, ShoppingBag, Truck, Upload } from 'lucide-react';
 import { useUiPreferences } from '../../components/UiPreferencesContext';
 import { errorText } from '../../shared/api/httpClient';
 import type { MarketplaceOrderStatus, SalesChannel } from '../../shared/api/enums';
@@ -86,7 +86,6 @@ export function MarketplaceOrdersPage() {
   const [status, setStatus] = usePreference<StatusFilter>('filters.marketplaceOrders.status', 'New', isStatusFilter);
   const [channel, setChannel, resetChannel] = usePreference('filters.marketplaceOrders.channel', '', isString);
   const [orders, setOrders] = useState<MarketplaceOrderListItem[]>([]);
-  const [selected, setSelected] = useState<number[]>([]);
   const [search, setSearch] = useState('');
   const [preview, setPreview] = useState<MarketplaceOrderListItem[] | null>(null);
   const [simulateOpen, setSimulateOpen] = useState(false);
@@ -104,7 +103,6 @@ export function MarketplaceOrdersPage() {
     listMarketplaceOrders(params.toString())
       .then(rows => {
         setOrders(rows ?? []);
-        setSelected([]);
       })
       .catch(reason => setError(errorText(reason)));
   };
@@ -116,10 +114,6 @@ export function MarketplaceOrdersPage() {
   const reloadNew = () => {
     if (status === 'New') load('New');
     else setStatus('New');
-  };
-
-  const toggle = (id: number) => {
-    setSelected(current => current.includes(id) ? current.filter(item => item !== id) : [...current, id]);
   };
 
   const patch = (next: Partial<SimulateDraft>) => setDraft(current => ({ ...current, ...next }));
@@ -169,7 +163,6 @@ export function MarketplaceOrdersPage() {
   const visibleRows = orders
     .filter(order => !channel || order.channel === channel)
     .filter(order => matches(order, search.trim()));
-  const allSelected = visibleRows.length > 0 && visibleRows.every(row => selected.includes(row.id));
   const showList = !(simulateOpen || manualOpen) || formDisplayMode === 'drawer';
 
   const resetAll = () => {
@@ -183,16 +176,6 @@ export function MarketplaceOrdersPage() {
   ];
 
   const columns: ErpListColumn<MarketplaceOrderListItem>[] = [
-    {
-      key: 'select',
-      label: 'Seç',
-      locked: true,
-      render: row => (
-        <span onClick={event => event.stopPropagation()}>
-          <CFormCheck aria-label={`${row.orderNumber} seç`} checked={selected.includes(row.id)} onChange={() => toggle(row.id)} />
-        </span>
-      ),
-    },
     { key: 'orderNumber', label: 'Sipariş', locked: true, render: row => <span className="tasko-code-link">{row.orderNumber}</span> },
     { key: 'date', label: 'Tarih', defaultHidden: true, render: row => new Date(row.orderDate).toLocaleDateString('tr-TR') },
     { key: 'channel', label: 'Kanal', render: row => channelLabels[row.channel] ?? row.channel },
@@ -249,7 +232,7 @@ export function MarketplaceOrdersPage() {
             <>
               <CButton id="excel-export" type="button" size="sm" color="light" className="tasko-btn-outline" onClick={exportExcel}>
                 <Download size={14} aria-hidden="true" />
-                <span>Dışa Aktar</span>
+                <span>Excel'e Aktar</span>
               </CButton>
               <CButton id="excel-import-open" type="button" size="sm" color="light" className="tasko-btn-outline" onClick={() => setExcelOpen(true)}>
                 <Upload size={14} aria-hidden="true" />
@@ -261,23 +244,19 @@ export function MarketplaceOrdersPage() {
               </CButton>
             </>
           )}
-          toolbar={(
-            <>
-              <CButton type="button" size="sm" color="light" className="tasko-btn-outline" disabled={visibleRows.length === 0}
-                onClick={() => setSelected(allSelected ? [] : visibleRows.map(row => row.id))}>
-                {allSelected ? <Square size={14} aria-hidden="true" /> : <CheckSquare size={14} aria-hidden="true" />}
-                <span>{allSelected ? 'Seçimi Kaldır' : 'Tümünü Seç'}</span>
-              </CButton>
-              <CButton id="order-preview" type="button" size="sm" color="light" className="tasko-btn-outline" disabled={selected.length === 0}
-                onClick={() => setPreview(orders.filter(order => selected.includes(order.id)))}>
-                <Barcode size={14} aria-hidden="true" />
-                <span>Kargo Barkodu ({selected.length})</span>
-              </CButton>
-              <CButton id="order-simulate" type="button" size="sm" color="light" className="tasko-btn-outline" onClick={() => { setFormError(''); setSimulateOpen(true); }}>
-                <FlaskConical size={14} aria-hidden="true" />
-                <span>Test Siparişi</span>
-              </CButton>
-            </>
+          toolbar={import.meta.env.DEV ? (
+            // Test siparişi gerçek sipariş ve stok taslağı açar; yalnız geliştirmede (menüdeki Deneme Siparişi gibi).
+            <CButton id="order-simulate" type="button" size="sm" color="light" className="tasko-btn-outline" onClick={() => { setFormError(''); setSimulateOpen(true); }}>
+              <FlaskConical size={14} aria-hidden="true" />
+              <span>Test Siparişi</span>
+            </CButton>
+          ) : undefined}
+          selectionActions={chosen => (
+            <CButton id="order-preview" type="button" size="sm" color="light" className="tasko-btn-outline" disabled={chosen.length === 0}
+              onClick={() => setPreview(chosen)}>
+              <Barcode size={14} aria-hidden="true" />
+              <span>Kargo Barkodu ({chosen.length})</span>
+            </CButton>
           )}
           columns={columns}
           rows={visibleRows}

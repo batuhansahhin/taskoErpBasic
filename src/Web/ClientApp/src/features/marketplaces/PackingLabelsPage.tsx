@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CButton, CFormCheck, CFormSelect } from '@coreui/react';
+import { CButton, CFormSelect } from '@coreui/react';
 import { PackageCheck, Printer } from 'lucide-react';
 import { ErpListView, type ErpListColumn } from '../../shared/components/coreui';
 import { oneOf, usePreference } from '../../shared/storage/preferences';
@@ -32,7 +32,7 @@ function hasGift(label: PackingLabel) {
 
 export function PackingLabelsPage() {
   const [labels, setLabels] = useState<PackingLabel[]>([]);
-  const [selected, setSelected] = useState<number[]>([]);
+  const [selected, setSelected] = useState<PackingLabel[]>([]);
   const [size, setSize] = usePreference<'100' | '80'>('packing.labelSize', '100', oneOf('100', '80'));
   const [search, setSearch] = useState('');
   const [error, setError] = useState('');
@@ -40,37 +40,21 @@ export function PackingLabelsPage() {
   useEffect(() => {
     listPackingLabels()
       .then(rows => {
-        const list = rows ?? [];
-        setLabels(list);
-        setSelected(list.map(item => item.id));
+        setLabels(rows ?? []);
       })
       .catch(reason => setError(errorText(reason)));
   }, []);
 
-  const toggle = (id: number) => {
-    setSelected(current => current.includes(id) ? current.filter(item => item !== id) : [...current, id]);
-  };
-
   const print = () => window.print();
-  const chosen = labels.filter(item => selected.includes(item.id));
-  const giftCount = chosen.filter(hasGift).length;
-
   const needle = search.trim().toLocaleLowerCase('tr-TR');
   const visible = labels.filter(label => !needle || [label.orderNumber, label.customerName, label.cargoTrackingCode]
     .some(value => (value ?? '').toLocaleLowerCase('tr-TR').includes(needle)));
-  const allSelected = visible.length > 0 && visible.every(label => selected.includes(label.id));
+  // Seçim yoksa görünen tüm paketler yazdırılır (sayfa açılınca hepsi hazır); seçim varsa yalnız seçilenler.
+  const chosen = selected.length > 0 ? selected : visible;
+  const giftCount = chosen.filter(hasGift).length;
+  const printLabel = selected.length > 0 ? 'Seçilenleri Yazdır' : 'Tümünü Yazdır';
 
   const columns: ErpListColumn<PackingLabel>[] = [
-    {
-      key: 'select',
-      label: '',
-      locked: true,
-      render: label => (
-        <span onClick={event => event.stopPropagation()}>
-          <CFormCheck aria-label={`${label.orderNumber} seç`} checked={selected.includes(label.id)} onChange={() => toggle(label.id)} />
-        </span>
-      ),
-    },
     { key: 'order', label: 'Sipariş', locked: true, render: label => <span className="tasko-code-link">{label.orderNumber}</span> },
     { key: 'channel', label: 'Kanal', render: label => channelLabels[label.channel] ?? label.channel },
     {
@@ -123,26 +107,17 @@ export function PackingLabelsPage() {
                 <option value="100">100 × 100 mm</option>
                 <option value="80">80 × 50 mm</option>
               </CFormSelect>
-              <CButton
-                type="button"
-                size="sm"
-                color="light"
-                className="tasko-btn-outline"
-                disabled={visible.length === 0}
-                onClick={() => setSelected(allSelected ? [] : visible.map(label => label.id))}
-              >
-                {allSelected ? 'Seçimi Kaldır' : 'Tümünü Seç'}
-              </CButton>
               <CButton id="label-print" type="button" size="sm" color="primary" disabled={chosen.length === 0} onClick={print}>
                 <Printer size={14} aria-hidden="true" />
-                <span>{giftCount > 0 ? `Etiket + Hediye Kartı (${chosen.length})` : `Etiket Yazdır (${chosen.length})`}</span>
+                <span>{giftCount > 0 ? `${printLabel}: Etiket + Hediye Kartı (${chosen.length})` : `${printLabel} (${chosen.length})`}</span>
               </CButton>
             </>
           )}
           columns={columns}
           rows={visible}
           rowKey={label => label.id}
-            emptyText="Yazdırılacak paket yok."
+          onSelectionChange={setSelected}
+          emptyText="Yazdırılacak paket yok."
         />
       </div>
       <div id="packing-labels">
