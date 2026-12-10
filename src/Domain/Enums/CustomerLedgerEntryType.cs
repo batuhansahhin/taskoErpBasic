@@ -14,5 +14,8 @@ public enum CustomerLedgerEntryType
 
     ReturnCredit = 3,
 
-    OpeningBalance = 4
+    OpeningBalance = 4,
+
+    /// <summary>Finans fişinden gelen ve tahsilat sayılmayan cari satırı (müşteriye ödeme, virman); tutar işaretiyle yazılır.</summary>
+    FinanceDocument = 5
 }

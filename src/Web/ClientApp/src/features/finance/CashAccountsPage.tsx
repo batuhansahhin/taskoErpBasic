@@ -153,6 +153,18 @@ export function CashAccountsPage() {
       filter: { type: 'text', value: row => row.accountCategory },
     },
     {
+      key: 'balance',
+      label: 'Bakiye (TL)',
+      align: 'end',
+      render: row => (
+        <span className={row.balance < 0 ? 'text-danger' : undefined}>
+          {row.balance.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+        </span>
+      ),
+      sortValue: row => row.balance,
+      exportValue: row => row.balance,
+    },
+    {
       key: 'status',
       label: 'Durum',
       render: row => (

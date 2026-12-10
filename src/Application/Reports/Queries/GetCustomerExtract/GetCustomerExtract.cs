@@ -129,6 +129,7 @@ public class GetCustomerExtractQueryHandler : IRequestHandler<GetCustomerExtract
         CustomerLedgerEntryType.Collection => "Tahsilat",
         CustomerLedgerEntryType.ReturnCredit => "İade",
         CustomerLedgerEntryType.OpeningBalance => "Devir",
+        CustomerLedgerEntryType.FinanceDocument => "Finans fişi",
         _ => type.ToString()
     };
 }

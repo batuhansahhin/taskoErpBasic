@@ -48,6 +48,7 @@ public class CustomerCreditApiTests
         {
             Amount = 30m,
             PaymentMethod = PaymentMethod.Cash,
+            CashAccountId = await FinanceTestData.CashAccountIdAsync(client),
             Note = "Elden"
         });
         collection.StatusCode.ShouldBe(HttpStatusCode.OK);
@@ -56,7 +57,8 @@ public class CustomerCreditApiTests
         var tooMuch = await client.PostAsJsonAsync($"/api/Customers/{customerId}/collections", new RecordCustomerCollectionCommand
         {
             Amount = 80m,
-            PaymentMethod = PaymentMethod.Card
+            PaymentMethod = PaymentMethod.Card,
+            CashAccountId = await FinanceTestData.CashAccountIdAsync(client)
         });
         tooMuch.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
 

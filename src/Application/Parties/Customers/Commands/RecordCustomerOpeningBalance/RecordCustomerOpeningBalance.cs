@@ -1,10 +1,12 @@
 using Tasko.Application.Common;
 using Tasko.Application.Common.Interfaces;
 using Tasko.Application.Common.Security;
+using Tasko.Application.Finance.FinanceDocuments;
 using Tasko.Application.Numbering;
 using Tasko.Application.Parties;
 using Tasko.Domain.Entities;
 using Tasko.Domain.Enums;
+using Tasko.Domain.Finance;
 using FluentValidation.Results;
 using ValidationException = Tasko.Application.Common.Exceptions.ValidationException;
 
@@ -23,12 +25,12 @@ public record RecordCustomerOpeningBalanceCommand : IRequest<CustomerBalanceDto>
 public class RecordCustomerOpeningBalanceCommandHandler : IRequestHandler<RecordCustomerOpeningBalanceCommand, CustomerBalanceDto>
 {
     private readonly IApplicationDbContext _context;
-    private readonly IPartyLedgerService _ledger;
+    private readonly IFinancePostingService _posting;
     private readonly TimeProvider _timeProvider;
 
-    public RecordCustomerOpeningBalanceCommandHandler(IApplicationDbContext context, TimeProvider timeProvider, IPartyLedgerService ledger)
+    public RecordCustomerOpeningBalanceCommandHandler(IApplicationDbContext context, TimeProvider timeProvider, IFinancePostingService posting)
     {
-        _ledger = ledger;
+        _posting = posting;
         _context = context;
         _timeProvider = timeProvider;
     }
@@ -45,13 +47,16 @@ public class RecordCustomerOpeningBalanceCommandHandler : IRequestHandler<Record
         }
 
         var balance = await CustomerBalances.OfAsync(_context, companyId, customer.Id, cancellationToken);
-        _ledger.RecordCustomer(
-            companyId, customer.Id, CustomerLedgerEntryType.OpeningBalance,
-            DateOnly.FromDateTime(_timeProvider.GetUtcNow().UtcDateTime), request.Amount,
-            new PartyLedgerReference(
-                await NumberSeriesBook.NextAsync(_context, companyId, "OpeningBalance", cancellationToken),
-                Note: request.Note));
-
+        await QuickFinanceDocument.CreateAndPostAsync(
+            _context, _posting, companyId, FinanceDocumentType.Opening,
+            DateOnly.FromDateTime(_timeProvider.GetUtcNow().UtcDateTime), request.Note,
+            [
+                new FinanceDocumentLineInput
+                {
+                    AccountKind = FinanceAccountKind.Customer, AccountId = customer.Id, Side = FinanceSide.Debit, Amount = request.Amount, Note = request.Note
+                }
+            ],
+            null, cancellationToken);
         await _context.SaveChangesAsync(cancellationToken);
 
         return new CustomerBalanceDto { Balance = balance + request.Amount };

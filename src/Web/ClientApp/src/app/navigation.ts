@@ -129,6 +129,15 @@ export function navigation(isDev: boolean): NavItem[] {
             { id: 'tedarikciler', title: 'Tedarikçi Kartları', to: panelPath('/finans/tedarikciler'), roles: finance },
             { id: 'kasalar', title: 'Kasa Kartları', to: panelPath('/finans/kasalar'), roles: finance },
             { id: 'bankalar', title: 'Banka Hesapları', to: panelPath('/finans/bankalar'), roles: finance },
+            { id: 'masraf-kartlari', title: 'Masraf Kartları', to: panelPath('/finans/masraf-kartlari'), roles: finance },
+          ],
+        },
+        {
+          id: 'finans-hareketleri',
+          title: 'Finans Hareketleri',
+          roles: finance,
+          children: [
+            { id: 'finans-fisleri', title: 'Finans Fişleri', to: panelPath('/finans/fisler'), roles: finance },
           ],
         },
       ],

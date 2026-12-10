@@ -142,6 +142,7 @@ public class CustomerLedgerEntryConfiguration : IEntityTypeConfiguration<Custome
         builder.HasOne(e => e.Company).WithMany().HasForeignKey(e => e.CompanyId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne(e => e.Customer).WithMany().HasForeignKey(e => e.CustomerId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne(e => e.StockDocument).WithMany().HasForeignKey(e => e.StockDocumentId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(e => e.FinanceDocument).WithMany().HasForeignKey(e => e.FinanceDocumentId).OnDelete(DeleteBehavior.Restrict);
     }
 }
 
@@ -164,6 +165,7 @@ public class SupplierLedgerEntryConfiguration : IEntityTypeConfiguration<Supplie
         builder.HasOne(e => e.Company).WithMany().HasForeignKey(e => e.CompanyId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne(e => e.Supplier).WithMany().HasForeignKey(e => e.SupplierId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne(e => e.StockDocument).WithMany().HasForeignKey(e => e.StockDocumentId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(e => e.FinanceDocument).WithMany().HasForeignKey(e => e.FinanceDocumentId).OnDelete(DeleteBehavior.Restrict);
     }
 }
 

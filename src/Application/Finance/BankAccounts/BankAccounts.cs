@@ -1,3 +1,4 @@
+using Tasko.Application.Finance.FinanceDocuments;
 using Tasko.Application.Common;
 using Tasko.Application.Common.Interfaces;
 using Tasko.Application.Common.Security;
@@ -49,6 +50,9 @@ public class BankAccountDto
 
     /// <summary>Hareket görmüş hesap: tip, IBAN ve banka değişmez, hesap silinmez.</summary>
     public bool IsLocked { get; init; }
+
+    /// <summary>İşlenmiş finans fişi satırlarının borç − alacak toplamı.</summary>
+    public decimal Balance { get; init; }
 }
 
 public class BankOptionDto
@@ -94,7 +98,9 @@ internal static class BankAccountLock
             .Select(tx => tx.BankAccountId)
             .Distinct()
             .ToListAsync(cancellationToken);
-        return ids.ToHashSet();
+        var locked = ids.ToHashSet();
+        locked.UnionWith(await FinanceAccountBalances.UsedBankIdsAsync(context, companyId, cancellationToken));
+        return locked;
     }
 }
 
@@ -131,7 +137,7 @@ internal static class BankAccountNumbers
 
 internal static class BankAccountMapper
 {
-    public static BankAccountDto ToDto(BankAccount account, bool isLocked) => new()
+    public static BankAccountDto ToDto(BankAccount account, bool isLocked, decimal balance = 0m) => new()
     {
         Id = account.Id,
         Code = account.Code,
@@ -150,7 +156,8 @@ internal static class BankAccountMapper
         IsEDocument = account.IsEDocument,
         Description = account.Description,
         IsActive = account.IsActive,
-        IsLocked = isLocked
+        IsLocked = isLocked,
+        Balance = balance
     };
 }
 
@@ -170,13 +177,14 @@ public class GetBankAccountsQueryHandler : IRequestHandler<GetBankAccountsQuery,
     {
         var companyId = await CompanyScope.RequireIdAsync(_context, cancellationToken);
         var locked = await BankAccountLock.LockedIdsAsync(_context, companyId, cancellationToken);
+        var balances = await FinanceAccountBalances.BankAsync(_context, companyId, cancellationToken);
         var accounts = await _context.BankAccounts.AsNoTracking()
             .Include(item => item.Bank)
             .Include(item => item.CardCategory)
             .Where(item => item.CompanyId == companyId)
             .OrderBy(item => item.Code)
             .ToListAsync(cancellationToken);
-        return accounts.Select(item => BankAccountMapper.ToDto(item, locked.Contains(item.Id))).ToList();
+        return accounts.Select(item => BankAccountMapper.ToDto(item, locked.Contains(item.Id), balances.GetValueOrDefault(item.Id))).ToList();
     }
 }
 

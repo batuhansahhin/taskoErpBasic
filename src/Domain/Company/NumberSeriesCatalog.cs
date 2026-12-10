@@ -14,7 +14,10 @@ public static class NumberSeriesCatalog
         new("CashAccount", "Kasa kartı", string.Empty, 10),
         new("BankOpening", "Banka açılış", "BD", 6),
         new("BankIn", "Gelen havale", "GH", 6),
-        new("BankOut", "Gönderilen havale", "OH", 6)
+        new("BankOut", "Gönderilen havale", "OH", 6),
+        new("Virement", "Virman", "VR", 6),
+        new("Expense", "Masraf fişi", "MF", 6),
+        new("ExpenseCard", "Masraf kartı", "770", 4)
     ];
 
     public static string Format(string? prefix, int digits, int number)

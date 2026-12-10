@@ -128,6 +128,7 @@ public class GetSupplierExtractQueryHandler : IRequestHandler<GetSupplierExtract
         SupplierLedgerEntryType.PurchasePayable => "Alım borcu",
         SupplierLedgerEntryType.Payment => "Ödeme",
         SupplierLedgerEntryType.OpeningBalance => "Devir",
+        SupplierLedgerEntryType.FinanceDocument => "Finans fişi",
         _ => type.ToString()
     };
 }

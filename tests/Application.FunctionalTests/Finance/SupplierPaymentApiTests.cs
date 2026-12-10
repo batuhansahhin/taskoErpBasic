@@ -43,7 +43,8 @@ public class SupplierPaymentApiTests
         var payment = await client.PostAsJsonAsync($"/api/Suppliers/{supplierId}/payments", new RecordSupplierPaymentCommand
         {
             Amount = 40m,
-            PaymentMethod = PaymentMethod.Cash
+            PaymentMethod = PaymentMethod.Cash,
+            CashAccountId = await FinanceTestData.CashAccountIdAsync(client)
         });
         payment.StatusCode.ShouldBe(HttpStatusCode.OK);
         (await payment.Content.ReadFromJsonAsync<SupplierBalanceDto>())!.Balance.ShouldBe(60m);

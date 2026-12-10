@@ -29,9 +29,25 @@ export type CashAccountType = 'Cash' | 'CompanyCreditCard';
 /** Banka hesap tipi (backend `BankAccountType`). Basic'te yalnız Checking (vadesiz) açılır. */
 export type BankAccountType = 'Checking' | 'Savings' | 'Credit';
 
-export type CustomerLedgerEntryType = 'CreditSale' | 'Collection' | 'ReturnCredit' | 'OpeningBalance';
+export type CustomerLedgerEntryType = 'CreditSale' | 'Collection' | 'ReturnCredit' | 'OpeningBalance' | 'FinanceDocument';
 
-export type SupplierLedgerEntryType = 'PurchasePayable' | 'Payment' | 'OpeningBalance';
+export type SupplierLedgerEntryType = 'PurchasePayable' | 'Payment' | 'OpeningBalance' | 'FinanceDocument';
+
+/** Finans fişi tipi (backend `FinanceDocumentType`). */
+export type FinanceDocumentType =
+  | 'Collection'
+  | 'Payment'
+  | 'IncomingTransfer'
+  | 'OutgoingTransfer'
+  | 'Virement'
+  | 'Opening'
+  | 'Expense';
+
+/** Finans fişi satırının kartı (backend `FinanceAccountKind`). */
+export type FinanceAccountKind = 'Customer' | 'Supplier' | 'Cash' | 'Bank' | 'Expense';
+
+/** Satır tarafı: borç veya alacak (backend `FinanceSide`). */
+export type FinanceSide = 'Debit' | 'Credit';
 
 export type EArchiveProvider = 'TrendyolEFaturam' | 'Qnb' | 'Parasut';
 
