@@ -13,7 +13,7 @@ paths:
 | API | Tüm çağrılar `src/features/<modül>/api/*Api.ts` içinde `shared/api/httpClient.ts` ile; sayfada `fetch` yok |
 | Üretilen | `web-api-client.ts` ve `wwwroot/openapi/v1.json` elle düzenlenmez, import edilmez |
 | Rota / menü | Rota `app/router.tsx`, menü `app/navigation.ts`; panel yolu `panelPath()` → `/panel/...` |
-| Temel Veriler & Ayarlar | Kurulum ve referans tanımları bu grupta: `Firma Tanımları`, `Personel & Yetkiler`, `Banka Tanımları`. Breadcrumb `Temel Veriler & Ayarlar / ...`. Yeni tanım ekranı (örn. hareket serileri) yalnız teslim edildiğinde eklenir |
+| Temel Veriler & Ayarlar | Kurulum ve referans tanımları bu grupta, her biri ayrı sayfa: `Şirket Bilgileri`, `Kart Açma ve Fiş Kalıpları` (Yönetici), `Personel & Yetkiler`, `Banka Tanımları`, `Görünüm ve Erişilebilirlik` (tüm personel; kişisel tercih, tarayıcıda saklanır). Breadcrumb `Temel Veriler & Ayarlar / ...`. Yeni tanım ekranı (örn. hareket serileri) yalnız teslim edildiğinde eklenir |
 | Yüzey izolasyonu | Vitrin `/`, müşteri hesabı `/hesabim/...`, panel `/panel` kimlikleri ayrıdır |
 
 ## Sabit sayfa şablonu (istisnasız)
@@ -23,7 +23,7 @@ Referans: **Stok Kartları Listesi** (`features/inventory/StockCardsPage.tsx`). 
 | Bölge | Kural |
 |---|---|
 | Üst başlık barı | Solda başlık + tek satır açıklama (sayfa başlıklarında ikon kullanılmaz). Sağda tek hizada: `Filtrele / Kolonlar`, yerleşik `Dışa Aktar ▾` (`Tüm kayıtları çıkar (N)` / `Seçili kayıtları çıkar (X)`, yalnız görünür kolonlar), `+ Yeni [Kayıt]`, Favori yıldızı. Favori asla başlığın üstünde ayrı satırda durmaz |
-| Tema | Üst bardaki hızlı tema düğmesi (`ThemeToggle`) yalnızca **Açık Tema** ve **Koyu Tema** arasında geçiş yapar; `Sistem (Otomatik)` yalnızca `ThemeContext` ve `Firma Tanımları → Görünüm ve Erişilebilirlik` altında opsiyoneldir |
+| Tema | Üst bardaki hızlı tema düğmesi (`ThemeToggle`) yalnızca **Açık Tema** ve **Koyu Tema** arasında geçiş yapar; `Sistem (Otomatik)` yalnızca `ThemeContext` ve `Temel Veriler & Ayarlar → Görünüm ve Erişilebilirlik` sayfasında opsiyoneldir |
 | Filtre / kolon | Sağdan açılan `ErpFilterColumnDrawer` (CoreUI `COffcanvas placement="end"`). Görünür kolonlar `localStorage`'da kalıcı. Aktif filtreler tablo üstünde silinebilir chip |
 | Tablo & seçim | Beyaz `CCard` içinde arama kutusu, üst toolbar sağında sayfa bazlı **Kolonlar** düzenleme menüsü (`storageKey` bazlı kalıcı, varsayılan tüm kolonlar görünür), sabit `40px` checkbox sütunu + başlıkta **Tümünü Seç** (sayfa/filtre değişince sıfırlanır), `overflow-x: auto` + `white-space: nowrap` yatay kaydırılabilir `CTable`, sağda sabit `48px` (`position: sticky; right: 0`) `...` sütunu ve altta `ErpPaginationBar`. **Satıra (`<tr>`) tıklayınca kayıt açılmaz** (`cursor: default`) |
 | Kolon sıralama / filtre | Tüm yerel DataGrid'lerde `ErpListColumn.sortValue` ile başlık sıralaması (artan → azalan → kapalı) ve `filter` (`text` ya da `select`) ile başlık altı inline filtre satırı standarttır. Sunucu sayfalamalı listede kapalı |

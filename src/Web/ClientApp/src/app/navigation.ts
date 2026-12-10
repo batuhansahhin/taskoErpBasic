@@ -17,6 +17,7 @@ export function navigation(isDev: boolean): NavItem[] {
   const channels = ['Administrator', 'B2CManager'];
   const orders = ['Administrator', 'StockClerk', 'B2CManager'];
   const admin = ['Administrator'];
+  const allStaff = ['Administrator', 'StockClerk', 'Finance', 'B2CManager'];
   const dashboard = ['Administrator', 'Finance'];
 
   const marketplace: NavItem[] = [
@@ -184,11 +185,13 @@ export function navigation(isDev: boolean): NavItem[] {
       id: 'sistem-ayarlar',
       title: 'Temel Veriler & Ayarlar',
       icon: 'Building2',
-      roles: finance,
+      roles: allStaff,
       children: [
-        { id: 'firma', title: 'Firma Tanımları', to: panelPath('/firma'), roles: admin },
+        { id: 'firma-sirket', title: 'Şirket Bilgileri', to: panelPath('/firma/sirket'), roles: admin },
+        { id: 'firma-kaliplar', title: 'Kart Açma ve Fiş Kalıpları', to: panelPath('/firma/kaliplar'), roles: admin },
         { id: 'kullanicilar', title: 'Personel & Yetkiler', to: panelPath('/ayarlar/kullanicilar'), roles: admin },
         { id: 'banka-tanimlari', title: 'Banka Tanımları', to: panelPath('/finans/banka-kartlari'), roles: finance },
+        { id: 'gorunum', title: 'Görünüm ve Erişilebilirlik', to: panelPath('/ayarlar/gorunum'), roles: allStaff },
       ],
     },
   ];
