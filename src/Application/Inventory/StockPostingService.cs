@@ -1,4 +1,5 @@
 using Tasko.Application.Common.Interfaces;
+using Tasko.Application.Sales.Marketplace;
 using Tasko.Application.Sales.Storefront;
 using Tasko.Domain.Entities;
 using Tasko.Domain.Enums;
@@ -10,6 +11,7 @@ namespace Tasko.Application.Inventory;
 /// Stok fişini işlemenin tek yolu (Sprint 2.1): belge tipine göre işaret kuralını seçer, stok defterine yazar,
 /// bakiyeyi (RowVersion ile) günceller ve sayım kilidini uygular. Stok fişi, pazaryeri satış/iade
 /// ve sayım bu servisi kullanır; bakiye başka yerden değiştirilmez. Cari yazımı servisin işi değildir.
+/// Değişen eşlenmiş kartlar pazaryeri stok kuyruğuna burada düşer (Sprint 8.2).
 /// </summary>
 public interface IStockPostingService
 {
@@ -23,11 +25,13 @@ public sealed class StockPostingService : IStockPostingService
 {
     private readonly IApplicationDbContext _context;
     private readonly TimeProvider _timeProvider;
+    private readonly IMarketplaceStockQueue _marketplaceQueue;
 
-    public StockPostingService(IApplicationDbContext context, TimeProvider timeProvider)
+    public StockPostingService(IApplicationDbContext context, TimeProvider timeProvider, IMarketplaceStockQueue marketplaceQueue)
     {
         _context = context;
         _timeProvider = timeProvider;
+        _marketplaceQueue = marketplaceQueue;
     }
 
     public async Task<StockPostingResult> PostAsync(StockDocument document, CancellationToken cancellationToken)
@@ -35,6 +39,7 @@ public sealed class StockPostingService : IStockPostingService
         var posting = await WithoutServiceCardsAsync(Post(document, _timeProvider.GetUtcNow()), cancellationToken);
         _context.StockLedgerEntries.AddRange(posting.StockEntries);
         var balances = await ApplyBalancesAsync(document, posting, cancellationToken);
+        await MarketplaceStockPublication.QueueAfterStockChangeAsync(_context, _marketplaceQueue, document.CompanyId, balances, cancellationToken);
         return new StockPostingResult(posting, balances);
     }
 

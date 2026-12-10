@@ -4,6 +4,8 @@ using Tasko.Application.Inventory;
 using Tasko.Application.Sales.Campaigns;
 using Tasko.Application.Sales.Marketplace;
 using Tasko.Application.Inventory.StockEntries;
+using Tasko.Application.Parties;
+using Tasko.Application.Sales.ChannelSales;
 using Tasko.Domain.Entities;
 using Tasko.Domain.Enums;
 using Tasko.Domain.Exceptions;
@@ -28,20 +30,20 @@ public interface IMarketplaceOrderIngestion
 public class MarketplaceOrderIngestion : IMarketplaceOrderIngestion
 {
     private readonly IApplicationDbContext _context;
-    private readonly IMarketplaceStockQueue _marketplace;
     private readonly TimeProvider _timeProvider;
     private readonly IStockPostingService _stockPosting;
+    private readonly IPartyLedgerService _ledger;
 
     public MarketplaceOrderIngestion(
         IApplicationDbContext context,
-        IMarketplaceStockQueue marketplace,
         TimeProvider timeProvider,
-        IStockPostingService stockPosting)
+        IStockPostingService stockPosting,
+        IPartyLedgerService ledger)
     {
         _context = context;
-        _marketplace = marketplace;
         _timeProvider = timeProvider;
         _stockPosting = stockPosting;
+        _ledger = ledger;
     }
 
     public async Task<MarketplaceOrderResultDto> IngestAsync(IngestMarketplaceOrderCommand request, CancellationToken cancellationToken)
@@ -254,7 +256,7 @@ public class MarketplaceOrderIngestion : IMarketplaceOrderIngestion
                     await _context.SaveChangesAsync(ct);
                     order.StockDocumentId = document.Id;
                     _context.MarketplaceOrders.Add(order);
-                    await MarketplaceFulfillment.PostAsync(_context, _marketplace, _stockPosting, companyId, document, mappings, ct, useTransaction: false);
+                    await MarketplaceFulfillment.PostAsync(_context, _stockPosting, _ledger, order, document, _timeProvider.GetUtcNow(), ct, useTransaction: false);
                 }, cancellationToken);
             }
             else
@@ -382,13 +384,9 @@ public class MarketplaceOrderIngestion : IMarketplaceOrderIngestion
     private async Task ShipAsync(MarketplaceOrder existing, int companyId, CancellationToken cancellationToken)
     {
         var document = existing.StockDocument ?? throw new ValidationException([new ValidationFailure(nameof(IngestMarketplaceOrderCommand.OrderNumber), "Sipariş belgesi yok.")]);
-        var barcodes = existing.Lines.Select(line => line.ExternalBarcode).Distinct().ToList();
-        var mappings = await _context.MarketplaceProductMappings
-            .Where(item => item.CompanyId == companyId && item.Channel == existing.Channel && barcodes.Contains(item.ExternalBarcode))
-            .ToListAsync(cancellationToken);
         try
         {
-            await MarketplaceFulfillment.PostAsync(_context, _marketplace, _stockPosting, companyId, document, mappings, cancellationToken);
+            await MarketplaceFulfillment.PostAsync(_context, _stockPosting, _ledger, existing, document, _timeProvider.GetUtcNow(), cancellationToken);
         }
         catch (DocumentPostingException ex)
         {
@@ -431,13 +429,6 @@ public class MarketplaceOrderIngestion : IMarketplaceOrderIngestion
             document.AddLine(line.StockCardId, line.Quantity, line.UnitCost);
         }
 
-        var orderLines = await _context.MarketplaceOrderLines
-            .Where(line => line.MarketplaceOrderId == existing.Id)
-            .ToListAsync(cancellationToken);
-        var barcodes = orderLines.Select(line => line.ExternalBarcode).Distinct().ToList();
-        var mappings = await _context.MarketplaceProductMappings
-            .Where(item => item.CompanyId == companyId && item.Channel == existing.Channel && barcodes.Contains(item.ExternalBarcode))
-            .ToListAsync(cancellationToken);
         _context.StockDocuments.Add(document);
         try
         {
@@ -445,17 +436,9 @@ public class MarketplaceOrderIngestion : IMarketplaceOrderIngestion
             {
             existing.Status = MarketplaceOrderStatus.Cancelled;
             await _context.SaveChangesAsync(ct);
-            var (_, balances) = await _stockPosting.PostAsync(document, ct);
-            foreach (var balance in balances.GroupBy(item => item.StockCardId).Select(group => group.Last()))
-            {
-                _marketplace.QueueStock(companyId, balance.WarehouseId, balance.StockCardId, balance.Quantity);
-            }
-
-            foreach (var mapping in mappings)
-            {
-                mapping.SyncStatus = MarketplaceSyncStatus.Queued;
-            }
-
+            // Kuyruk ve eşleme durumu StockPostingService içinde güncellenir (Sprint 8.2).
+            await _stockPosting.PostAsync(document, ct);
+            await ChannelSalePosting.ReverseMarketplaceSaleAsync(_context, _ledger, existing, _timeProvider.GetUtcNow(), ct);
             await _context.SaveChangesAsync(ct);
             }, cancellationToken);
         }

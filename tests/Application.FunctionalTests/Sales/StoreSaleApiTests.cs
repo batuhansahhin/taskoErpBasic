@@ -281,6 +281,71 @@ public class StoreSaleApiTests
         inventory.Items.ShouldNotContain(row => row.StockCardId == setup.ExamId && row.OnHand != 0);
     }
 
+    /// <summary>
+    /// Sprint 8.2: mağaza satışı ve manuel giriş stoğu değiştirince pazaryerine eşlenmiş kartın yeni miktarı kuyruğa
+    /// düşer ve eşleme "kuyrukta" olur; eşlenmemiş kart (muayene hizmeti hariç tutulur) kuyruğa girmez.
+    /// </summary>
+    [Test]
+    public async Task StoreSaleAndManualEntryQueueMappedStockForMarketplaces()
+    {
+        using var admin = await _factory.LoginAsAsync(Roles.Administrator);
+        var setup = await ArrangeAsync(admin, openingQuantity: 5);
+        int otherCardId;
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            db.MarketplaceStockSyncs.Count().ShouldBe(0);
+            var frame = db.StockCards.Single(card => card.Id == setup.FrameId);
+            var other = new StockCard
+            {
+                CompanyId = frame.CompanyId, CategoryId = frame.CategoryId, Code = "GZL-0002", Name = "Eşlenmemiş Çerçeve",
+                CardType = StockCardType.Commercial, UnitCode = "ADET", CanPurchase = true, CanSell = true,
+                PurchaseVatRate = 20m, SalesVatRate = 20m, PurchasePrice = 400m, StorePrice = 900m
+            };
+            db.StockCards.Add(other);
+            db.MarketplaceProductMappings.Add(new MarketplaceProductMapping
+            {
+                CompanyId = frame.CompanyId,
+                StockCardId = frame.Id,
+                Channel = SalesChannel.Trendyol,
+                ExternalBarcode = "TY-FRAME-1",
+                SyncStatus = MarketplaceSyncStatus.Synced
+            });
+            await db.SaveChangesAsync();
+            otherCardId = other.Id;
+        }
+
+        await CompleteAsync(admin, Sale(setup, [Line(setup.FrameId, 2)], [Cash(setup, 2400m)]));
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            db.MarketplaceStockSyncs.Single().ShouldSatisfyAllConditions(
+                sync => sync.StockCardId.ShouldBe(setup.FrameId),
+                sync => sync.Quantity.ShouldBe(3m),
+                sync => sync.Status.ShouldBe(MarketplaceStockSync.Queued));
+            db.MarketplaceProductMappings.Single().SyncStatus.ShouldBe(MarketplaceSyncStatus.Queued);
+        }
+
+        await ManualEntryAsync(admin, setup, supplierId: null, quantity: 4, unitCost: 500m);
+        var otherEntry = await admin.PostAsJsonAsync("/api/StockEntries", new CreateStockEntryCommand
+        {
+            DocumentType = StockDocumentType.ManualEntry,
+            DocumentDate = DateOnly.FromDateTime(DateTime.UtcNow),
+            WarehouseId = setup.WarehouseId,
+            Lines = [new StockEntryLineInput { StockCardId = otherCardId, Quantity = 3m, UnitCost = 400m }]
+        });
+        otherEntry.StatusCode.ShouldBe(HttpStatusCode.Created, await otherEntry.Content.ReadAsStringAsync());
+        (await admin.PostAsync($"/api/StockEntries/{await otherEntry.Content.ReadFromJsonAsync<int>()}/post", null)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var queued = db.MarketplaceStockSyncs.OrderBy(sync => sync.Id).ToList();
+            queued.Select(sync => sync.StockCardId).ShouldAllBe(id => id == setup.FrameId);
+            queued.Select(sync => sync.Quantity).ShouldBe([3m, 7m]);
+        }
+    }
+
     private async Task<decimal> LedgerQuantityAsync(int cardId)
     {
         using var scope = _factory.Services.CreateScope();

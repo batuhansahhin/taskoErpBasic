@@ -215,6 +215,103 @@ public class MarketplaceOrderApiTests
         dashboard!.MarketplaceRevenue.ShouldBe(trendyol.SalePrice);
     }
 
+    /// <summary>
+    /// Sprint 8.1: kargolanan pazaryeri siparişi ortak satış yolundan o pazaryerinin carisine borç yazılır
+    /// (tahsilat yok); tekrar bildirim ikinci kez yazmaz; kargodan sonra gelen iptal aynı tutarı geri alır.
+    /// </summary>
+    [Test]
+    public async Task ShippedMarketplaceOrdersPostSaleToTheMarketplaceCustomer()
+    {
+        using var client = await LoginAsync();
+        var lookups = await client.GetFromJsonAsync<StockEntryLookupsDto>("/api/StockEntries/lookups");
+        var warehouseId = lookups!.Warehouses[0].Id;
+        var card = lookups.StockCards[0];
+        await Receive(client, warehouseId, card.Id, 5m, 10m);
+        foreach (var (channel, barcode) in new[] { (SalesChannel.Trendyol, "TY-LEDGER-1"), (SalesChannel.Hepsiburada, "HB-LEDGER-1") })
+        {
+            (await client.PutAsJsonAsync("/api/MarketplaceMappings", new UpsertMarketplaceMappingCommand
+            {
+                StockCardId = card.Id,
+                Channel = channel,
+                ExternalBarcode = barcode
+            })).StatusCode.ShouldBe(HttpStatusCode.OK);
+        }
+
+        var trendyol = await IngestAsync(client, SalesChannel.Trendyol, "TY-2001", "TY-LEDGER-1", 2m, 120m, remoteStatus: null);
+        Ledger("PZR-TRENDYOL").ShouldBeEmpty();
+
+        (await client.PatchAsJsonAsync($"/api/MarketplaceOrders/{trendyol.Id}/status", new SetMarketplaceOrderStatusCommand
+        {
+            Status = MarketplaceOrderStatus.Shipped
+        })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await client.PatchAsJsonAsync($"/api/MarketplaceOrders/{trendyol.Id}/status", new SetMarketplaceOrderStatusCommand
+        {
+            Status = MarketplaceOrderStatus.Shipped
+        })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        var sale = Ledger("PZR-TRENDYOL").ShouldHaveSingleItem();
+        sale.EntryType.ShouldBe(CustomerLedgerEntryType.CreditSale);
+        sale.Amount.ShouldBe(240m);
+        sale.DocumentNo.ShouldBe(trendyol.DocumentNo);
+
+        await IngestAsync(client, SalesChannel.Hepsiburada, "HB-3001", "HB-LEDGER-1", 1m, 100m, MarketplaceOrderStatus.Shipped);
+        await IngestAsync(client, SalesChannel.Hepsiburada, "HB-3001", "HB-LEDGER-1", 1m, 100m, MarketplaceOrderStatus.Shipped);
+        Ledger("PZR-HEPSIBURADA").ShouldHaveSingleItem().Amount.ShouldBe(100m);
+
+        await IngestAsync(client, SalesChannel.Trendyol, "TY-2001", "TY-LEDGER-1", 2m, 120m, MarketplaceOrderStatus.Cancelled);
+        var afterCancel = Ledger("PZR-TRENDYOL");
+        afterCancel.Count.ShouldBe(2);
+        afterCancel[1].EntryType.ShouldBe(CustomerLedgerEntryType.ReturnCredit);
+        afterCancel.Sum(entry => entry.Amount).ShouldBe(0m);
+
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        db.Customers.Count(customer => customer.Code.StartsWith("PZR-")).ShouldBe(2);
+        db.FinanceDocuments.Count().ShouldBe(0);
+    }
+
+    /// <summary>Sipariş kargolama ve pazaryeri siparişi alma yalnız Yönetici ve B2C rolündedir.</summary>
+    [Test]
+    public async Task StockClerkCannotIngestOrShipMarketplaceOrders()
+    {
+        using var clerk = await _factory.LoginAsAsync("StockClerk");
+        (await clerk.PostAsJsonAsync("/api/MarketplaceOrders", new IngestMarketplaceOrderCommand
+        {
+            OrderNumber = "TY-403",
+            Channel = SalesChannel.Trendyol,
+            CustomerName = "Yetkisiz",
+            Lines = [new MarketplaceOrderLineInput { ExternalBarcode = "TY-403", Quantity = 1m }]
+        })).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await clerk.PatchAsJsonAsync("/api/MarketplaceOrders/1/status", new SetMarketplaceOrderStatusCommand
+        {
+            Status = MarketplaceOrderStatus.Shipped
+        })).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+    }
+
+    private static async Task<MarketplaceOrderResultDto> IngestAsync(
+        HttpClient client, SalesChannel channel, string orderNumber, string barcode, decimal quantity, decimal unitPrice, MarketplaceOrderStatus? remoteStatus)
+    {
+        var response = await client.PostAsJsonAsync("/api/MarketplaceOrders", new IngestMarketplaceOrderCommand
+        {
+            OrderNumber = orderNumber,
+            Channel = channel,
+            CustomerName = "Pazaryeri Müşterisi",
+            RemoteStatus = remoteStatus,
+            Lines = [new MarketplaceOrderLineInput { ExternalBarcode = barcode, Quantity = quantity, UnitPrice = unitPrice }]
+        });
+        response.StatusCode.ShouldBe(HttpStatusCode.Created, await response.Content.ReadAsStringAsync());
+        return (await response.Content.ReadFromJsonAsync<MarketplaceOrderResultDto>())!;
+    }
+
+    private List<Tasko.Domain.Entities.CustomerLedgerEntry> Ledger(string customerCode)
+    {
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        return db.CustomerLedgerEntries
+            .Where(entry => db.Customers.Any(customer => customer.Id == entry.CustomerId && customer.Code == customerCode))
+            .OrderBy(entry => entry.Id)
+            .ToList();
+    }
+
     private static async Task Receive(HttpClient client, int warehouseId, int stockCardId, decimal quantity, decimal unitCost)
     {
         var received = await client.PostAsJsonAsync("/api/StockEntries", new CreateStockEntryCommand

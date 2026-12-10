@@ -1,6 +1,8 @@
 using Tasko.Application.Common.Interfaces;
 using Tasko.Application.Inventory;
 using Tasko.Application.Inventory.StockEntries;
+using Tasko.Application.Parties;
+using Tasko.Application.Sales.ChannelSales;
 using Tasko.Domain.Entities;
 using Tasko.Domain.Enums;
 using Tasko.Domain.Exceptions;
@@ -47,13 +49,17 @@ internal static class MarketplaceFulfillment
         }
     }
 
+    /// <summary>
+    /// Sipariş satış belgesini işler (stok düşer) ve aynı transaction'da pazaryeri satışını cariye yazar (Sprint 8.1).
+    /// Pazaryeri stok kuyruğu ve eşleme durumu StockPostingService içinde güncellenir (Sprint 8.2).
+    /// </summary>
     public static async Task PostAsync(
         IApplicationDbContext context,
-        IMarketplaceStockQueue marketplace,
         IStockPostingService stockPosting,
-        int companyId,
+        IPartyLedgerService ledger,
+        MarketplaceOrder order,
         StockDocument document,
-        IEnumerable<MarketplaceProductMapping> mappings,
+        DateTimeOffset now,
         CancellationToken cancellationToken,
         bool useTransaction = true)
     {
@@ -65,34 +71,25 @@ internal static class MarketplaceFulfillment
         if (useTransaction)
         {
             await context.ExecuteInTransactionAsync(
-                ct => ApplyPostAsync(context, marketplace, stockPosting, companyId, document, mappings, ct),
+                ct => ApplyPostAsync(context, stockPosting, ledger, order, document, now, ct),
                 cancellationToken);
             return;
         }
 
-        await ApplyPostAsync(context, marketplace, stockPosting, companyId, document, mappings, cancellationToken);
+        await ApplyPostAsync(context, stockPosting, ledger, order, document, now, cancellationToken);
     }
 
     private static async Task ApplyPostAsync(
         IApplicationDbContext context,
-        IMarketplaceStockQueue marketplace,
         IStockPostingService stockPosting,
-        int companyId,
+        IPartyLedgerService ledger,
+        MarketplaceOrder order,
         StockDocument document,
-        IEnumerable<MarketplaceProductMapping> mappings,
+        DateTimeOffset now,
         CancellationToken cancellationToken)
     {
-        var (_, balances) = await stockPosting.PostAsync(document, cancellationToken);
-        foreach (var balance in balances.GroupBy(item => item.StockCardId).Select(group => group.Last()))
-        {
-            marketplace.QueueStock(companyId, balance.WarehouseId, balance.StockCardId, balance.Quantity);
-        }
-
-        foreach (var mapping in mappings)
-        {
-            mapping.SyncStatus = MarketplaceSyncStatus.Queued;
-        }
-
+        await stockPosting.PostAsync(document, cancellationToken);
+        await ChannelSalePosting.RecordMarketplaceSaleAsync(context, ledger, order, now, cancellationToken);
         await context.SaveChangesAsync(cancellationToken);
     }
 
