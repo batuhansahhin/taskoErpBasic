@@ -19,6 +19,8 @@ public class StockEntryLineDto
     public decimal Quantity { get; init; }
 
     public decimal UnitCost { get; init; }
+
+    public string? Note { get; init; }
 }
 
 public class StockEntryDetailDto
@@ -72,7 +74,8 @@ public class GetStockEntryQueryHandler : IRequestHandler<GetStockEntryQuery, Sto
                         Name = line.StockCard.Name,
                         Barcode = line.StockCard.Barcode ?? string.Empty,
                         Quantity = line.Quantity,
-                        UnitCost = line.UnitCost
+                        UnitCost = line.UnitCost,
+                        Note = line.Note
                     })
                     .ToList()
             })

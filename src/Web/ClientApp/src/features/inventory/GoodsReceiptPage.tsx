@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   CAlert,
-  CBadge,
   CButton,
   CCol,
   CFormInput,
@@ -29,6 +28,7 @@ import {
   Plus,
   Printer,
   Trash2,
+  Upload,
 } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useUiPreferences } from '../../components/UiPreferencesContext';
@@ -51,20 +51,21 @@ import {
   attachStockCardBarcode,
   createStockCard,
   createStockEntry,
-  downloadOpeningTemplate,
+  downloadStockEntryExcelTemplate,
   getStockCard,
   getStockCardForm,
   getStockEntry,
   getStockEntryLookups,
-  importOpeningStock,
   listStockCards,
   listStockEntries,
   listSuppliers,
+  parseStockEntryExcel,
   postStockEntry,
-  type OpeningStockImportRow,
   type StockCardFormCategory,
   type StockEntryCardLookup,
   type StockEntryDetail,
+  type StockEntryExcelError,
+  type StockEntryExcelLine,
   type StockEntryLine,
   type StockEntryLookups,
 } from './api/inventoryApi';
@@ -78,6 +79,7 @@ type ReceiptLine = {
   quantity: string;
   unitCost: string;
   previousCost: number;
+  note: string;
 };
 
 type StockEntryRow = {
@@ -175,9 +177,10 @@ export function GoodsReceiptPage({ initialType = 'ManualEntry' }: { initialType?
   const [newCard, setNewCard] = useState({ categoryId: '', name: '' });
   const [detail, setDetail] = useState<StockEntryDetail | null>(null);
   const [labels, setLabels] = useState<ReceiptLine[] | null>(null);
-  const [excelOpen, setExcelOpen] = useState(false);
-  const [excelRows, setExcelRows] = useState<OpeningStockImportRow[]>([]);
-  const [excelFile, setExcelFile] = useState<File | null>(null);
+  const [excelErrors, setExcelErrors] = useState<StockEntryExcelError[]>([]);
+  const [excelInfo, setExcelInfo] = useState('');
+  const [suggestOpen, setSuggestOpen] = useState(false);
+  const [suggestIndex, setSuggestIndex] = useState(-1);
 
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
@@ -227,6 +230,8 @@ export function GoodsReceiptPage({ initialType = 'ManualEntry' }: { initialType?
     setFinder('');
     setUnknown('');
     setSelectedCardId(null);
+    setExcelErrors([]);
+    setExcelInfo('');
     setViewMode('form');
     focusBarcode();
   };
@@ -251,26 +256,131 @@ export function GoodsReceiptPage({ initialType = 'ManualEntry' }: { initialType?
         quantity: '1',
         unitCost: previous ? String(previous) : '',
         previousCost: previous,
+        note: '',
       }];
     });
     setSelectedCardId(Number(card.id));
     setFinder('');
+    setSuggestOpen(false);
+    setSuggestIndex(-1);
     setUnknown('');
     setError('');
     focusBarcode();
   };
 
+  const suggestions = useMemo(() => {
+    const term = finder.trim().toLocaleLowerCase('tr-TR');
+    if (term.length < 2) return [];
+    const rank = (card: StockEntryCardLookup) => {
+      const keys = [card.code, ...cardBarcodes(card)].map(key => key.toLocaleLowerCase('tr-TR'));
+      if (keys.includes(term)) return 0;
+      if (keys.some(key => key.startsWith(term)) || card.name.toLocaleLowerCase('tr-TR').startsWith(term)) return 1;
+      return 2;
+    };
+    return lookups.stockCards
+      .filter(card => [card.name, card.code, ...cardBarcodes(card)].some(value => value.toLocaleLowerCase('tr-TR').includes(term)))
+      .sort((left, right) => rank(left) - rank(right) || left.name.localeCompare(right.name, 'tr-TR'))
+      .slice(0, 8);
+  }, [finder, lookups.stockCards]);
+
+  /** Enter: tam barkod/kod eşleşmesi doğrudan eklenir (okuyucu akışı); oklarla seçilen öneri eklenir; tek öneri varsa ve terim yalnız rakam değilse o eklenir. */
   const scan = () => {
     const term = finder.trim();
     if (!term) return;
-    const exact = lookups.stockCards.find(card => cardBarcodes(card).some(code => same(code, term)));
+    const exact = lookups.stockCards.find(card => [card.code, ...cardBarcodes(card)].some(code => same(code, term)));
     if (exact) {
       pushCard(exact);
       return;
     }
+    const picked = suggestIndex >= 0 ? suggestions[suggestIndex] : suggestions.length === 1 && !/^\d+$/.test(term) ? suggestions[0] : undefined;
+    if (picked) {
+      pushCard(picked);
+      return;
+    }
     setUnknown(term);
     setFinder('');
+    setSuggestOpen(false);
     focusBarcode();
+  };
+
+  const onFinderKey = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'ArrowDown' && suggestions.length > 0) {
+      event.preventDefault();
+      setSuggestOpen(true);
+      setSuggestIndex(index => Math.min(suggestions.length - 1, index + 1));
+    } else if (event.key === 'ArrowUp' && suggestions.length > 0) {
+      event.preventDefault();
+      setSuggestIndex(index => Math.max(-1, index - 1));
+    } else if (event.key === 'Escape') {
+      setSuggestOpen(false);
+      setSuggestIndex(-1);
+    } else if (event.key === 'Enter') {
+      event.preventDefault();
+      scan();
+    }
+  };
+
+  /** Excel satırlarını forma ekler: aynı kart ve aynı maliyet (veya boş maliyet) birleşir; farklı maliyet ayrı satırda kalır. */
+  const mergeExcelLines = (incoming: StockEntryExcelLine[]) => {
+    let merged = 0;
+    const splitCards = new Set<number>();
+    setLines(current => {
+      const next = [...current];
+      for (const row of incoming) {
+        const cost = row.unitCost ?? null;
+        const sameCard = next.filter(line => Number(line.stockCardId) === row.stockCardId);
+        const target = sameCard.find(line => cost === null || line.unitCost === '' || Math.abs(Number(line.unitCost) - cost) < 0.0001);
+        if (target) {
+          merged += 1;
+          const index = next.indexOf(target);
+          const notes = [target.note, row.note ?? ''].filter(Boolean).join('; ').slice(0, 250);
+          next[index] = {
+            ...target,
+            quantity: String((Number(target.quantity) || 0) + row.quantity),
+            unitCost: target.unitCost === '' && cost !== null ? String(cost) : target.unitCost,
+            note: notes,
+          };
+          continue;
+        }
+        if (sameCard.length > 0) splitCards.add(row.stockCardId);
+        const card = cardOf(String(row.stockCardId));
+        next.push({
+          key: crypto.randomUUID(),
+          stockCardId: String(row.stockCardId),
+          code: row.code,
+          name: row.name,
+          barcode: row.barcode || (card ? cardBarcodes(card)[0] ?? '' : ''),
+          quantity: String(row.quantity),
+          unitCost: cost === null ? '' : String(cost),
+          previousCost: Number(card?.lastUnitCost || 0),
+          note: row.note ?? '',
+        });
+      }
+      return next;
+    });
+    return { merged, split: splitCards.size };
+  };
+
+  const importExcel = async (file: File) => {
+    setSaving(true);
+    setError('');
+    setExcelErrors([]);
+    setExcelInfo('');
+    try {
+      const result = await parseStockEntryExcel(file);
+      const { merged, split } = mergeExcelLines(result.lines);
+      setExcelErrors(result.errors);
+      const parts = [`${result.lines.length} satır aktarıldı`];
+      if (merged > 0) parts.push(`${merged} satır aynı ürünle birleşti (miktar toplandı)`);
+      if (split > 0) parts.push(`${split} ürün farklı maliyetle ayrı satırda`);
+      if (result.errors.length > 0) parts.push(`${result.errors.length} satır hatalı, aktarılmadı`);
+      setExcelInfo(`${parts.join(' · ')}.`);
+    } catch (reason) {
+      setError(errorText(reason));
+    } finally {
+      setSaving(false);
+      if (excelFileRef.current) excelFileRef.current.value = '';
+    }
   };
 
   const rememberCard = (card: StockEntryCardLookup) => {
@@ -413,6 +523,7 @@ export function GoodsReceiptPage({ initialType = 'ManualEntry' }: { initialType?
           stockCardId: Number(line.stockCardId),
           quantity: Number(line.quantity),
           unitCost: Number(line.unitCost || 0),
+          note: line.note.trim() || null,
         })),
       });
       if (printLabels) setLabels(ready);
@@ -454,46 +565,6 @@ export function GoodsReceiptPage({ initialType = 'ManualEntry' }: { initialType?
       setDetail(await getStockEntry(id));
     } catch (reason) {
       setError(errorText(reason));
-    }
-  };
-
-  const handleExcelPreview = async () => {
-    const file = excelFile ?? excelFileRef.current?.files?.[0] ?? null;
-    if (!file) {
-      setError('Lütfen bir .xlsx dosyası seçin.');
-      return;
-    }
-    setSaving(true);
-    setError('');
-    try {
-      const result = await importOpeningStock(file, Number(warehouseId), date, true);
-      setExcelRows(result.rows ?? []);
-    } catch (reason) {
-      setError(errorText(reason));
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleExcelCommit = async () => {
-    const file = excelFile ?? excelFileRef.current?.files?.[0] ?? null;
-    if (!file) return;
-    setSaving(true);
-    setError('');
-    try {
-      const result = await importOpeningStock(file, Number(warehouseId), date, false);
-      setExcelRows(result.rows ?? []);
-      setMessage(result.documentNo ? `${result.documentNo} devir taslağı oluşturuldu.` : 'Geçerli satır yok.');
-      await load();
-      if (result.documentNo) {
-        setExcelOpen(false);
-        setExcelRows([]);
-        setExcelFile(null);
-      }
-    } catch (reason) {
-      setError(errorText(reason));
-    } finally {
-      setSaving(false);
     }
   };
 
@@ -821,7 +892,10 @@ export function GoodsReceiptPage({ initialType = 'ManualEntry' }: { initialType?
               <CTableBody>
                 {(detail.lines ?? []).map((line: StockEntryLine, idx: number) => (
                   <CTableRow key={`${line.code}-${line.barcode}-${idx}`}>
-                    <CTableDataCell>{line.code} — {line.name}</CTableDataCell>
+                    <CTableDataCell>
+                      {line.code} — {line.name}
+                      {line.note && <small className="d-block text-body-secondary">{line.note}</small>}
+                    </CTableDataCell>
                     <CTableDataCell className="font-monospace">{line.barcode || '—'}</CTableDataCell>
                     <CTableDataCell className="text-end font-monospace">{line.quantity}</CTableDataCell>
                     <CTableDataCell className="text-end font-monospace">{money(line.unitCost)}</CTableDataCell>
@@ -832,111 +906,6 @@ export function GoodsReceiptPage({ initialType = 'ManualEntry' }: { initialType?
             </CTable>
           </div>
         )}
-      </ErpQuickModal>
-
-      <ErpQuickModal
-        visible={excelOpen}
-        title="Devir Excel Aktarımı"
-        subtitle="Kolonlar: Barkod, Adet, BirimMaliyet. Geçerli satırlar tek taslak devir fişinde birleşir."
-        size="lg"
-        onClose={() => setExcelOpen(false)}
-        footer={(
-          <>
-            <CButton size="sm" color="light" className="tasko-btn-outline" onClick={() => setExcelOpen(false)}>Kapat</CButton>
-            {excelRows.length > 0 && (
-              <CButton id="opening-commit" size="sm" color="primary" disabled={saving} onClick={handleExcelCommit}>
-                Geçerli Satırları Taslağa Al
-              </CButton>
-            )}
-          </>
-        )}
-      >
-        <div className="d-flex flex-column gap-3 tasko-calm-form">
-          <CRow className="g-3">
-            <CCol md={4}>
-              <CFormLabel htmlFor="opening-modal-date">Belge Tarihi</CFormLabel>
-              <CFormInput id="opening-modal-date" type="date" size="sm" value={date} onChange={event => setDate(event.target.value)} />
-            </CCol>
-            <CCol md={5}>
-              <CFormLabel htmlFor="opening-modal-warehouse">Hedef Depo</CFormLabel>
-              <CFormSelect id="opening-modal-warehouse" size="sm" value={warehouseId} onChange={event => setWarehouseId(event.target.value)}>
-                {lookups.warehouses.map(warehouse => (
-                  <option key={warehouse.id} value={warehouse.id}>{warehouse.title}</option>
-                ))}
-              </CFormSelect>
-            </CCol>
-            <CCol md={3} className="d-flex align-items-end">
-              <CButton
-                id="opening-template"
-                type="button"
-                size="sm"
-                color="light"
-                className="tasko-btn-outline w-100"
-                onClick={() => downloadOpeningTemplate().catch(reason => setError(errorText(reason)))}
-              >
-                <Download size={14} className="me-1" />
-                Şablon İndir
-              </CButton>
-            </CCol>
-          </CRow>
-
-          <CRow className="g-2 align-items-end">
-            <CCol md={9}>
-              <CFormLabel htmlFor="opening-file">Excel Dosyası (.xlsx)</CFormLabel>
-              <CFormInput
-                id="opening-file"
-                ref={excelFileRef}
-                type="file"
-                size="sm"
-                accept=".xlsx"
-                onChange={event => {
-                  setExcelFile(event.target.files?.[0] ?? null);
-                  setExcelRows([]);
-                }}
-              />
-            </CCol>
-            <CCol md={3}>
-              <CButton
-                id="opening-preview"
-                type="button"
-                size="sm"
-                color="primary"
-                className="w-100"
-                disabled={saving || !excelFile}
-                onClick={handleExcelPreview}
-              >
-                Önizle
-              </CButton>
-            </CCol>
-          </CRow>
-
-          {excelRows.length > 0 && (
-            <CTable id="opening-preview-table" small hover responsive className="tasko-cui-table mb-0">
-              <CTableHead>
-                <CTableRow>
-                  <CTableHeaderCell>Satır</CTableHeaderCell>
-                  <CTableHeaderCell>Barkod</CTableHeaderCell>
-                  <CTableHeaderCell>Durum</CTableHeaderCell>
-                  <CTableHeaderCell>Açıklama</CTableHeaderCell>
-                </CTableRow>
-              </CTableHead>
-              <CTableBody>
-                {excelRows.map(row => (
-                  <CTableRow key={row.rowNumber}>
-                    <CTableDataCell className="font-monospace">{row.rowNumber}</CTableDataCell>
-                    <CTableDataCell className="font-monospace">{row.barcode}</CTableDataCell>
-                    <CTableDataCell>
-                      <CBadge color={row.isValid ? 'success' : 'danger'}>
-                        {row.isValid ? 'Geçerli' : 'Hatalı'}
-                      </CBadge>
-                    </CTableDataCell>
-                    <CTableDataCell className="small">{row.error || '—'}</CTableDataCell>
-                  </CTableRow>
-                ))}
-              </CTableBody>
-            </CTable>
-          )}
-        </div>
       </ErpQuickModal>
 
       {host && labels && createPortal(
@@ -1004,18 +973,6 @@ export function GoodsReceiptPage({ initialType = 'ManualEntry' }: { initialType?
           onResetFilters={resetFilters}
           headerActions={(
             <>
-              {documentType === 'OpeningEntry' && (
-                <CButton
-                  type="button"
-                  size="sm"
-                  color="light"
-                  className="tasko-btn-outline"
-                  onClick={() => { setExcelRows([]); setExcelFile(null); setExcelOpen(true); }}
-                >
-                  <FileSpreadsheet size={14} aria-hidden="true" />
-                  <span>Excel Aktarım</span>
-                </CButton>
-              )}
               <CButton type="button" size="sm" color="primary" onClick={openNewForm}>
                 <Plus size={14} aria-hidden="true" />
                 <span>Yeni {activeMeta.title}</span>
@@ -1100,7 +1057,7 @@ export function GoodsReceiptPage({ initialType = 'ManualEntry' }: { initialType?
         icon={activeMeta.isOut ? <PackageMinus size={18} /> : <PackagePlus size={18} />}
         breadcrumb={['Stok Yönetimi', activeMeta.title]}
         title={`Yeni ${activeMeta.title}`}
-        subtitle="Barkod okutun veya ürün listesinden seçerek satır ekleyin."
+        subtitle="Ürün arayarak tek tek ekleyin veya Excel şablonu ile toplu içeri aktarın."
         statusBadge={{ tone: 'warning', label: 'Taslak' }}
         summaryStrip={(
           <div className="d-flex flex-wrap align-items-center justify-content-between gap-3 px-3 py-2 rounded border bg-body-tertiary small">
@@ -1160,20 +1117,27 @@ export function GoodsReceiptPage({ initialType = 'ManualEntry' }: { initialType?
                 </CFormSelect>
               </CCol>
               <CCol xs={12}>
-                <CFormLabel htmlFor="stock-entry-find">Barkod / Ürün Ekle</CFormLabel>
+                <CFormLabel htmlFor="stock-entry-find">Ürün Ekle</CFormLabel>
+                <div className="position-relative">
                 <CInputGroup size="sm">
                   <CFormInput size="sm"
                     id="stock-entry-find"
                     ref={barcodeRef}
                     value={finder}
-                    placeholder="Barkodu okutup Enter'a basın"
-                    onChange={event => setFinder(event.target.value)}
-                    onKeyDown={event => {
-                      if (event.key === 'Enter') {
-                        event.preventDefault();
-                        scan();
-                      }
+                    autoComplete="off"
+                    role="combobox"
+                    aria-expanded={suggestOpen && suggestions.length > 0}
+                    aria-controls="stock-entry-suggestions"
+                    aria-activedescendant={suggestIndex >= 0 ? `stock-entry-suggestion-${suggestIndex}` : undefined}
+                    placeholder="Ürün adı, stok kodu veya barkod ile arayın..."
+                    onChange={event => {
+                      setFinder(event.target.value);
+                      setSuggestOpen(true);
+                      setSuggestIndex(-1);
                     }}
+                    onFocus={() => setSuggestOpen(true)}
+                    onBlur={() => setSuggestOpen(false)}
+                    onKeyDown={onFinderKey}
                   />
                   <CButton
                     id="stock-entry-pick"
@@ -1211,6 +1175,37 @@ export function GoodsReceiptPage({ initialType = 'ManualEntry' }: { initialType?
                     </CButton>
                   ) : null}
                 </CInputGroup>
+                {suggestOpen && suggestions.length > 0 && (
+                  <div
+                    id="stock-entry-suggestions"
+                    role="listbox"
+                    className="list-group position-absolute start-0 end-0 mt-1 shadow-sm"
+                    style={{ top: '100%', zIndex: 1060, maxHeight: 320, overflowY: 'auto' }}
+                  >
+                    {suggestions.map((card, index) => (
+                      <button
+                        key={card.id}
+                        id={`stock-entry-suggestion-${index}`}
+                        type="button"
+                        role="option"
+                        aria-selected={index === suggestIndex}
+                        className={`list-group-item list-group-item-action py-1 px-2 d-flex justify-content-between align-items-center gap-2${index === suggestIndex ? ' active' : ''}`}
+                        onMouseDown={event => event.preventDefault()}
+                        onMouseEnter={() => setSuggestIndex(index)}
+                        onClick={() => pushCard(card)}
+                      >
+                        <span className="d-flex flex-column text-start">
+                          <span className="small fw-semibold">{card.name}</span>
+                          <small className={`font-monospace ${index === suggestIndex ? '' : 'text-body-secondary'}`}>
+                            {card.code}{cardBarcodes(card)[0] ? ` · ${cardBarcodes(card)[0]}` : ''}
+                          </small>
+                        </span>
+                        <small className={index === suggestIndex ? '' : 'text-body-secondary'}>Mevcut: {onHand(card, warehouseId)}</small>
+                      </button>
+                    ))}
+                  </div>
+                )}
+                </div>
               </CCol>
             </CRow>
 
@@ -1224,12 +1219,67 @@ export function GoodsReceiptPage({ initialType = 'ManualEntry' }: { initialType?
               </CAlert>
             )}
 
+            <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
+              <span className="small fw-semibold">Satırlar</span>
+              <div className="d-flex flex-wrap gap-2">
+                <CButton
+                  id="stock-entry-excel-template"
+                  type="button"
+                  size="sm"
+                  color="light"
+                  className="tasko-btn-outline"
+                  onClick={() => downloadStockEntryExcelTemplate().catch(reason => setError(errorText(reason)))}
+                >
+                  <Download size={14} aria-hidden="true" />
+                  <span>Taslak Excel İndir</span>
+                </CButton>
+                <CButton
+                  id="stock-entry-excel-import"
+                  type="button"
+                  size="sm"
+                  color="light"
+                  className="tasko-btn-outline"
+                  disabled={saving}
+                  onClick={() => excelFileRef.current?.click()}
+                >
+                  <Upload size={14} aria-hidden="true" />
+                  <span>Excel'den İçeri Al</span>
+                </CButton>
+                <CFormInput
+                  id="stock-entry-excel-file"
+                  ref={excelFileRef}
+                  type="file"
+                  size="sm"
+                  accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                  className="d-none"
+                  aria-label="Excel dosyası"
+                  onChange={event => {
+                    const file = event.target.files?.[0];
+                    if (file) importExcel(file);
+                  }}
+                />
+              </div>
+            </div>
+
+            {excelInfo && (
+              <CAlert id="stock-entry-excel-info" color={excelErrors.length > 0 ? 'warning' : 'success'} className="mb-0 py-2 small" dismissible onClose={() => { setExcelInfo(''); setExcelErrors([]); }}>
+                <FileSpreadsheet size={14} className="me-1" aria-hidden="true" />
+                {excelInfo}
+                {excelErrors.length > 0 && (
+                  <ul id="stock-entry-excel-errors" className="mb-0 mt-1 ps-3" style={{ maxHeight: 160, overflowY: 'auto' }}>
+                    {excelErrors.map(item => <li key={item.rowNumber}>{item.message}</li>)}
+                  </ul>
+                )}
+              </CAlert>
+            )}
+
             <CTable id="stock-entry-lines" hover responsive className="tasko-cui-table mb-0">
               <CTableHead>
                 <CTableRow>
                   <CTableHeaderCell>Ürün</CTableHeaderCell>
                   <CTableHeaderCell style={{ width: '120px' }}>Miktar</CTableHeaderCell>
                   <CTableHeaderCell style={{ width: '145px' }}>Birim Maliyet</CTableHeaderCell>
+                  <CTableHeaderCell style={{ width: '200px' }}>Satır Notu</CTableHeaderCell>
                   <CTableHeaderCell className="text-end" style={{ width: '120px' }}>Toplam</CTableHeaderCell>
                   <CTableHeaderCell className="text-end" style={{ width: '48px' }}></CTableHeaderCell>
                 </CTableRow>
@@ -1237,8 +1287,8 @@ export function GoodsReceiptPage({ initialType = 'ManualEntry' }: { initialType?
               <CTableBody>
                 {lines.length === 0 && (
                   <CTableRow>
-                    <CTableDataCell colSpan={5} className="text-center text-body-secondary py-4">
-                      Barkod okutun veya ürün listesinden seçim yapın.
+                    <CTableDataCell colSpan={6} className="text-center text-body-secondary py-4">
+                      Ürün arayarak ekleyin veya Excel'den içeri alın.
                     </CTableDataCell>
                   </CTableRow>
                 )}
@@ -1276,9 +1326,20 @@ export function GoodsReceiptPage({ initialType = 'ManualEntry' }: { initialType?
                           min="0"
                           step="0.01"
                           value={line.unitCost}
+                          placeholder="Otomatik"
+                          title={documentType === 'ManualEntry' ? 'Boşsa kartın alış fiyatı, o da yoksa son alış maliyeti kullanılır.' : 'Boşsa 0 kabul edilir.'}
                           onChange={event => setLines(current => current.map(item => (item.key === line.key ? { ...item, unitCost: event.target.value } : item)))}
                         />
                         {differs && <small className="text-warning-emphasis d-block mt-1">Önceki: {money(line.previousCost)} TL</small>}
+                      </CTableDataCell>
+                      <CTableDataCell>
+                        <CFormInput
+                          aria-label="Satır notu"
+                          size="sm"
+                          maxLength={250}
+                          value={line.note}
+                          onChange={event => setLines(current => current.map(item => (item.key === line.key ? { ...item, note: event.target.value } : item)))}
+                        />
                       </CTableDataCell>
                       <CTableDataCell className="text-end font-monospace fw-semibold">
                         {money((Number(line.quantity) || 0) * (Number(line.unitCost) || 0))}

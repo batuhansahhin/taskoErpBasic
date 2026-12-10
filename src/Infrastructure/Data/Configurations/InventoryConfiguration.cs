@@ -230,6 +230,7 @@ public class StockDocumentLineConfiguration : IEntityTypeConfiguration<StockDocu
         builder.Property(l => l.UnitPrice).HasPrecision(18, 4);
         builder.Property(l => l.ChannelDeductionSnapshot).HasPrecision(18, 4);
         builder.Property(l => l.NetProfitSnapshot).HasPrecision(18, 4);
+        builder.Property(l => l.Note).HasMaxLength(250);
         builder.HasOne(l => l.StockCard).WithMany().HasForeignKey(l => l.StockCardId).OnDelete(DeleteBehavior.Restrict);
     }
 }

@@ -45,6 +45,10 @@ public class CreateStockEntryCommandValidator : AbstractValidator<CreateStockEnt
             line.RuleFor(l => l.UnitCost)
                 .GreaterThanOrEqualTo(0)
                 .WithMessage("Birim maliyet negatif olamaz.");
+
+            line.RuleFor(l => l.Note)
+                .MaximumLength(250)
+                .WithMessage("Satır notu en fazla 250 karakter olabilir.");
         });
 
         RuleForEach(v => v.Lines)

@@ -19,6 +19,9 @@ public class StockDocumentLine : BaseEntity
 
     public decimal NetProfitSnapshot { get; set; }
 
+    /// <summary>Satır notu (örn. Excel'den gelen açıklama); en fazla 250 karakter.</summary>
+    public string? Note { get; set; }
+
     public StockDocument StockDocument { get; set; } = null!;
 
     public StockCard StockCard { get; set; } = null!;

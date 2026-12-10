@@ -64,7 +64,7 @@ public static class DependencyInjection
         builder.Services.AddScoped<IMarketplaceProvider, CiceksepetiMarketplaceProvider>();
         builder.Services.AddScoped<IMarketplaceSyncService, MarketplaceSyncService>();
         builder.Services.AddScoped<IOrderExcelWorkbook, ClosedXmlOrderWorkbook>();
-        builder.Services.AddScoped<IOpeningStockWorkbook, ClosedXmlOpeningStockWorkbook>();
+        builder.Services.AddScoped<IStockEntryWorkbook, ClosedXmlStockEntryWorkbook>();
         builder.Services.AddScoped<IPartyCardWorkbook, Tasko.Infrastructure.Parties.ClosedXmlPartyCardWorkbook>();
         builder.Services.AddScoped<IB2CCatalogWorkbook, ClosedXmlB2CCatalogWorkbook>();
         builder.Services.AddHostedService<MarketplaceSyncWorker>();

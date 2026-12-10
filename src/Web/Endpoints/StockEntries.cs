@@ -1,10 +1,10 @@
 using Tasko.Application.Common.Interfaces;
 using Tasko.Application.Inventory.StockEntries.Commands.CreateStockEntry;
-using Tasko.Application.Inventory.StockEntries.Commands.ImportOpeningStock;
 using Tasko.Application.Inventory.StockEntries.Commands.PostStockEntry;
 using Tasko.Application.Inventory.StockEntries.Queries.GetStockEntries;
 using Tasko.Application.Inventory.StockEntries.Queries.GetStockEntry;
 using Tasko.Application.Inventory.StockEntries.Queries.GetStockEntryLookups;
+using Tasko.Application.Inventory.StockEntries.Queries.ParseStockEntryExcel;
 using Tasko.Domain.Enums;
 using Microsoft.AspNetCore.Http.HttpResults;
 
@@ -21,8 +21,8 @@ public class StockEntries : IEndpointGroup
         groupBuilder.MapGet(GetStockEntry, "{id:int}");
         groupBuilder.MapPost(CreateStockEntry);
         groupBuilder.MapPost(PostStockEntry, "{id}/post");
-        groupBuilder.MapGet(GetOpeningTemplate, "opening-template");
-        groupBuilder.MapPost(ImportOpeningStock, "opening-import").DisableAntiforgery();
+        groupBuilder.MapGet(GetExcelTemplate, "excel-template");
+        groupBuilder.MapPost(ParseExcel, "excel-parse").DisableAntiforgery();
     }
 
     [EndpointSummary("List stock documents of one type")]
@@ -68,18 +68,21 @@ public class StockEntries : IEndpointGroup
         return TypedResults.NoContent();
     }
 
-    public static async Task<IResult> GetOpeningTemplate(IOpeningStockWorkbook workbook)
+    private const long MaxExcelBytes = 5 * 1024 * 1024;
+
+    [EndpointSummary("Download the stock entry Excel template")]
+    [EndpointDescription("Shared Devir Girişi / Manuel Giriş template: row 1 headers (required in red), row 2 an example that is not read.")]
+    public static IResult GetExcelTemplate(IStockEntryWorkbook workbook)
     {
-        return Results.File(workbook.CreateTemplate(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "devir-sablonu.xlsx");
+        return Results.File(workbook.CreateTemplate(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "stok-giris-sablonu.xlsx");
     }
 
-    public static async Task<Results<Ok<OpeningStockImportDto>, BadRequest<string>>> ImportOpeningStock(
+    [EndpointSummary("Parse a filled stock entry Excel")]
+    [EndpointDescription("Resolves rows by stock code or barcode and returns valid lines plus row-numbered errors. Creates no document.")]
+    public static async Task<Results<Ok<StockEntryExcelImportDto>, BadRequest<string>>> ParseExcel(
         ISender sender,
         HttpRequest request,
-        int warehouseId,
-        DateOnly documentDate,
-        bool dryRun = true,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken)
     {
         if (!request.HasFormContentType)
         {
@@ -93,8 +96,18 @@ public class StockEntries : IEndpointGroup
             return TypedResults.BadRequest("Excel dosyası gerekli.");
         }
 
+        if (!file.FileName.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase))
+        {
+            return TypedResults.BadRequest("Yalnız .xlsx dosyası yüklenebilir.");
+        }
+
+        if (file.Length > MaxExcelBytes)
+        {
+            return TypedResults.BadRequest("Excel dosyası en fazla 5 MB olabilir.");
+        }
+
         using var memory = new MemoryStream();
         await file.CopyToAsync(memory, cancellationToken);
-        return TypedResults.Ok(await sender.Send(new ImportOpeningStockCommand(warehouseId, documentDate, memory.ToArray(), dryRun), cancellationToken));
+        return TypedResults.Ok(await sender.Send(new ParseStockEntryExcelQuery(memory.ToArray()), cancellationToken));
     }
 }

@@ -41,6 +41,7 @@ export type StockEntryLine = {
   barcode: string;
   quantity: number;
   unitCost: number;
+  note?: string | null;
 };
 
 export type StockEntryDetail = {
@@ -53,17 +54,23 @@ export type StockEntryDetail = {
   lines: StockEntryLine[];
 };
 
-export type OpeningStockImportRow = {
+/** Excel'den çözülen geçerli satır; `unitCost` null ise maliyet kayıtta backend kuralıyla dolar. */
+export type StockEntryExcelLine = {
   rowNumber: number;
+  stockCardId: number;
+  code: string;
+  name: string;
   barcode: string;
-  isValid: boolean;
-  error?: string | null;
+  quantity: number;
+  unitCost?: number | null;
+  note?: string | null;
 };
 
-export type OpeningStockImport = {
-  documentId?: number | null;
-  documentNo?: string | null;
-  rows: OpeningStockImportRow[];
+export type StockEntryExcelError = { rowNumber: number; message: string };
+
+export type StockEntryExcelImport = {
+  lines: StockEntryExcelLine[];
+  errors: StockEntryExcelError[];
 };
 
 export type ProductLookupItem = {
@@ -177,22 +184,22 @@ export function postStockEntry(id: number) {
   return http(`/api/StockEntries/${id}/post`, { method: 'POST' });
 }
 
-export async function downloadOpeningTemplate() {
-  const response = await fetch('/api/StockEntries/opening-template', { credentials: 'include' });
-  if (!response.ok) throw new Error('Şablon indirilemedi.');
+export async function downloadStockEntryExcelTemplate() {
+  const response = await fetch('/api/StockEntries/excel-template', { credentials: 'include' });
+  if (!response.ok) throw new Error('Taslak Excel indirilemedi.');
   const blob = await response.blob();
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
-  link.download = 'devir-sablonu.xlsx';
+  link.download = 'stok-giris-sablonu.xlsx';
   link.click();
   URL.revokeObjectURL(url);
 }
 
-export function importOpeningStock(file: File, warehouseId: number, documentDate: string, dryRun: boolean) {
+export function parseStockEntryExcel(file: File) {
   const body = new FormData();
   body.append('file', file);
-  return http<OpeningStockImport>(`/api/StockEntries/opening-import?warehouseId=${warehouseId}&documentDate=${documentDate}&dryRun=${dryRun}`, { method: 'POST', body });
+  return http<StockEntryExcelImport>('/api/StockEntries/excel-parse', { method: 'POST', body });
 }
 
 export type StockCardType = 'Commercial' | 'RawMaterial' | 'SemiFinished' | 'Finished' | 'Service';
