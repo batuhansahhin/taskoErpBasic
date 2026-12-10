@@ -40,6 +40,10 @@ public record CheckoutStorefrontCommand : IRequest<MarketplaceOrderResultDto>
     public int? AddressId { get; init; }
 
     public List<StorefrontCheckoutLine> Lines { get; init; } = [];
+
+    /// <summary>Müşteri IP'si; istekten endpoint doldurur (gövdeden gelen değer kullanılmaz). Kart sağlayıcısı ister.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? ClientIp { get; init; }
 }
 
 public record StorefrontCheckoutLine
@@ -144,6 +148,7 @@ public class CheckoutStorefrontCommandHandler : IRequestHandler<CheckoutStorefro
         var district = request.District;
         var address = request.Address;
         int? storefrontCustomerId = null;
+        string? customerEmail = null;
 
         // Misafir alışverişe izin verilir; geçerli müşteri token'ı varsa sipariş müşteriye bağlanır.
         if (_portal.StorefrontCustomerIdOrNull is int customerId)
@@ -153,6 +158,7 @@ public class CheckoutStorefrontCommandHandler : IRequestHandler<CheckoutStorefro
                 .SingleOrDefaultAsync(item => item.Id == customerId && item.CompanyId == companyId, cancellationToken);
             Guard.Against.NotFound(customerId, customer);
             storefrontCustomerId = customer.Id;
+            customerEmail = customer.Email;
             if (string.IsNullOrWhiteSpace(customerName))
             {
                 customerName = customer.FullName;
@@ -227,15 +233,23 @@ public class CheckoutStorefrontCommandHandler : IRequestHandler<CheckoutStorefro
         var paymentStatus = PaymentStatus.None;
         if (string.Equals(paymentMethod, "Kredi Kartı", StringComparison.Ordinal))
         {
-            var order = await _context.MarketplaceOrders.SingleAsync(item => item.Id == created.Id, cancellationToken);
+            var order = await _context.MarketplaceOrders
+                .Include(item => item.Lines)
+                .ThenInclude(line => line.StockCard)
+                .SingleAsync(item => item.Id == created.Id, cancellationToken);
+            var fullAddress = string.Join(", ", new[] { address, district, city }.Where(part => !string.IsNullOrWhiteSpace(part)).Select(part => part!.Trim()));
             var session = await _cardPayments.StartAsync(
                 new CardPaymentRequest(
                     order.Id,
                     order.OrderNumber,
                     total,
                     order.CustomerName,
-                    null,
-                    "/odeme/kart-sonuc"),
+                    customerEmail ?? company.ContactEmail,
+                    "/odeme/kart-sonuc",
+                    phone,
+                    fullAddress,
+                    request.ClientIp,
+                    order.Lines.Select(line => new CardPaymentBasketItem(line.StockCard.Name, line.UnitPrice, line.Quantity)).ToList()),
                 cancellationToken);
             order.PaymentStatus = PaymentStatus.Pending;
             order.PaymentToken = session.Token;

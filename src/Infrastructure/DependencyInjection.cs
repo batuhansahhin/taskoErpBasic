@@ -78,7 +78,7 @@ public static class DependencyInjection
         builder.Services.AddScoped<IEArchiveInvoiceProvider, QnbEArchiveProvider>();
         builder.Services.AddScoped<IEArchiveInvoiceProvider, ParasutEArchiveProvider>();
         builder.Services.Configure<PayTrOptions>(builder.Configuration.GetSection(PayTrOptions.SectionName));
-        builder.Services.AddScoped<ICardPaymentGateway, PayTrPaymentGateway>();
+        builder.Services.AddHttpClient<ICardPaymentGateway, PayTrPaymentGateway>(client => client.Timeout = TimeSpan.FromSeconds(20));
 
         builder.Services.AddScoped<ApplicationDbContextInitialiser>();
 

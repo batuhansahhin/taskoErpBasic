@@ -45,12 +45,6 @@ public class CompleteCardPaymentCommandHandler : IRequestHandler<CompleteCardPay
 
     public async Task<CompleteCardPaymentResult> Handle(CompleteCardPaymentCommand request, CancellationToken cancellationToken)
     {
-        // Girişsiz uç: gerçek modda siparişi "ödendi" yapan tek yol sağlayıcının imzalı bildirimidir.
-        if (!_cardPayments.IsDemoMode)
-        {
-            throw new ValidationException([new ValidationFailure(nameof(request.Token), "Kart ödemesi ödeme sağlayıcısının bildirimiyle onaylanır.")]);
-        }
-
         var companyId = await CompanyScope.RequireIdAsync(_context, cancellationToken);
         var token = request.Token!.Trim();
         var order = await _context.MarketplaceOrders
@@ -68,6 +62,18 @@ public class CompleteCardPaymentCommandHandler : IRequestHandler<CompleteCardPay
         if (order.PaymentStatus == PaymentStatus.Paid)
         {
             return new CompleteCardPaymentResult(order.Id, order.OrderNumber, order.PaymentStatus, "Ödeme zaten alındı.");
+        }
+
+        // Girişsiz uç: gerçek modda siparişi "ödendi" yapan tek yol sağlayıcının imzalı bildirimidir.
+        // Dönüş sayfası burada yalnız durumu okur; hiçbir şey değiştirmez.
+        if (!_cardPayments.IsDemoMode)
+        {
+            return new CompleteCardPaymentResult(order.Id, order.OrderNumber, order.PaymentStatus, order.PaymentStatus switch
+            {
+                PaymentStatus.Pending => "Ödeme onayı bekleniyor.",
+                PaymentStatus.Failed => "Kart ödemesi başarısız.",
+                _ => null
+            });
         }
 
         if (!string.Equals(order.PaymentMethod, "Kredi Kartı", StringComparison.Ordinal))

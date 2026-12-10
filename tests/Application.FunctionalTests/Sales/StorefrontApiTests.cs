@@ -29,7 +29,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Tasko.ApiTests;
 
-public class StorefrontApiTests
+public partial class StorefrontApiTests
 {
     private SqliteApiFactory _factory = null!;
 
@@ -707,25 +707,24 @@ public class StorefrontApiTests
     [Test]
     public async Task WithMerchantKeysTheBrowserCannotMarkAnOrderPaid()
     {
-        await using var live = _factory.WithWebHostBuilder(builder =>
-        {
-            builder.UseSetting("PayTR:MerchantId", "test-merchant");
-            builder.UseSetting("PayTR:MerchantKey", "test-key");
-            builder.UseSetting("PayTR:MerchantSalt", "test-salt");
-        });
+        var paytr = new FakePayTr();
+        await using var live = LiveFactory(paytr);
         using var anon = live.CreateClient();
-        var (orderId, token) = await PendingCardOrderAsync(anon);
+        var (orderId, token) = await PendingCardOrderAsync(anon, live: true);
 
         var complete = await anon.PostAsJsonAsync("/api/storefront/payments/complete", new CompleteCardPaymentCommand { Token = token, OrderId = orderId, Status = "success" });
-        complete.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        (await complete.Content.ReadAsStringAsync()).ShouldContain("bildirimiyle onaylanır");
+        complete.StatusCode.ShouldBe(HttpStatusCode.OK, await complete.Content.ReadAsStringAsync());
+        var result = (await complete.Content.ReadFromJsonAsync<CompleteCardPaymentResult>())!;
+        result.PaymentStatus.ShouldBe(PaymentStatus.Pending);
+        result.Message.ShouldBe("Ödeme onayı bekleniyor.");
         PaymentStatusOf(orderId).ShouldBe(PaymentStatus.Pending);
     }
 
     /// <summary>Stoklu, vitrinde yayında bir kart açar ve anonim kart ödemeli sipariş verir.</summary>
-    private async Task<(int OrderId, string Token)> PendingCardOrderAsync(HttpClient anon)
+    private async Task<(int OrderId, string Token)> PendingCardOrderAsync(HttpClient anon, bool live = false)
     {
         using var client = await LoginAsync();
+
         var lookups = await client.GetFromJsonAsync<StockEntryLookupsDto>("/api/StockEntries/lookups");
         var card = lookups!.StockCards[0];
         await Receive(client, lookups.Warehouses[0].Id, card.Id, 2m, 10m);
@@ -741,6 +740,11 @@ public class StorefrontApiTests
             ]
         })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
         await ShowUncategorized(client, collectionBank: await CollectionBankAsync(client));
+        if (live)
+        {
+            // Ayar kaydı iletişim e-postasını sıfırlar; PayTR e-posta istediği için sonra yazılır.
+            await SetContactEmailAsync();
+        }
 
         var sale = await anon.PostAsJsonAsync("/api/storefront/checkout", Checkout("kart-vitrin", "5552223344", "Kredi Kartı", 1m));
         sale.StatusCode.ShouldBe(HttpStatusCode.Created, await sale.Content.ReadAsStringAsync());
