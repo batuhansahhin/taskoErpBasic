@@ -4,6 +4,7 @@ using Tasko.Application.Sales.Storefront.Commands.CancelStorefrontAccountOrder;
 using Tasko.Application.Sales.Storefront.Commands.CancelStorefrontOrder;
 using Tasko.Application.Sales.Storefront.Commands.CheckoutStorefront;
 using Tasko.Application.Sales.Storefront.Commands.CompleteCardPayment;
+using Tasko.Application.Sales.Storefront.Commands.ReceiveCardPaymentNotification;
 using Tasko.Application.Sales.Storefront.Commands.DeleteStorefrontCustomerAddress;
 using Tasko.Application.Sales.Storefront.Commands.LoginStorefrontCustomer;
 using Tasko.Application.Sales.Storefront.Commands.RegisterStorefrontCustomer;
@@ -35,6 +36,7 @@ public class Storefront : IEndpointGroup
         groupBuilder.MapPost(ApplyStorefrontCoupon, "apply-coupon");
         groupBuilder.MapPost(CheckoutStorefront, "checkout");
         groupBuilder.MapPost(CompleteCardPayment, "payments/complete");
+        groupBuilder.MapPost(PayTrNotification, "payments/paytr-notification");
         groupBuilder.MapPost(TrackStorefrontOrder, "track-order");
         groupBuilder.MapPost(CancelStorefrontOrder, "cancel-order");
 
@@ -85,15 +87,29 @@ public class Storefront : IEndpointGroup
         return TypedResults.Ok(await sender.Send(command));
     }
 
-    public static async Task<Created<MarketplaceOrderResultDto>> CheckoutStorefront(ISender sender, CheckoutStorefrontCommand command)
+    public static async Task<Created<MarketplaceOrderResultDto>> CheckoutStorefront(ISender sender, HttpContext http, CheckoutStorefrontCommand command)
     {
-        var created = await sender.Send(command);
+        var created = await sender.Send(command with { ClientIp = http.Connection.RemoteIpAddress?.ToString() });
         return TypedResults.Created($"/api/storefront/orders/{created.Id}", created);
     }
 
     public static async Task<Ok<CompleteCardPaymentResult>> CompleteCardPayment(ISender sender, CompleteCardPaymentCommand command)
     {
         return TypedResults.Ok(await sender.Send(command));
+    }
+
+    /// <summary>PayTR bildirim URL'si: form POST, imza doğrulanır, yanıt düz metin <c>OK</c>.</summary>
+    public static async Task<Results<ContentHttpResult, BadRequest>> PayTrNotification(ISender sender, HttpRequest request)
+    {
+        if (!request.HasFormContentType)
+        {
+            return TypedResults.BadRequest();
+        }
+
+        var form = await request.ReadFormAsync();
+        var fields = form.ToDictionary(field => field.Key, field => field.Value.ToString(), StringComparer.Ordinal);
+        await sender.Send(new ReceiveCardPaymentNotificationCommand(fields));
+        return TypedResults.Text("OK", "text/plain");
     }
 
     public static async Task<Ok<StorefrontOrderTrackingDto>> TrackStorefrontOrder(ISender sender, TrackStorefrontOrderQuery query)

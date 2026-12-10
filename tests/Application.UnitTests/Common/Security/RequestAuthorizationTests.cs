@@ -20,7 +20,7 @@ public class RequestAuthorizationTests
         "LoginStorefrontCustomerCommand", "RegisterStorefrontCustomerCommand",
         "GetStorefrontAppearanceQuery", "GetStorefrontCategoriesQuery", "GetStorefrontProductQuery",
         "GetStorefrontProductsQuery", "GetStorefrontShippingQuery", "ApplyStorefrontCouponCommand",
-        "CheckoutStorefrontCommand", "CompleteCardPaymentCommand", "TrackStorefrontOrderQuery",
+        "CheckoutStorefrontCommand", "CompleteCardPaymentCommand", "ReceiveCardPaymentNotificationCommand", "TrackStorefrontOrderQuery",
         "CancelStorefrontOrderCommand",
         // B2C entegrasyonu (X-B2C-Api-Key uçta doğrulanır)
         "SyncB2CProductsExternalCommand", "GetB2CIntegrationSchemaInfoQuery",
