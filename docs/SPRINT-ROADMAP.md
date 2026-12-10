@@ -111,10 +111,10 @@ Kapsam kilidi: yalnız TL. B2B bayi portalı, bayi fiyatı ve bayi sipariş/limi
 
 | | No | Görev | Katman | Kabul kriteri |
 |---|---|---|---|---|
-| [ ] | 6.1 | Cari ekstre: tüm hareketler, yürüyen bakiye | Fullstack | Müşteri ve tedarikçi için çalışır |
-| [ ] | 6.2 | Borç/alacak özet raporu (ay bazında); satış raporunda kanal grupları Mağaza, Vitrin, Pazaryeri | Fullstack | Excel dışa aktarım |
-| [ ] | 6.3 | Stok envanter ve maliyet raporu | Fullstack | Bakiye = hareket toplamı |
-| [ ] | 6.4 | Cari kart kısayolları: Ekstre, Tahsilat, Tediye, Havale, Virman | Frontend | İlgili cari seçili açılır |
+| [x] | 6.1 | Cari ekstre: tüm hareketler, yürüyen bakiye | Fullstack | Müşteri ve tedarikçi için çalışır |
+| [x] | 6.2 | Borç/alacak özet raporu (ay bazında); satış raporunda kanal grupları Mağaza, Vitrin, Pazaryeri | Fullstack | Excel dışa aktarım |
+| [x] | 6.3 | Stok envanter ve maliyet raporu | Fullstack | Bakiye = hareket toplamı |
+| [x] | 6.4 | Cari kart kısayolları: Ekstre, Tahsilat, Tediye, Havale, Virman | Frontend | İlgili cari seçili açılır |
 
 ## Sprint 7 — Vitrin (B2C) ve ödeme
 

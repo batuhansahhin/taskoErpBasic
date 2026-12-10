@@ -63,7 +63,8 @@ public class GetSalesProfitQueryHandler : IRequestHandler<GetSalesProfitQuery, S
     private static readonly StockDocumentType[] SaleTypes =
     [
         StockDocumentType.MarketplaceSale,
-        StockDocumentType.B2BSale
+        StockDocumentType.B2BSale,
+        StockDocumentType.StoreSale
     ];
 
     private readonly IApplicationDbContext _context;
@@ -93,6 +94,7 @@ public class GetSalesProfitQueryHandler : IRequestHandler<GetSalesProfitQuery, S
                     order.StockDocumentId == line.StockDocumentId
                     && order.Channel != SalesChannel.B2C
                     && order.Channel != SalesChannel.B2B)),
+            SalesChannelGroup.Store => query.Where(line => line.StockDocument.DocumentType == StockDocumentType.StoreSale),
             _ => query
         };
 

@@ -10,6 +10,10 @@ using Tasko.Application.Inventory.StockEntries.Commands.CreateStockEntry;
 using Tasko.Application.Parties;
 using Tasko.Application.Parties.Customers.Commands.CreateCustomer;
 using Tasko.Application.Parties.Suppliers.Commands.CreateSupplier;
+using Tasko.Application.Reports.Queries.GetCustomerExtract;
+using Tasko.Application.Reports.Queries.GetInventoryValuation;
+using Tasko.Application.Reports.Queries.GetSalesProfit;
+using Tasko.Application.Reports.Queries.GetSupplierExtract;
 using Tasko.Application.Sales.StoreSales;
 using Tasko.Domain.Constants;
 using Tasko.Domain.Entities;
@@ -216,6 +220,72 @@ public class StoreSaleApiTests
         (await CashBalanceAsync(admin, companyCard)).ShouldBe(0m);
         (await SupplierBalanceAsync(admin, supplierId)).ShouldBe(0m);
         (await CustomerBalanceAsync(admin, customerId)).ShouldBe(1200m);
+    }
+
+    [Test]
+    public async Task ExtractsTitleLinesByDocumentAndEndOnTheCardBalance()
+    {
+        using var admin = await _factory.LoginAsAsync(Roles.Administrator);
+        var setup = await ArrangeAsync(admin, openingQuantity: 0);
+        var supplier = await admin.PostAsJsonAsync("/api/Suppliers", new CreateSupplierCommand { Name = "Cam Optik Tedarik", TaxNumber = "1234567890" });
+        var supplierId = await supplier.Content.ReadFromJsonAsync<int>();
+        var customerId = await CreateCustomerAsync(admin);
+        await ManualEntryAsync(admin, setup, supplierId, quantity: 4, unitCost: 500m);
+        await FinanceAsync(admin, FinanceDocumentType.Payment,
+            Fin(FinanceAccountKind.Cash, setup.CashId, FinanceSide.Credit, 1500m, isHeader: true),
+            Fin(FinanceAccountKind.Supplier, supplierId, FinanceSide.Debit, 1500m));
+        await CompleteAsync(admin, Sale(setup, [Line(setup.FrameId, 1), Line(setup.ExamId, 1)], [Cash(setup, 500m), Credit(1000m)]) with
+        {
+            CustomerId = customerId
+        });
+
+        var customer = await admin.GetFromJsonAsync<CustomerExtractDto>($"/api/Reports/customer-extract?customerId={customerId}");
+        customer!.Lines.Select(line => (line.DocumentNo, line.EntryTitle, line.Debit, line.Credit, line.Balance)).ShouldBe(
+        [
+            ("SF-000001", "Mağaza satışı", 1500m, 0m, 1500m),
+            ("TH-000001", "Tahsilat Makbuzu", 0m, 500m, 1000m)
+        ]);
+        customer.ClosingBalance.ShouldBe(await CustomerBalanceAsync(admin, customerId));
+
+        var supplierExtract = await admin.GetFromJsonAsync<SupplierExtractDto>($"/api/Reports/supplier-extract?supplierId={supplierId}");
+        supplierExtract!.Lines.Select(line => line.EntryTitle).ShouldBe(["Alım borcu", "Tediye Makbuzu"]);
+        supplierExtract.ClosingBalance.ShouldBe(500m);
+        supplierExtract.ClosingBalance.ShouldBe(await SupplierBalanceAsync(admin, supplierId));
+    }
+
+    [Test]
+    public async Task SalesProfitCountsStoreSalesAsStoreChannelAndInventoryMatchesMovements()
+    {
+        using var admin = await _factory.LoginAsAsync(Roles.Administrator);
+        var setup = await ArrangeAsync(admin, openingQuantity: 5);
+        await CompleteAsync(admin, Sale(setup, [Line(setup.FrameId, 2), Line(setup.ExamId, 1)], [Cash(setup, 2700m)]));
+
+        var store = await admin.GetFromJsonAsync<SalesProfitDto>("/api/Reports/sales-profit?channel=Store");
+        store!.NetSales.ShouldBe(2700m);
+        store.CostOfGoods.ShouldBe(1000m);
+        store.MarketplaceDeduction.ShouldBe(0m);
+        // Çerçeve: 1200 − 500 − (200 − 83,33 KDV) = 583,33; muayene: 300 − 50 KDV = 250.
+        store.NetProfit.ShouldBe(2 * 583.3333m + 250m, 0.01m);
+        store.Items.Single(row => row.StockCardId == setup.ExamId).CostOfGoods.ShouldBe(0m);
+
+        var all = await admin.GetFromJsonAsync<SalesProfitDto>("/api/Reports/sales-profit?channel=All");
+        all!.NetSales.ShouldBe(2700m);
+        var marketplace = await admin.GetFromJsonAsync<SalesProfitDto>("/api/Reports/sales-profit?channel=Marketplace");
+        marketplace!.Items.ShouldBeEmpty();
+
+        var inventory = await admin.GetFromJsonAsync<InventoryValuationDto>("/api/Reports/inventory");
+        var frame = inventory!.Items.Single(row => row.StockCardId == setup.FrameId);
+        frame.OnHand.ShouldBe(3m);
+        frame.OnHand.ShouldBe(await LedgerQuantityAsync(setup.FrameId));
+        frame.InventoryValue.ShouldBe(1500m);
+        inventory.Items.ShouldNotContain(row => row.StockCardId == setup.ExamId && row.OnHand != 0);
+    }
+
+    private async Task<decimal> LedgerQuantityAsync(int cardId)
+    {
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        return db.StockLedgerEntries.Where(e => e.StockCardId == cardId).AsEnumerable().Sum(e => e.Quantity);
     }
 
     private sealed record Setup(int WarehouseId, int FrameId, int ExamId, int CashId, int BankId);
