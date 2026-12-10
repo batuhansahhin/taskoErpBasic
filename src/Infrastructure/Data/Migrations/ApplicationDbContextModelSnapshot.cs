@@ -788,6 +788,52 @@ namespace Tasko.Infrastructure.Data.Migrations
                     b.ToTable("CardCategories", (string)null);
                 });
 
+            modelBuilder.Entity("Tasko.Domain.Entities.Carrier", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset>("Created")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsDefault")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTimeOffset>("LastModified")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("LastModifiedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<string>("TrackingUrlTemplate")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId", "Name")
+                        .IsUnique();
+
+                    b.ToTable("Carrier", (string)null);
+                });
+
             modelBuilder.Entity("Tasko.Domain.Entities.CashAccount", b =>
                 {
                     b.Property<int>("Id")
@@ -874,6 +920,9 @@ namespace Tasko.Infrastructure.Data.Migrations
                     b.Property<decimal>("B2CShippingFee")
                         .HasPrecision(18, 4)
                         .HasColumnType("decimal(18,4)");
+
+                    b.Property<bool>("B2CStorePickupEnabled")
+                        .HasColumnType("bit");
 
                     b.Property<string>("Code")
                         .IsRequired()
@@ -1550,6 +1599,9 @@ namespace Tasko.Infrastructure.Data.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("nvarchar(64)");
 
+                    b.Property<int?>("CarrierId")
+                        .HasColumnType("int");
+
                     b.Property<int>("Channel")
                         .HasColumnType("int");
 
@@ -1578,6 +1630,11 @@ namespace Tasko.Infrastructure.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("DeliveryMethod")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(1);
 
                     b.Property<decimal>("DiscountAmount")
                         .HasPrecision(18, 4)
@@ -1661,6 +1718,8 @@ namespace Tasko.Infrastructure.Data.Migrations
                         .HasColumnType("bit");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CarrierId");
 
                     b.HasIndex("StockDocumentId");
 
@@ -3600,6 +3659,11 @@ namespace Tasko.Infrastructure.Data.Migrations
 
             modelBuilder.Entity("Tasko.Domain.Entities.MarketplaceOrder", b =>
                 {
+                    b.HasOne("Tasko.Domain.Entities.Carrier", "Carrier")
+                        .WithMany()
+                        .HasForeignKey("CarrierId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Tasko.Domain.Entities.StockDocument", "StockDocument")
                         .WithMany()
                         .HasForeignKey("StockDocumentId")
@@ -3609,6 +3673,8 @@ namespace Tasko.Infrastructure.Data.Migrations
                         .WithMany()
                         .HasForeignKey("StorefrontCustomerId")
                         .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Carrier");
 
                     b.Navigation("StockDocument");
 

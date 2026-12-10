@@ -18,10 +18,13 @@ import {
   createB2CCoupon,
   listB2CCoupons,
   listB2COrders,
+  listCarriers,
   resolveB2CReturnRequest,
   setB2CCouponActive,
+  setB2COrderCarrier,
   type B2CCoupon,
   type B2COrder,
+  type Carrier,
 } from './api/b2cAdminApi';
 
 function money(value: number) {
@@ -113,6 +116,8 @@ export function B2COrdersPage() {
   const [search, setSearch] = useState('');
   const [shipping, setShipping] = useState<B2COrder | null>(null);
   const [cargoCode, setCargoCode] = useState('');
+  const [carrierId, setCarrierId] = useState('');
+  const [carriers, setCarriers] = useState<Carrier[]>([]);
   const [notify, setNotify] = useState(true);
   const [error, setError] = useState('');
   const [modalError, setModalError] = useState('');
@@ -123,6 +128,7 @@ export function B2COrdersPage() {
 
   useEffect(() => {
     load();
+    listCarriers().then(setCarriers).catch(reason => setError(errorText(reason)));
   }, []);
 
   const run = async (action: () => Promise<unknown>, text: string) => {
@@ -139,6 +145,7 @@ export function B2COrdersPage() {
 
   const openShip = (order: B2COrder) => {
     setCargoCode(order.cargoTrackingCode ?? '');
+    setCarrierId(order.carrierId ? String(order.carrierId) : '');
     setNotify(Boolean(order.phone));
     setModalError('');
     setShipping(order);
@@ -152,6 +159,9 @@ export function B2COrdersPage() {
     setModalError('');
     setMessage('');
     try {
+      if (shipping.deliveryMethod !== 'StorePickup' && carrierId && Number(carrierId) !== shipping.carrierId) {
+        await setB2COrderCarrier(shipping.id, Number(carrierId));
+      }
       await setMarketplaceOrderStatus(shipping.id, { status: 'Shipped', cargoTrackingCode: code });
       if (notify && code && transferReady(shipping)) openWhatsAppTracking(shipping, code);
       setMessage(`${shipping.orderNumber} kargolandı.`);
@@ -210,7 +220,18 @@ export function B2COrdersPage() {
       label: 'Durum',
       render: row => <ErpStatusBadge tone={statusTones[row.status] ?? 'secondary'} label={statusLabels[row.status] ?? row.status} />,
     },
-    { key: 'cargo', label: 'Kargo Kodu', render: row => row.cargoTrackingCode || '—' },
+    {
+      key: 'delivery',
+      label: 'Teslimat',
+      render: row => (row.deliveryMethod === 'StorePickup' ? 'Mağazadan teslim' : row.carrierName || 'Kargo (taşıyıcı yok)'),
+    },
+    {
+      key: 'cargo',
+      label: 'Kargo Kodu',
+      render: row => (row.trackingUrl
+        ? <a href={row.trackingUrl} target="_blank" rel="noreferrer">{row.cargoTrackingCode}</a>
+        : row.cargoTrackingCode || '—'),
+    },
     { key: 'total', label: 'Tutar', align: 'end', render: row => `${money(row.total)} TL` },
   ];
 
@@ -267,7 +288,7 @@ export function B2COrdersPage() {
               }]
             : []),
           ...(order.status !== 'Shipped' && order.status !== 'Cancelled'
-            ? [{ key: 'shipped', label: 'Kargolandı…', icon: <Truck size={14} aria-hidden="true" />, onClick: () => openShip(order) }]
+            ? [{ key: 'shipped', label: order.deliveryMethod === 'StorePickup' ? 'Teslim Edildi…' : 'Kargolandı…', icon: <Truck size={14} aria-hidden="true" />, onClick: () => openShip(order) }]
             : []),
           ...(order.phone
             ? [{ key: 'whatsapp', label: 'WhatsApp Takip Gönder', icon: <MessageCircle size={14} aria-hidden="true" />, onClick: () => notifyTracking(order) }]
@@ -297,6 +318,19 @@ export function B2COrdersPage() {
       >
         <form id="b2c-ship-form" className="d-flex flex-column gap-3 tasko-calm-form" onSubmit={ship}>
           {modalError && <div className="alert alert-danger mb-0 py-2 small" role="alert">{modalError}</div>}
+          {shipping?.deliveryMethod === 'StorePickup' ? (
+            <small className="text-body-secondary">Mağazadan teslim siparişi: taşıyıcı ve kargo ücreti yoktur.</small>
+          ) : (
+            <div>
+              <CFormLabel htmlFor="b2c-ship-carrier">Taşıyıcı</CFormLabel>
+              <CFormSelect id="b2c-ship-carrier" size="sm" value={carrierId} onChange={event => setCarrierId(event.target.value)}>
+                <option value="">Seçilmedi</option>
+                {carriers.filter(carrier => carrier.isActive || carrier.id === shipping?.carrierId).map(carrier => (
+                  <option key={carrier.id} value={carrier.id}>{carrier.name}</option>
+                ))}
+              </CFormSelect>
+            </div>
+          )}
           <div>
             <CFormLabel htmlFor="b2c-ship-cargo">Kargo takip kodu</CFormLabel>
             <CFormInput id="b2c-ship-cargo" size="sm" value={cargoCode} onChange={event => setCargoCode(event.target.value)} />

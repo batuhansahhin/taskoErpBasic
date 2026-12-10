@@ -107,6 +107,7 @@ export function navigation(isDev: boolean): NavItem[] {
             { id: 'b2c-katalog', title: 'Vitrin Ürün Kataloğu', to: panelPath('/b2c/katalog'), roles: channels },
             { id: 'b2c-kategoriler', title: 'Vitrin Kategorileri', to: panelPath('/b2c/kategoriler'), roles: channels },
             { id: 'b2c-kuponlar', title: 'Kuponlar', to: panelPath('/b2c/kuponlar'), roles: channels },
+            { id: 'b2c-tasiyicilar', title: 'Taşıyıcılar', to: panelPath('/b2c/tasiyicilar'), roles: channels },
             { id: 'b2c-musteriler', title: 'B2C Müşterileri', to: panelPath('/b2c/musteriler'), roles: channels },
             { id: 'b2c-ayarlar', title: 'Vitrin Ayarları ve Tasarım', to: panelPath('/b2c/ayarlar'), roles: channels },
             { id: 'b2c-parametreler', title: 'Sistem Parametreleri', to: panelPath('/b2c/parametreler'), roles: channels },

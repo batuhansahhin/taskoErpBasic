@@ -8,6 +8,7 @@ import {
   getStorefrontShipping,
   type StorefrontAppearance,
   type StorefrontShipping,
+  type StorefrontDeliveryMethod,
 } from '../api/storefrontApi';
 import { listStorefrontAddresses, readStorefrontSession, type StorefrontAddress } from '../api/storefrontAccountApi';
 import { useStorefrontCart } from '../cart/StorefrontCart';
@@ -23,6 +24,7 @@ export function CheckoutPage() {
   const [appearance, setAppearance] = useState<StorefrontAppearance | null>(null);
   const [addresses, setAddresses] = useState<StorefrontAddress[]>([]);
   const [addressId, setAddressId] = useState<number | null>(null);
+  const [delivery, setDelivery] = useState<StorefrontDeliveryMethod>('Cargo');
   const [form, setForm] = useState({
     customerName: '',
     phone: '',
@@ -64,7 +66,8 @@ export function CheckoutPage() {
       .catch(() => setAddresses([]));
   }, [session?.accessToken]);
 
-  const shippingFee = shipping && shipping.freeShippingThreshold > 0 && cart.total < shipping.freeShippingThreshold
+  const pickup = delivery === 'StorePickup' && Boolean(shipping?.storePickupEnabled);
+  const shippingFee = !pickup && shipping && shipping.freeShippingThreshold > 0 && cart.total < shipping.freeShippingThreshold
     ? shipping.shippingFee
     : 0;
 
@@ -111,6 +114,7 @@ export function CheckoutPage() {
         district: form.district,
         address: form.address,
         paymentMethod: form.paymentMethod,
+        deliveryMethod: pickup ? 'StorePickup' : 'Cargo',
         invoiceType: form.invoiceType,
         taxId: form.invoiceType === 'Kurumsal' ? form.taxId : undefined,
         companyTitle: form.invoiceType === 'Kurumsal' ? form.companyTitle : undefined,
@@ -185,9 +189,23 @@ export function CheckoutPage() {
           Telefon
           <input required maxLength={32} value={form.phone} onChange={event => update('phone', event.target.value)} />
         </label>
+        {shipping?.storePickupEnabled && (
+          <fieldset>
+            <legend>Teslimat</legend>
+            <label>
+              <input type="radio" name="delivery" checked={!pickup} onChange={() => setDelivery('Cargo')} />
+              Kargo ile adrese teslim
+            </label>
+            <label>
+              <input type="radio" name="delivery" checked={pickup} onChange={() => setDelivery('StorePickup')} />
+              Mağazadan teslim al (kargo ücreti yok)
+            </label>
+            {pickup && shipping.storePickupAddress && <p>Teslim adresi: {shipping.storePickupAddress}</p>}
+          </fieldset>
+        )}
         <label>
           İl
-          <input required maxLength={80} value={form.city} onChange={event => update('city', event.target.value)} />
+          <input required={!pickup} maxLength={80} value={form.city} onChange={event => update('city', event.target.value)} />
         </label>
         <label>
           İlçe
@@ -195,7 +213,7 @@ export function CheckoutPage() {
         </label>
         <label>
           Teslimat adresi
-          <textarea required maxLength={300} rows={3} value={form.address} onChange={event => update('address', event.target.value)} />
+          <textarea required={!pickup} maxLength={300} rows={3} value={form.address} onChange={event => update('address', event.target.value)} />
         </label>
         <fieldset>
           <legend>Fatura tipi</legend>
@@ -241,7 +259,7 @@ export function CheckoutPage() {
             <p>{appearance.bankAccountInfo}</p>
           </aside>
         )}
-        {shipping && shipping.freeShippingThreshold > 0 && (
+        {!pickup && shipping && shipping.freeShippingThreshold > 0 && (
           <div className="store-shipping store-checkout-shipping">
             <div className="store-shipping-bar" aria-hidden="true">
               <span style={{ width: `${Math.min(100, (cart.total / shipping.freeShippingThreshold) * 100)}%` }} />

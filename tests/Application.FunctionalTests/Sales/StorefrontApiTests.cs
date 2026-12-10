@@ -361,7 +361,8 @@ public partial class StorefrontApiTests
         decimal shippingFee = 0m,
         decimal threshold = 0m,
         string? bank = null,
-        int? collectionBank = null)
+        int? collectionBank = null,
+        bool storePickup = false)
     {
         var saved = await client.PutAsJsonAsync("/api/B2CAdmin/settings", new UpdateB2CSettingsCommand
         {
@@ -371,7 +372,8 @@ public partial class StorefrontApiTests
             B2CShippingFee = shippingFee,
             B2CFreeShippingThreshold = threshold,
             B2CBankAccountInfo = bank,
-            B2CCollectionBankAccountId = collectionBank
+            B2CCollectionBankAccountId = collectionBank,
+            B2CStorePickupEnabled = storePickup
         });
         saved.StatusCode.ShouldBe(HttpStatusCode.OK, await saved.Content.ReadAsStringAsync());
     }

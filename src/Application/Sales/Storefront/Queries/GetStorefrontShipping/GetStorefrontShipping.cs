@@ -10,6 +10,12 @@ public class StorefrontShippingDto
     public decimal ShippingFee { get; init; }
 
     public decimal FreeShippingThreshold { get; init; }
+
+    /// <summary>Checkout'ta "Mağazadan Teslim" seçeneği açık mı (kargo ücreti alınmaz).</summary>
+    public bool StorePickupEnabled { get; init; }
+
+    /// <summary>Mağazadan teslim adresi (firma iletişim adresi).</summary>
+    public string? StorePickupAddress { get; init; }
 }
 
 public class GetStorefrontShippingQueryHandler : IRequestHandler<GetStorefrontShippingQuery, StorefrontShippingDto>
@@ -28,7 +34,9 @@ public class GetStorefrontShippingQueryHandler : IRequestHandler<GetStorefrontSh
         return new StorefrontShippingDto
         {
             ShippingFee = company.B2CShippingFee,
-            FreeShippingThreshold = company.B2CFreeShippingThreshold
+            FreeShippingThreshold = company.B2CFreeShippingThreshold,
+            StorePickupEnabled = company.B2CStorePickupEnabled,
+            StorePickupAddress = company.B2CStorePickupEnabled ? company.ContactAddress : null
         };
     }
 }

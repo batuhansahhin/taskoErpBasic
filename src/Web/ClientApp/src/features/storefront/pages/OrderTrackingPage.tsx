@@ -63,7 +63,16 @@ export function OrderTrackingPage() {
               ))}
             </ol>
           )}
-          {order.cargoTrackingCode && <p>Kargo takip kodu <strong>{order.cargoTrackingCode}</strong></p>}
+          {order.deliveryMethod === 'StorePickup' && <p>Teslimat: <strong>Mağazadan teslim</strong></p>}
+          {order.carrierName && <p>Taşıyıcı <strong>{order.carrierName}</strong></p>}
+          {order.cargoTrackingCode && (
+            <p>
+              Kargo takip kodu{' '}
+              {order.trackingUrl
+                ? <a href={order.trackingUrl} target="_blank" rel="noreferrer"><strong>{order.cargoTrackingCode}</strong></a>
+                : <strong>{order.cargoTrackingCode}</strong>}
+            </p>
+          )}
           <table>
             <thead>
               <tr><th>Ürün</th><th>Adet</th><th>Birim fiyat</th></tr>

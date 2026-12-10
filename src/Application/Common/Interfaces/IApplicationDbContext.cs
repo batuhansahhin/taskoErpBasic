@@ -60,6 +60,8 @@ public interface IApplicationDbContext
 
     DbSet<B2CCoupon> B2CCoupons { get; }
 
+    DbSet<Carrier> Carriers { get; }
+
     DbSet<B2CProductListing> B2CProductListings { get; }
 
     DbSet<B2CCategorySetting> B2CCategorySettings { get; }

@@ -65,6 +65,7 @@ export type CheckoutPayload = {
   taxId?: string;
   companyTitle?: string;
   addressId?: number;
+  deliveryMethod?: StorefrontDeliveryMethod;
   lines: { slug: string; quantity: number }[];
 };
 
@@ -87,9 +88,13 @@ export type CardPaymentCompleteResult = {
   message?: string | null;
 };
 
+export type StorefrontDeliveryMethod = 'Cargo' | 'StorePickup';
+
 export type StorefrontShipping = {
   shippingFee: number;
   freeShippingThreshold: number;
+  storePickupEnabled?: boolean;
+  storePickupAddress?: string | null;
 };
 
 export type TrackedOrderLine = {
@@ -110,6 +115,9 @@ export type TrackedOrder = {
   status: string;
   statusKey?: string;
   cargoTrackingCode?: string | null;
+  deliveryMethod?: StorefrontDeliveryMethod;
+  carrierName?: string | null;
+  trackingUrl?: string | null;
   shippingFee: number;
   total: number;
   canCancel: boolean;

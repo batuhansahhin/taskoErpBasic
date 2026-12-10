@@ -43,6 +43,7 @@ import { OrdersPoolPage } from '../features/marketplaces/pages/OrdersPoolPage';
 import { MockSimulatorPage } from '../features/marketplaces/MockSimulatorPage';
 import { PackingLabelsPage } from '../features/marketplaces/PackingLabelsPage';
 import { B2CCouponsPage, B2COrdersPage } from '../features/b2c-admin/B2CAdminPages';
+import { B2CCarriersPage } from '../features/b2c-admin/B2CCarriersPage';
 import { B2CCatalogPage } from '../features/b2c-admin/B2CCatalogPage';
 import { B2CCustomersPage } from '../features/b2c-admin/B2CCustomersPage';
 import { B2CIntegrationPage } from '../features/b2c-admin/pages/B2CIntegrationPage';
@@ -133,6 +134,7 @@ export function AppRouter() {
       <Route path={panelPath('/b2c/musteriler')} element={guard(<B2CCustomersPage />)} />
       <Route path={panelPath('/b2c/siparisler')} element={guard(<B2COrdersPage />)} />
       <Route path={panelPath('/b2c/kuponlar')} element={guard(<B2CCouponsPage />)} />
+      <Route path={panelPath('/b2c/tasiyicilar')} element={guard(<B2CCarriersPage />)} />
       <Route path={panelPath('/login')} element={<LoginPage />} />
       <Route path={panelPath('/register')} element={<RegisterPage />} />
 

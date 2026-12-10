@@ -49,6 +49,9 @@ public record UpdateB2CSettingsCommand : IRequest<B2CSettingsDto>
 
     /// <summary>Vitrin kart ve havale tahsilatlarının işlendiği aktif banka hesabı.</summary>
     public int? B2CCollectionBankAccountId { get; init; }
+
+    /// <summary>Checkout'ta "Mağazadan Teslim" seçeneği gösterilir.</summary>
+    public bool B2CStorePickupEnabled { get; init; }
 }
 
 public class UpdateB2CSettingsCommandValidator : AbstractValidator<UpdateB2CSettingsCommand>
@@ -120,6 +123,8 @@ public class B2CSettingsDto
 
     public int? B2CCollectionBankAccountId { get; init; }
 
+    public bool B2CStorePickupEnabled { get; init; }
+
     /// <summary>Seçilebilir aktif banka hesapları (B2C yöneticisi finans ekranına erişmeden seçer).</summary>
     public IReadOnlyList<B2CBankOptionDto> BankAccountOptions { get; init; } = [];
 }
@@ -169,6 +174,7 @@ public class UpdateB2CSettingsCommandHandler : IRequestHandler<UpdateB2CSettings
         }
 
         company.B2CCollectionBankAccountId = request.B2CCollectionBankAccountId;
+        company.B2CStorePickupEnabled = request.B2CStorePickupEnabled;
         await _context.SaveChangesAsync(cancellationToken);
         return await B2CSettings.FromAsync(_context, company, cancellationToken);
     }
@@ -227,6 +233,7 @@ internal static class B2CSettings
             B2CFreeShippingThreshold = company.B2CFreeShippingThreshold,
             B2CBankAccountInfo = company.B2CBankAccountInfo,
             B2CCollectionBankAccountId = company.B2CCollectionBankAccountId,
+            B2CStorePickupEnabled = company.B2CStorePickupEnabled,
             BankAccountOptions = banks
         };
     }

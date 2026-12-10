@@ -43,6 +43,13 @@ public class StorefrontOrderTrackingDto
 
     public string? CargoTrackingCode { get; init; }
 
+    public DeliveryMethod DeliveryMethod { get; init; }
+
+    public string? CarrierName { get; init; }
+
+    /// <summary>Taşıyıcının takip linki; takip kodu ve link kalıbı varsa dolar.</summary>
+    public string? TrackingUrl { get; init; }
+
     public decimal ShippingFee { get; init; }
 
     public decimal Total { get; init; }
@@ -93,6 +100,7 @@ internal static class StorefrontOrders
         var order = await context.MarketplaceOrders
             .Include(item => item.Lines)
             .ThenInclude(line => line.StockCard)
+            .Include(item => item.Carrier)
             .SingleOrDefaultAsync(
                 item => item.CompanyId == companyId && item.Channel == SalesChannel.B2C && item.OrderNumber == number,
                 cancellationToken);
@@ -113,6 +121,9 @@ internal static class StorefrontOrders
             Status = Label(order.Status),
             StatusKey = order.Status.ToString(),
             CargoTrackingCode = order.CargoTrackingCode,
+            DeliveryMethod = order.DeliveryMethod,
+            CarrierName = order.Carrier?.Name,
+            TrackingUrl = order.Carrier?.TrackingUrl(order.CargoTrackingCode),
             ShippingFee = order.ShippingFee,
             Total = goods - order.DiscountAmount + order.ShippingFee,
             CanCancel = order.Status == MarketplaceOrderStatus.New,

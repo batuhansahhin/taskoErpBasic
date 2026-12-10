@@ -23,6 +23,8 @@ export type B2CSettings = {
   /** Vitrin kart ve havale tahsilatlarının yazıldığı banka hesabı; seçilmezse kart/havale siparişi alınmaz. */
   b2CCollectionBankAccountId?: number | null;
   bankAccountOptions?: B2CBankOption[];
+  /** Checkout'ta "Mağazadan Teslim" seçeneği. */
+  b2CStorePickupEnabled?: boolean;
 };
 
 export type B2CBankOption = { id: number; code: string; name: string };
@@ -55,6 +57,10 @@ export type B2COrder = {
   transferReceived: boolean;
   status: string;
   cargoTrackingCode?: string | null;
+  deliveryMethod?: DeliveryMethod;
+  carrierId?: number | null;
+  carrierName?: string | null;
+  trackingUrl?: string | null;
   wantGiftPackage?: boolean;
   giftNote?: string | null;
   invoiceType?: string | null;
@@ -345,4 +351,32 @@ export function createB2CCoupon(body: Omit<B2CCoupon, 'id' | 'usedCount'>) {
 
 export function setB2CCouponActive(id: number, isActive: boolean) {
   return http<B2CCoupon>(`/api/B2CAdmin/coupons/${id}`, { method: 'PUT', body: JSON.stringify({ isActive }) });
+}
+
+export type DeliveryMethod = 'Cargo' | 'StorePickup';
+
+export type Carrier = {
+  id: number;
+  name: string;
+  trackingUrlTemplate?: string | null;
+  isActive: boolean;
+  isDefault: boolean;
+};
+
+export type CarrierInput = Omit<Carrier, 'id'>;
+
+export function listCarriers() {
+  return http<Carrier[]>('/api/B2CAdmin/carriers');
+}
+
+export function createCarrier(body: CarrierInput) {
+  return http<Carrier>('/api/B2CAdmin/carriers', { method: 'POST', body: JSON.stringify(body) });
+}
+
+export function updateCarrier(id: number, body: CarrierInput) {
+  return http<Carrier>(`/api/B2CAdmin/carriers/${id}`, { method: 'PUT', body: JSON.stringify(body) });
+}
+
+export function setB2COrderCarrier(orderId: number, carrierId: number) {
+  return http(`/api/B2CAdmin/orders/${orderId}/carrier`, { method: 'PUT', body: JSON.stringify({ carrierId }) });
 }
