@@ -973,6 +973,29 @@ export function GoodsReceiptPage({ initialType = 'ManualEntry' }: { initialType?
           onResetFilters={resetFilters}
           headerActions={(
             <>
+              <CButton
+                id="stock-entry-list-excel-template"
+                type="button"
+                size="sm"
+                color="light"
+                className="tasko-btn-outline"
+                onClick={() => downloadStockEntryExcelTemplate().catch(reason => setError(errorText(reason)))}
+              >
+                <Download size={14} aria-hidden="true" />
+                <span>Taslak Excel İndir</span>
+              </CButton>
+              <CButton
+                id="stock-entry-list-excel-import"
+                type="button"
+                size="sm"
+                color="light"
+                className="tasko-btn-outline"
+                disabled={saving}
+                onClick={() => excelFileRef.current?.click()}
+              >
+                <Upload size={14} aria-hidden="true" />
+                <span>Excel'den İçeri Al</span>
+              </CButton>
               <CButton type="button" size="sm" color="primary" onClick={openNewForm}>
                 <Plus size={14} aria-hidden="true" />
                 <span>Yeni {activeMeta.title}</span>
@@ -1245,19 +1268,6 @@ export function GoodsReceiptPage({ initialType = 'ManualEntry' }: { initialType?
                   <Upload size={14} aria-hidden="true" />
                   <span>Excel'den İçeri Al</span>
                 </CButton>
-                <CFormInput
-                  id="stock-entry-excel-file"
-                  ref={excelFileRef}
-                  type="file"
-                  size="sm"
-                  accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-                  className="d-none"
-                  aria-label="Excel dosyası"
-                  onChange={event => {
-                    const file = event.target.files?.[0];
-                    if (file) importExcel(file);
-                  }}
-                />
               </div>
             </div>
 
@@ -1394,6 +1404,23 @@ export function GoodsReceiptPage({ initialType = 'ManualEntry' }: { initialType?
             </CCol>
           </CRow>
         )}
+      />
+
+      {/* Tek dosya seçici: hem liste başlığındaki hem formdaki "Excel'den İçeri Al" bunu açar. */}
+      <CFormInput
+        id="stock-entry-excel-file"
+        ref={excelFileRef}
+        type="file"
+        size="sm"
+        accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        className="d-none"
+        aria-label="Excel dosyası"
+        onChange={event => {
+          const file = event.target.files?.[0];
+          if (!file) return;
+          if (viewMode !== 'form') openNewForm();
+          importExcel(file);
+        }}
       />
 
       {overlays}
