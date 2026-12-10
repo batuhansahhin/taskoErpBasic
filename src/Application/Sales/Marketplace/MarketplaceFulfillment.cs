@@ -1,6 +1,7 @@
 using Tasko.Application.Common.Interfaces;
 using Tasko.Application.Inventory;
 using Tasko.Application.Inventory.StockEntries;
+using Tasko.Application.Finance.FinanceDocuments;
 using Tasko.Application.Parties;
 using Tasko.Application.Sales.ChannelSales;
 using Tasko.Domain.Entities;
@@ -50,13 +51,15 @@ internal static class MarketplaceFulfillment
     }
 
     /// <summary>
-    /// Sipariş satış belgesini işler (stok düşer) ve aynı transaction'da pazaryeri satışını cariye yazar (Sprint 8.1).
+    /// Sipariş satış belgesini işler (stok düşer) ve aynı transaction'da pazaryeri satışını cariye yazar (Sprint 8.1),
+    /// pazaryerinin kesintisini masraf fişiyle cariden düşer (Sprint 8.3).
     /// Pazaryeri stok kuyruğu ve eşleme durumu StockPostingService içinde güncellenir (Sprint 8.2).
     /// </summary>
     public static async Task PostAsync(
         IApplicationDbContext context,
         IStockPostingService stockPosting,
         IPartyLedgerService ledger,
+        IFinancePostingService financePosting,
         MarketplaceOrder order,
         StockDocument document,
         DateTimeOffset now,
@@ -71,25 +74,32 @@ internal static class MarketplaceFulfillment
         if (useTransaction)
         {
             await context.ExecuteInTransactionAsync(
-                ct => ApplyPostAsync(context, stockPosting, ledger, order, document, now, ct),
+                ct => ApplyPostAsync(context, stockPosting, ledger, financePosting, order, document, now, ct),
                 cancellationToken);
             return;
         }
 
-        await ApplyPostAsync(context, stockPosting, ledger, order, document, now, cancellationToken);
+        await ApplyPostAsync(context, stockPosting, ledger, financePosting, order, document, now, cancellationToken);
     }
 
     private static async Task ApplyPostAsync(
         IApplicationDbContext context,
         IStockPostingService stockPosting,
         IPartyLedgerService ledger,
+        IFinancePostingService financePosting,
         MarketplaceOrder order,
         StockDocument document,
         DateTimeOffset now,
         CancellationToken cancellationToken)
     {
         await stockPosting.PostAsync(document, cancellationToken);
+        var firstSale = order.SaleRecordedAt is null;
         await ChannelSalePosting.RecordMarketplaceSaleAsync(context, ledger, order, now, cancellationToken);
+        if (firstSale)
+        {
+            await MarketplaceSettlement.PostDeductionAsync(context, financePosting, order, document, now, cancellationToken);
+        }
+
         await context.SaveChangesAsync(cancellationToken);
     }
 

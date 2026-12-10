@@ -4,7 +4,9 @@ using Tasko.Application.Inventory;
 using Tasko.Application.Sales.Campaigns;
 using Tasko.Application.Sales.Marketplace;
 using Tasko.Application.Inventory.StockEntries;
+using Tasko.Application.Finance.FinanceDocuments;
 using Tasko.Application.Parties;
+using Tasko.Application.Parties.Customers;
 using Tasko.Application.Sales.ChannelSales;
 using Tasko.Domain.Entities;
 using Tasko.Domain.Enums;
@@ -33,17 +35,20 @@ public class MarketplaceOrderIngestion : IMarketplaceOrderIngestion
     private readonly TimeProvider _timeProvider;
     private readonly IStockPostingService _stockPosting;
     private readonly IPartyLedgerService _ledger;
+    private readonly IFinancePostingService _financePosting;
 
     public MarketplaceOrderIngestion(
         IApplicationDbContext context,
         TimeProvider timeProvider,
         IStockPostingService stockPosting,
-        IPartyLedgerService ledger)
+        IPartyLedgerService ledger,
+        IFinancePostingService financePosting)
     {
         _context = context;
         _timeProvider = timeProvider;
         _stockPosting = stockPosting;
         _ledger = ledger;
+        _financePosting = financePosting;
     }
 
     public async Task<MarketplaceOrderResultDto> IngestAsync(IngestMarketplaceOrderCommand request, CancellationToken cancellationToken)
@@ -219,7 +224,8 @@ public class MarketplaceOrderIngestion : IMarketplaceOrderIngestion
                 StockCardId = card.Id,
                 ExternalBarcode = barcode,
                 Quantity = line.Quantity,
-                UnitPrice = unitPrice
+                UnitPrice = unitPrice,
+                SettlementDeduction = MarketplaceCustomer.IsMarketplace(request.Channel) ? Withheld(channel, line.Quantity) : 0m
             });
         }
 
@@ -256,7 +262,7 @@ public class MarketplaceOrderIngestion : IMarketplaceOrderIngestion
                     await _context.SaveChangesAsync(ct);
                     order.StockDocumentId = document.Id;
                     _context.MarketplaceOrders.Add(order);
-                    await MarketplaceFulfillment.PostAsync(_context, _stockPosting, _ledger, order, document, _timeProvider.GetUtcNow(), ct, useTransaction: false);
+                    await MarketplaceFulfillment.PostAsync(_context, _stockPosting, _ledger, _financePosting, order, document, _timeProvider.GetUtcNow(), ct, useTransaction: false);
                 }, cancellationToken);
             }
             else
@@ -386,7 +392,7 @@ public class MarketplaceOrderIngestion : IMarketplaceOrderIngestion
         var document = existing.StockDocument ?? throw new ValidationException([new ValidationFailure(nameof(IngestMarketplaceOrderCommand.OrderNumber), "Sipariş belgesi yok.")]);
         try
         {
-            await MarketplaceFulfillment.PostAsync(_context, _stockPosting, _ledger, existing, document, _timeProvider.GetUtcNow(), cancellationToken);
+            await MarketplaceFulfillment.PostAsync(_context, _stockPosting, _ledger, _financePosting, existing, document, _timeProvider.GetUtcNow(), cancellationToken);
         }
         catch (DocumentPostingException ex)
         {
@@ -476,6 +482,26 @@ public class MarketplaceOrderIngestion : IMarketplaceOrderIngestion
             channel.AdCostRate,
             channel.EstimatedReturnRate,
             channel.DamageLossRate)).ForQuantity(quantity);
+    }
+
+    /// <summary>Sprint 8.3: pazaryerinin bu satırdan keseceği tutar (kanal ayarından, kuruşa yuvarlı).</summary>
+    private static decimal Withheld(ProductChannelPrice channel, decimal quantity)
+    {
+        var perUnit = NetProfitCalculator.MarketplaceWithheld(new NetProfitRequest(
+            channel.SalePrice,
+            0m,
+            channel.VatRate,
+            channel.CommissionRate,
+            channel.OutgoingShippingCost,
+            channel.ReturnShippingCost,
+            channel.ExtraLogisticsFee,
+            channel.PackagingCost,
+            channel.PlatformServiceFee,
+            channel.WithholdingTaxRate,
+            channel.AdCostRate,
+            channel.EstimatedReturnRate,
+            channel.DamageLossRate));
+        return decimal.Round(perUnit * quantity, 2, MidpointRounding.AwayFromZero);
     }
 
     private static string? BlankToNull(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();

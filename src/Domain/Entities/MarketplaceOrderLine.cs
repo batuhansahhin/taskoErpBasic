@@ -12,6 +12,12 @@ public class MarketplaceOrderLine : BaseEntity
 
     public decimal UnitPrice { get; set; }
 
+    /// <summary>
+    /// Sprint 8.3: pazaryerinin bu satır için hakedişten kestiği toplam tutar (komisyon, kargo, hizmet bedeli, stopaj).
+    /// Sipariş geldiğinde kanal ayarından hesaplanıp saklanır; sonraki ayar değişikliği etkilemez.
+    /// </summary>
+    public decimal SettlementDeduction { get; set; }
+
     public MarketplaceOrder MarketplaceOrder { get; set; } = null!;
 
     public StockCard StockCard { get; set; } = null!;

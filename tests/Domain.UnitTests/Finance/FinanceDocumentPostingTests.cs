@@ -160,10 +160,21 @@ public class FinanceDocumentPostingTests
         var expense = Draft(FinanceDocumentType.Expense);
         Should.Throw<DocumentPostingException>(() => expense.AddLine(FinanceAccountKind.Cash, 1, FinanceSide.Credit, 50m, isHeader: true, vatRate: 20m));
 
-        var customerPays = Draft(FinanceDocumentType.Expense);
-        customerPays.AddLine(FinanceAccountKind.Customer, 5, FinanceSide.Credit, 50m, isHeader: true);
-        customerPays.AddLine(FinanceAccountKind.Expense, 9, FinanceSide.Debit, 50m);
-        Should.Throw<DocumentPostingException>(() => customerPays.Post(Now)).Message.ShouldContain("Başlık satırı");
+        // Sprint 8.3: pazaryeri kesintisi cariden düşülür; cari masraf fişinin alacak başlığı olabilir.
+        var marketplaceDeduction = Draft(FinanceDocumentType.Expense);
+        marketplaceDeduction.AddLine(FinanceAccountKind.Customer, 5, FinanceSide.Credit, 50m, isHeader: true);
+        marketplaceDeduction.AddLine(FinanceAccountKind.Expense, 9, FinanceSide.Debit, 50m);
+        Should.NotThrow(() => marketplaceDeduction.Post(Now));
+
+        var customerOnDebit = Draft(FinanceDocumentType.Expense);
+        customerOnDebit.AddLine(FinanceAccountKind.Customer, 5, FinanceSide.Debit, 50m, isHeader: true);
+        customerOnDebit.AddLine(FinanceAccountKind.Expense, 9, FinanceSide.Credit, 50m);
+        Should.Throw<DocumentPostingException>(() => customerOnDebit.Post(Now)).Message.ShouldContain("Başlık satırı");
+
+        var customerAsExpense = Draft(FinanceDocumentType.Expense);
+        customerAsExpense.AddLine(FinanceAccountKind.Cash, 1, FinanceSide.Credit, 50m, isHeader: true);
+        customerAsExpense.AddLine(FinanceAccountKind.Customer, 5, FinanceSide.Debit, 50m);
+        Should.Throw<DocumentPostingException>(() => customerAsExpense.Post(Now)).Message.ShouldContain("Detay satırı");
     }
 
     private static FinanceDocument Draft(FinanceDocumentType type) =>

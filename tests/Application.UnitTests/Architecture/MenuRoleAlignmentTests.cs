@@ -41,6 +41,7 @@ public partial class MenuRoleAlignmentTests
         ["/b2c/sorgular"] = "GetB2CIntegrationLogsQuery",
         ["/pazaryeri/magazalar"] = "GetMarketplaceCredentialsQuery",
         ["/pazaryeri/esleme"] = "GetMarketplaceMappingsQuery",
+        ["/pazaryeri/hakedisler"] = "GetMarketplaceSettlementsQuery",
         ["/pazaryeri/servis-loglari"] = "GetIntegrationLogsQuery",
         ["/pazaryeri/simulator"] = "roles:" + RoleSets.Admin,
         ["/finans/musteriler"] = "GetCustomersQuery",

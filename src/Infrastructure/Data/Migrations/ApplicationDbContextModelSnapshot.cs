@@ -1751,6 +1751,10 @@ namespace Tasko.Infrastructure.Data.Migrations
                         .HasPrecision(18, 4)
                         .HasColumnType("decimal(18,4)");
 
+                    b.Property<decimal>("SettlementDeduction")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
                     b.Property<int>("StockCardId")
                         .HasColumnType("int");
 

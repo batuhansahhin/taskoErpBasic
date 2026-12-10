@@ -44,6 +44,9 @@ public static class RoleSets
     /// <summary>Mağaza satış fişi: kasiyer stok sorumlusu veya finans olabilir (Sprint 5).</summary>
     public const string StoreSales = Roles.Administrator + "," + Roles.StockClerk + "," + Roles.Finance;
 
+    /// <summary>Pazaryeri hakedişleri (Sprint 8.3): kanal yönetimi ve finans birlikte izler.</summary>
+    public const string Settlements = Roles.Administrator + "," + Roles.B2CManager + "," + Roles.Finance;
+
     /// <summary>Sipariş havuzu ve paketleme okuma.</summary>
     public const string OrdersRead = Roles.Administrator + "," + Roles.B2CManager + "," + Roles.StockClerk;
 }

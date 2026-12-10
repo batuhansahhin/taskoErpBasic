@@ -39,6 +39,7 @@ import { CampaignsPage } from '../features/campaigns/CampaignsPage';
 import { ChannelPricesPage } from '../features/inventory/ChannelPricesPage';
 import { ReturnProcessingPage } from '../features/inventory/ReturnProcessingPage';
 import { IntegrationLogsPage } from '../features/marketplaces/IntegrationLogsPage';
+import { MarketplaceSettlementsPage } from '../features/marketplaces/MarketplaceSettlementsPage';
 import { MarketplaceCredentialsPage } from '../features/marketplaces/MarketplaceCredentialsPage';
 import { MarketplaceMappingsPage } from '../features/marketplaces/MarketplaceMappingsPage';
 import { OrdersPoolPage } from '../features/marketplaces/pages/OrdersPoolPage';
@@ -129,6 +130,7 @@ export function AppRouter() {
       <Route path={panelPath('/pazaryeri/esleme')} element={guard(<MarketplaceMappingsPage />)} />
       <Route path={panelPath('/pazaryeri/magazalar')} element={guard(<MarketplaceCredentialsPage />)} />
       <Route path={panelPath('/pazaryeri/servis-loglari')} element={guard(<IntegrationLogsPage />)} />
+      <Route path={panelPath('/pazaryeri/hakedisler')} element={guard(<MarketplaceSettlementsPage />)} />
       <Route path={panelPath('/pazaryeri/simulator')} element={guard(<MockSimulatorPage />)} />
       <Route path={panelPath('/b2c/ayarlar')} element={guard(<B2CSettingsPage />)} />
       <Route path={panelPath('/b2c/katalog')} element={guard(<B2CCatalogPage />)} />

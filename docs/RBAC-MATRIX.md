@@ -20,6 +20,7 @@ Mimari test: `tests/Application.UnitTests/Common/Security/RequestAuthorizationTe
 | `Finance` | ✔ | | ✔ | | Kasa kapanışı, e-arşiv, finans raporları |
 | `Channels` | ✔ | | | ✔ | Pazaryeri, kanal fiyatı, kampanya, sipariş yazma, B2C yönetimi |
 | `OrdersRead` | ✔ | ✔ | | ✔ | Sipariş havuzu, paketleme, sipariş Excel |
+| `Settlements` | ✔ | | ✔ | ✔ | Pazaryeri hakedişleri (Sprint 8.3) |
 | `StoreSales` | ✔ | ✔ | ✔ | | Mağaza satış fişi (Sprint 5) |
 | `Authenticated` (politika) | oturum | oturum | oturum | oturum | `/api/Staff/me`, `/api/Staff/me/password`, `/api/Users/logout` (parola değişmeli kullanıcı yalnız bunları çağırır) |
 
@@ -34,7 +35,8 @@ Mimari test: `tests/Application.UnitTests/Common/Security/RequestAuthorizationTe
 | Customers, Suppliers | PartiesRead | CashCloses, EArchiveInvoices | Finance |
 | B2CAdmin, Campaigns, ChannelPrices, IntegrationLogs, MarketplaceCredentials, MarketplaceMappings | Channels | Orders, MarketplaceOrders, PackingLabels | OrdersRead |
 | Storefront | Anonim grup; kimlik `[PortalAuthorize]` + `IPortalUser` (Sprint 1.5) | B2CIntegration | Anonim + `X-B2C-Api-Key` (Sprint 1.6) |
-| StoreSales | StoreSales | MockMarketplaces | Yalnızca Development | | |
+| StoreSales | StoreSales | MockMarketplaces | Yalnızca Development |
+| MarketplaceSettlements | Settlements | | |
 
 ## Request bazında matris
 
@@ -145,6 +147,7 @@ Mimari test: `tests/Application.UnitTests/Common/Security/RequestAuthorizationTe
 | Sales/Marketplace | `GetMarketplaceCredentialsQuery` | `Channels` |
 | Sales/Marketplace | `GetMarketplaceMappingsQuery` | `Channels` |
 | Sales/Marketplace | `GetMarketplaceOrdersQuery` | `OrdersRead` |
+| Sales/Marketplace | `GetMarketplaceSettlementsQuery` | `Settlements` |
 | Sales/Marketplace | `GetMarketplaceSyncQueueQuery` | `Channels` |
 | Sales/Marketplace | `GetPackingLabelsQuery` | `OrdersRead` |
 | Sales/Marketplace | `IngestMarketplaceOrderCommand` | `Channels` |

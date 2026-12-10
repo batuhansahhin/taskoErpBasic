@@ -98,6 +98,16 @@ public static class NetProfitCalculator
             margin);
     }
 
+    /// <summary>
+    /// Sprint 8.3: pazaryerinin hakedişten kestiği birim tutar = komisyon + komisyon KDV'si + giden kargo + ek lojistik
+    /// + hizmet bedeli ve KDV'si + stopaj. Ambalaj ve reklam satıcının kendi masrafıdır, kesintiye girmez.
+    /// </summary>
+    public static decimal MarketplaceWithheld(NetProfitRequest request)
+    {
+        var breakdown = Calculate(request);
+        return Round(breakdown.ChannelDeduction - request.PackagingCost - breakdown.AdCost);
+    }
+
     public static decimal? SuggestSalePrice(NetProfitRequest request, decimal? targetNetProfit, decimal? targetMarginPercent)
     {
         if (targetNetProfit is null && targetMarginPercent is null)
