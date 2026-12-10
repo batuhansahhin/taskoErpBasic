@@ -26,6 +26,6 @@ public enum FinanceDocumentType
     /// <summary>Cari devir: müşteri, tedarikçi, kasa ve banka açılış bakiyesi; denklik aranmaz.</summary>
     Opening = 6,
 
-    /// <summary>Masraf fişi: kasa, banka veya tedarikçi alacak; masraf kartı borç (detayda KDV). Masraf kartıyla birlikte açılır.</summary>
+    /// <summary>Masraf fişi: kasa, banka veya tedarikçi alacak; masraf kartı borç (detayda KDV, bilgi amaçlı).</summary>
     Expense = 7
 }

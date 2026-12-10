@@ -100,6 +100,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
 
     public DbSet<FinanceDocumentLine> FinanceDocumentLines => Set<FinanceDocumentLine>();
 
+    public DbSet<ExpenseCard> ExpenseCards => Set<ExpenseCard>();
+
 
 
     public async Task ExecuteInTransactionAsync(Func<CancellationToken, Task> action, CancellationToken cancellationToken)

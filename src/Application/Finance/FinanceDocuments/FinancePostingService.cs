@@ -10,7 +10,8 @@ namespace Tasko.Application.Finance.FinanceDocuments;
 /// </summary>
 public interface IFinancePostingService
 {
-    void Post(FinanceDocument document);
+    /// <param name="paymentMethod">Cari defterine yazılacak ödeme şekli; boşsa başlık kartından (kasa → nakit, banka → havale) gelir.</param>
+    void Post(FinanceDocument document, PaymentMethod? paymentMethod = null);
 }
 
 public sealed class FinancePostingService : IFinancePostingService
@@ -24,11 +25,11 @@ public sealed class FinancePostingService : IFinancePostingService
         _timeProvider = timeProvider;
     }
 
-    public void Post(FinanceDocument document)
+    public void Post(FinanceDocument document, PaymentMethod? paymentMethod = null)
     {
         document.Post(_timeProvider.GetUtcNow());
 
-        var method = document.Lines.FirstOrDefault(line => line.IsHeader)?.AccountKind switch
+        var method = paymentMethod ?? document.Lines.FirstOrDefault(line => line.IsHeader)?.AccountKind switch
         {
             FinanceAccountKind.Cash => PaymentMethod.Cash,
             FinanceAccountKind.Bank => PaymentMethod.Transfer,

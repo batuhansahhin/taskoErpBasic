@@ -359,6 +359,7 @@ public class PartyCardApiTests
             CustomerId = id,
             Amount = 4000m,
             PaymentMethod = PaymentMethod.Cash,
+            CashAccountId = await FinanceTestData.CashAccountIdAsync(client),
             Note = "Nakit"
         })).StatusCode.ShouldBe(HttpStatusCode.OK);
 

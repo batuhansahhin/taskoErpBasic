@@ -1,15 +1,18 @@
 using Tasko.Application.Common;
 using Tasko.Application.Common.Interfaces;
 using Tasko.Application.Common.Security;
-using Tasko.Application.Numbering;
-using Tasko.Application.Parties;
-using Tasko.Domain.Entities;
+using Tasko.Application.Finance.FinanceDocuments;
 using Tasko.Domain.Enums;
+using Tasko.Domain.Finance;
 using FluentValidation.Results;
 using ValidationException = Tasko.Application.Common.Exceptions.ValidationException;
 
 namespace Tasko.Application.Parties.Suppliers.Commands.RecordSupplierPayment;
 
+/// <summary>
+/// Tedarikçi ödemesi. Kasa (nakit veya şirket kredi kartı kasası) seçilirse tediye makbuzu, banka seçilirse gönderilen havale fişi
+/// oluşur ve işlenir: kasa/banka alacak, tedarikçi borç.
+/// </summary>
 [Authorize(Roles = RoleSets.PartiesWrite)]
 public record RecordSupplierPaymentCommand : IRequest<SupplierBalanceDto>
 {
@@ -18,6 +21,12 @@ public record RecordSupplierPaymentCommand : IRequest<SupplierBalanceDto>
     public decimal Amount { get; init; }
 
     public PaymentMethod PaymentMethod { get; init; }
+
+    /// <summary>Paranın çıktığı kasa; banka hesabıyla birlikte verilmez.</summary>
+    public int? CashAccountId { get; init; }
+
+    /// <summary>Paranın çıktığı banka hesabı; kasayla birlikte verilmez.</summary>
+    public int? BankAccountId { get; init; }
 
     public string? Note { get; init; }
 }
@@ -31,6 +40,10 @@ public class RecordSupplierPaymentCommandValidator : AbstractValidator<RecordSup
         RuleFor(v => v.PaymentMethod)
             .Must(method => method is PaymentMethod.Cash or PaymentMethod.Card)
             .WithMessage("Ödeme nakit veya kart olmalı.");
+        RuleFor(v => v)
+            .Must(v => (v.CashAccountId is not null) ^ (v.BankAccountId is not null))
+            .WithName("CashAccountId")
+            .WithMessage("Ödemenin çıkacağı kasa veya banka hesabını seçin (yalnız biri).");
         RuleFor(v => v.Note).MaximumLength(500);
     }
 }
@@ -38,13 +51,13 @@ public class RecordSupplierPaymentCommandValidator : AbstractValidator<RecordSup
 public class RecordSupplierPaymentCommandHandler : IRequestHandler<RecordSupplierPaymentCommand, SupplierBalanceDto>
 {
     private readonly IApplicationDbContext _context;
-    private readonly IPartyLedgerService _ledger;
+    private readonly IFinancePostingService _posting;
     private readonly TimeProvider _timeProvider;
 
-    public RecordSupplierPaymentCommandHandler(IApplicationDbContext context, TimeProvider timeProvider, IPartyLedgerService ledger)
+    public RecordSupplierPaymentCommandHandler(IApplicationDbContext context, TimeProvider timeProvider, IFinancePostingService posting)
     {
-        _ledger = ledger;
         _context = context;
+        _posting = posting;
         _timeProvider = timeProvider;
     }
 
@@ -69,15 +82,20 @@ public class RecordSupplierPaymentCommandHandler : IRequestHandler<RecordSupplie
             throw new ValidationException([new ValidationFailure(nameof(request.Amount), "Ödeme güncel borçtan büyük olamaz.")]);
         }
 
-        _ledger.RecordSupplier(
-            companyId, supplier.Id, SupplierLedgerEntryType.Payment,
-            DateOnly.FromDateTime(_timeProvider.GetUtcNow().UtcDateTime), request.Amount,
-            new PartyLedgerReference(
-                await NumberSeriesBook.NextAsync(_context, companyId, "SupplierPayment", cancellationToken),
-                PaymentMethod: request.PaymentMethod,
-                Note: request.Note));
-
+        var type = request.CashAccountId is not null ? FinanceDocumentType.Payment : FinanceDocumentType.OutgoingTransfer;
+        await QuickFinanceDocument.CreateAndPostAsync(
+            _context, _posting, companyId, type,
+            DateOnly.FromDateTime(_timeProvider.GetUtcNow().UtcDateTime), request.Note,
+            [
+                QuickFinanceDocument.Header(request.CashAccountId, request.BankAccountId, FinanceSide.Credit, request.Amount),
+                new FinanceDocumentLineInput
+                {
+                    AccountKind = FinanceAccountKind.Supplier, AccountId = supplier.Id, Side = FinanceSide.Debit, Amount = request.Amount, Note = request.Note
+                }
+            ],
+            request.PaymentMethod, cancellationToken);
         await _context.SaveChangesAsync(cancellationToken);
+
         return new SupplierBalanceDto { Balance = balance - request.Amount };
     }
 }

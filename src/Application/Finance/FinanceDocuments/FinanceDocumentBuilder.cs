@@ -14,12 +14,20 @@ internal static class FinanceDocumentBuilder
         IApplicationDbContext context, int companyId, FinanceDocument document, IReadOnlyList<FinanceDocumentLineInput> lines, CancellationToken cancellationToken)
     {
         await EnsureAccountsAsync(context, companyId, lines, cancellationToken);
+        var expenseIds = lines.Where(line => line.AccountKind == FinanceAccountKind.Expense).Select(line => line.AccountId).Distinct().ToList();
+        var expenseVat = expenseIds.Count == 0
+            ? new Dictionary<int, decimal>()
+            : await context.ExpenseCards.Where(card => expenseIds.Contains(card.Id))
+                .ToDictionaryAsync(card => card.Id, card => card.PurchaseVatRate, cancellationToken);
         try
         {
             document.ClearLines();
             foreach (var line in lines)
             {
-                document.AddLine(line.AccountKind, line.AccountId, line.Side, line.Amount, line.IsHeader, line.Note);
+                var vatRate = line.AccountKind == FinanceAccountKind.Expense
+                    ? line.VatRate ?? expenseVat.GetValueOrDefault(line.AccountId)
+                    : line.VatRate;
+                document.AddLine(line.AccountKind, line.AccountId, line.Side, line.Amount, line.IsHeader, line.Note, vatRate);
             }
 
             document.Validate();
@@ -59,6 +67,9 @@ internal static class FinanceDocumentBuilder
         await CheckAsync(FinanceAccountKind.Bank, ids => context.BankAccounts
             .Where(card => card.CompanyId == companyId && card.IsActive && ids.Contains(card.Id)).Select(card => card.Id).ToListAsync(cancellationToken),
             "Banka hesabı bulunamadı veya pasif");
+        await CheckAsync(FinanceAccountKind.Expense, ids => context.ExpenseCards
+            .Where(card => card.CompanyId == companyId && card.IsActive && ids.Contains(card.Id)).Select(card => card.Id).ToListAsync(cancellationToken),
+            "Masraf kartı bulunamadı veya pasif");
 
         if (failures.Count > 0)
         {

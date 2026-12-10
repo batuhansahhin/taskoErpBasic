@@ -1213,6 +1213,63 @@ namespace Tasko.Infrastructure.Data.Migrations
                     b.ToTable("EArchiveCredentials");
                 });
 
+            modelBuilder.Entity("Tasko.Domain.Entities.ExpenseCard", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AccountCategory")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset>("Created")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTimeOffset>("LastModified")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("LastModifiedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<decimal>("PurchaseVatRate")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId", "Code")
+                        .IsUnique();
+
+                    b.ToTable("ExpenseCards", (string)null);
+                });
+
             modelBuilder.Entity("Tasko.Domain.Entities.FinanceDocument", b =>
                 {
                     b.Property<int>("Id")
@@ -1295,6 +1352,9 @@ namespace Tasko.Infrastructure.Data.Migrations
                         .HasPrecision(18, 4)
                         .HasColumnType("decimal(18,4)");
 
+                    b.Property<int?>("ExpenseCardId")
+                        .HasColumnType("int");
+
                     b.Property<int>("FinanceDocumentId")
                         .HasColumnType("int");
 
@@ -1308,6 +1368,14 @@ namespace Tasko.Infrastructure.Data.Migrations
                     b.Property<int?>("SupplierId")
                         .HasColumnType("int");
 
+                    b.Property<decimal?>("VatAmount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal?>("VatRate")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("BankAccountId");
@@ -1315,6 +1383,8 @@ namespace Tasko.Infrastructure.Data.Migrations
                     b.HasIndex("CashAccountId");
 
                     b.HasIndex("CustomerId");
+
+                    b.HasIndex("ExpenseCardId");
 
                     b.HasIndex("FinanceDocumentId");
 
@@ -3394,6 +3464,17 @@ namespace Tasko.Infrastructure.Data.Migrations
                     b.Navigation("Company");
                 });
 
+            modelBuilder.Entity("Tasko.Domain.Entities.ExpenseCard", b =>
+                {
+                    b.HasOne("Tasko.Domain.Entities.Company", "Company")
+                        .WithMany()
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Company");
+                });
+
             modelBuilder.Entity("Tasko.Domain.Entities.FinanceDocument", b =>
                 {
                     b.HasOne("Tasko.Domain.Entities.Company", "Company")
@@ -3422,6 +3503,11 @@ namespace Tasko.Infrastructure.Data.Migrations
                         .HasForeignKey("CustomerId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("Tasko.Domain.Entities.ExpenseCard", "ExpenseCard")
+                        .WithMany()
+                        .HasForeignKey("ExpenseCardId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Tasko.Domain.Entities.FinanceDocument", "FinanceDocument")
                         .WithMany("Lines")
                         .HasForeignKey("FinanceDocumentId")
@@ -3438,6 +3524,8 @@ namespace Tasko.Infrastructure.Data.Migrations
                     b.Navigation("CashAccount");
 
                     b.Navigation("Customer");
+
+                    b.Navigation("ExpenseCard");
 
                     b.Navigation("FinanceDocument");
 

@@ -21,9 +21,17 @@ public class FinanceDocumentLine : BaseEntity
 
     public int? BankAccountId { get; set; }
 
+    public int? ExpenseCardId { get; set; }
+
     public decimal Debit { get; set; }
 
     public decimal Credit { get; set; }
+
+    /// <summary>Masraf satırında KDV oranı (%). Tutar KDV dahildir; KDV ayrı hesaba yazılmaz, bilgi amaçlıdır.</summary>
+    public decimal? VatRate { get; set; }
+
+    /// <summary>KDV dahil tutarın içindeki KDV: tutar × oran / (100 + oran), 2 hane.</summary>
+    public decimal? VatAmount { get; set; }
 
     public string? Note { get; set; }
 
@@ -37,12 +45,15 @@ public class FinanceDocumentLine : BaseEntity
 
     public BankAccount? BankAccount { get; set; }
 
+    public ExpenseCard? ExpenseCard { get; set; }
+
     public int AccountId => AccountKind switch
     {
         FinanceAccountKind.Customer => CustomerId ?? 0,
         FinanceAccountKind.Supplier => SupplierId ?? 0,
         FinanceAccountKind.Cash => CashAccountId ?? 0,
         FinanceAccountKind.Bank => BankAccountId ?? 0,
+        FinanceAccountKind.Expense => ExpenseCardId ?? 0,
         _ => 0
     };
 

@@ -128,11 +128,42 @@ public class FinanceDocumentPostingTests
         Should.Throw<DocumentPostingException>(() => document.AddLine(FinanceAccountKind.Cash, 0, FinanceSide.Debit, 5m, isHeader: true));
     }
 
-    [Test]
-    public void ExpenseDocumentWaitsForExpenseCard()
+    [TestCase(FinanceAccountKind.Cash)]
+    [TestCase(FinanceAccountKind.Bank)]
+    [TestCase(FinanceAccountKind.Supplier)]
+    public void ExpenseDocumentCreditsPayerAndDebitsExpenseWithVatInside(FinanceAccountKind payer)
     {
-        FinancePostingRules.IsDefined(FinanceDocumentType.Expense).ShouldBeFalse();
-        Should.Throw<DocumentPostingException>(() => Draft(FinanceDocumentType.Expense));
+        var document = Draft(FinanceDocumentType.Expense);
+        document.AddLine(payer, 1, FinanceSide.Credit, 120m, isHeader: true);
+        var line = document.AddLine(FinanceAccountKind.Expense, 9, FinanceSide.Debit, 120m, vatRate: 20m);
+
+        document.Post(Now);
+
+        line.VatAmount.ShouldBe(20m);
+        line.ExpenseCardId.ShouldBe(9);
+        document.Status.ShouldBe(DocumentStatus.Posted);
+    }
+
+    [Test]
+    public void ExpenseCardOnlyInExpenseDocumentAndVatOnlyOnExpenseLine()
+    {
+        var collection = Draft(FinanceDocumentType.Collection);
+        collection.AddLine(FinanceAccountKind.Cash, 1, FinanceSide.Debit, 50m, isHeader: true);
+        collection.AddLine(FinanceAccountKind.Expense, 9, FinanceSide.Credit, 50m);
+        Should.Throw<DocumentPostingException>(() => collection.Post(Now)).Message.ShouldContain("Detay satırı");
+
+        var virement = Draft(FinanceDocumentType.Virement);
+        virement.AddLine(FinanceAccountKind.Cash, 1, FinanceSide.Credit, 50m);
+        virement.AddLine(FinanceAccountKind.Expense, 9, FinanceSide.Debit, 50m);
+        Should.Throw<DocumentPostingException>(() => virement.Post(Now));
+
+        var expense = Draft(FinanceDocumentType.Expense);
+        Should.Throw<DocumentPostingException>(() => expense.AddLine(FinanceAccountKind.Cash, 1, FinanceSide.Credit, 50m, isHeader: true, vatRate: 20m));
+
+        var customerPays = Draft(FinanceDocumentType.Expense);
+        customerPays.AddLine(FinanceAccountKind.Customer, 5, FinanceSide.Credit, 50m, isHeader: true);
+        customerPays.AddLine(FinanceAccountKind.Expense, 9, FinanceSide.Debit, 50m);
+        Should.Throw<DocumentPostingException>(() => customerPays.Post(Now)).Message.ShouldContain("Başlık satırı");
     }
 
     private static FinanceDocument Draft(FinanceDocumentType type) =>

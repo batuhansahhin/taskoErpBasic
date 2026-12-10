@@ -118,11 +118,11 @@ public class PartyTransactionsApiTests
 
         (await client.PostAsJsonAsync($"/api/Customers/{customerId}/opening-balance", new RecordCustomerOpeningBalanceCommand { CustomerId = customerId, Amount = 10000m }))
             .StatusCode.ShouldBe(HttpStatusCode.OK);
-        (await client.PostAsJsonAsync($"/api/Customers/{customerId}/collections", new RecordCustomerCollectionCommand { CustomerId = customerId, Amount = 4000m, PaymentMethod = PaymentMethod.Cash }))
+        (await client.PostAsJsonAsync($"/api/Customers/{customerId}/collections", new RecordCustomerCollectionCommand { CustomerId = customerId, Amount = 4000m, PaymentMethod = PaymentMethod.Cash, CashAccountId = await FinanceTestData.CashAccountIdAsync(client) }))
             .StatusCode.ShouldBe(HttpStatusCode.OK);
         (await client.PostAsJsonAsync($"/api/Suppliers/{supplierId}/opening-balance", new RecordSupplierOpeningBalanceCommand { SupplierId = supplierId, Amount = 3000m }))
             .StatusCode.ShouldBe(HttpStatusCode.OK);
-        (await client.PostAsJsonAsync($"/api/Suppliers/{supplierId}/payments", new RecordSupplierPaymentCommand { SupplierId = supplierId, Amount = 1000m, PaymentMethod = PaymentMethod.Cash }))
+        (await client.PostAsJsonAsync($"/api/Suppliers/{supplierId}/payments", new RecordSupplierPaymentCommand { SupplierId = supplierId, Amount = 1000m, PaymentMethod = PaymentMethod.Cash, CashAccountId = await FinanceTestData.CashAccountIdAsync(client) }))
             .StatusCode.ShouldBe(HttpStatusCode.OK);
 
         return (customerId, supplierId);

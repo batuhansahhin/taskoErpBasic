@@ -18,6 +18,9 @@ public record FinanceDocumentLineInput
     public bool IsHeader { get; init; }
 
     public string? Note { get; init; }
+
+    /// <summary>Yalnız masraf satırında; boşsa masraf kartının alış KDV oranı gelir.</summary>
+    public decimal? VatRate { get; init; }
 }
 
 public class FinanceDocumentLineInputValidator : AbstractValidator<FinanceDocumentLineInput>
@@ -30,5 +33,6 @@ public class FinanceDocumentLineInputValidator : AbstractValidator<FinanceDocume
         RuleFor(v => v.Amount).GreaterThan(0).WithMessage("Tutar sıfırdan büyük olmalı.")
             .PrecisionScale(18, 2, ignoreTrailingZeros: true).WithMessage("Tutar en fazla 2 ondalık olmalı.");
         RuleFor(v => v.Note).MaximumLength(250);
+        RuleFor(v => v.VatRate).InclusiveBetween(0, 100).When(v => v.VatRate is not null).WithMessage("KDV oranı 0 ile 100 arasında olmalı.");
     }
 }

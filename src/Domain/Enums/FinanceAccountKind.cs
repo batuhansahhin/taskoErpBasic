@@ -12,5 +12,8 @@ public enum FinanceAccountKind
 
     Cash = 3,
 
-    Bank = 4
+    Bank = 4,
+
+    /// <summary>Masraf kartı; yalnız masraf fişinin detayında.</summary>
+    Expense = 5
 }

@@ -18,6 +18,11 @@ public class RecordCustomerCollectionCommandValidator : AbstractValidator<Record
             .Must(method => method is PaymentMethod.Cash or PaymentMethod.Card)
             .WithMessage("Tahsilat nakit veya kart olmalı.");
 
+        RuleFor(v => v)
+            .Must(v => (v.CashAccountId is not null) ^ (v.BankAccountId is not null))
+            .WithName("CashAccountId")
+            .WithMessage("Tahsilatın gireceği kasa veya banka hesabını seçin (yalnız biri).");
+
         RuleFor(v => v.Note)
             .MaximumLength(500);
     }

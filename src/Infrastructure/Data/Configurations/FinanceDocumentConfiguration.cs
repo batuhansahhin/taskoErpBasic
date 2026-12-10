@@ -28,11 +28,14 @@ public class FinanceDocumentLineConfiguration : IEntityTypeConfiguration<Finance
         builder.Property(l => l.Debit).HasPrecision(18, 4);
         builder.Property(l => l.Credit).HasPrecision(18, 4);
         builder.Property(l => l.Note).HasMaxLength(250);
+        builder.Property(l => l.VatRate).HasPrecision(5, 2);
+        builder.Property(l => l.VatAmount).HasPrecision(18, 4);
         builder.Ignore(l => l.AccountId);
         builder.Ignore(l => l.Net);
         builder.HasOne(l => l.Customer).WithMany().HasForeignKey(l => l.CustomerId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne(l => l.Supplier).WithMany().HasForeignKey(l => l.SupplierId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne(l => l.CashAccount).WithMany().HasForeignKey(l => l.CashAccountId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne(l => l.BankAccount).WithMany().HasForeignKey(l => l.BankAccountId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(l => l.ExpenseCard).WithMany().HasForeignKey(l => l.ExpenseCardId).OnDelete(DeleteBehavior.Restrict);
     }
 }

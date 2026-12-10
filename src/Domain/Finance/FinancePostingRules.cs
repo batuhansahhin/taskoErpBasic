@@ -49,7 +49,9 @@ public static class FinancePostingRules
         [FinanceDocumentType.IncomingTransfer] = new([FinanceAccountKind.Bank], FinanceSide.Debit, Parties, RequiresBalance: true),
         [FinanceDocumentType.OutgoingTransfer] = new([FinanceAccountKind.Bank], FinanceSide.Credit, Parties, RequiresBalance: true),
         [FinanceDocumentType.Virement] = new([], null, All, RequiresBalance: true),
-        [FinanceDocumentType.Opening] = new([], null, All, RequiresBalance: false)
+        [FinanceDocumentType.Opening] = new([], null, All, RequiresBalance: false),
+        [FinanceDocumentType.Expense] = new(
+            [FinanceAccountKind.Cash, FinanceAccountKind.Bank, FinanceAccountKind.Supplier], FinanceSide.Credit, [FinanceAccountKind.Expense], RequiresBalance: true)
     };
 
     public static bool IsDefined(FinanceDocumentType type) => Rules.ContainsKey(type);

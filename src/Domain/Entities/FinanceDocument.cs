@@ -44,7 +44,8 @@ public class FinanceDocument : BaseAuditableEntity
         };
     }
 
-    public FinanceDocumentLine AddLine(FinanceAccountKind kind, int accountId, FinanceSide side, decimal amount, bool isHeader = false, string? note = null)
+    public FinanceDocumentLine AddLine(
+        FinanceAccountKind kind, int accountId, FinanceSide side, decimal amount, bool isHeader = false, string? note = null, decimal? vatRate = null)
     {
         if (Status != DocumentStatus.Draft)
         {
@@ -61,6 +62,16 @@ public class FinanceDocument : BaseAuditableEntity
             throw new DocumentPostingException("Satırda kart seçilmeli.");
         }
 
+        if (vatRate is decimal rate && (rate < 0 || rate > 100))
+        {
+            throw new DocumentPostingException("KDV oranı 0 ile 100 arasında olmalı.");
+        }
+
+        if (vatRate is not null && kind != FinanceAccountKind.Expense)
+        {
+            throw new DocumentPostingException("KDV yalnız masraf satırında girilir.");
+        }
+
         var line = new FinanceDocumentLine
         {
             AccountKind = kind,
@@ -69,6 +80,9 @@ public class FinanceDocument : BaseAuditableEntity
             SupplierId = kind == FinanceAccountKind.Supplier ? accountId : null,
             CashAccountId = kind == FinanceAccountKind.Cash ? accountId : null,
             BankAccountId = kind == FinanceAccountKind.Bank ? accountId : null,
+            ExpenseCardId = kind == FinanceAccountKind.Expense ? accountId : null,
+            VatRate = vatRate,
+            VatAmount = vatRate is decimal r ? decimal.Round(amount * r / (100 + r), 2, MidpointRounding.AwayFromZero) : null,
             Debit = side == FinanceSide.Debit ? amount : 0m,
             Credit = side == FinanceSide.Credit ? amount : 0m,
             Note = string.IsNullOrWhiteSpace(note) ? null : note.Trim()
@@ -127,7 +141,7 @@ public class FinanceDocument : BaseAuditableEntity
             var details = Lines.Where(line => !line.IsHeader).ToList();
             if (details.Count == 0)
             {
-                throw new DocumentPostingException("Fişte en az bir cari satırı olmalı.");
+                throw new DocumentPostingException(DocumentType == FinanceDocumentType.Expense ? "Fişte en az bir masraf satırı olmalı." : "Fişte en az bir cari satırı olmalı.");
             }
 
             if (details.Any(line => !rule.DetailKinds.Contains(line.AccountKind) || Side(line) != rule.DetailSide))

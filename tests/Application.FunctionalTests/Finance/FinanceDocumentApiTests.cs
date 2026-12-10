@@ -4,10 +4,15 @@ using Microsoft.Extensions.DependencyInjection;
 using Tasko.Application.Finance.BankAccounts;
 using Tasko.Application.Finance.Banks;
 using Tasko.Application.Finance.CashAccounts;
+using Tasko.Application.Finance.ExpenseCards;
 using Tasko.Application.Finance.FinanceDocuments;
 using Tasko.Application.Parties;
 using Tasko.Application.Parties.Customers.Commands.CreateCustomer;
+using Tasko.Application.Parties.Customers.Commands.RecordCustomerCollection;
+using Tasko.Application.Parties.Customers.Commands.RecordCustomerOpeningBalance;
 using Tasko.Application.Parties.Suppliers.Commands.CreateSupplier;
+using Tasko.Application.Parties.Suppliers.Commands.RecordSupplierOpeningBalance;
+using Tasko.Application.Parties.Suppliers.Commands.RecordSupplierPayment;
 using Tasko.Domain.Enums;
 using Tasko.Domain.Finance;
 using Tasko.Infrastructure.Data;
@@ -162,6 +167,117 @@ public class FinanceDocumentApiTests
     }
 
     [Test]
+    public async Task ExpenseCardTakes770CodeAndLocksAfterExpenseDocument()
+    {
+        using var client = await _factory.LoginAsAsync("Finance");
+        var form = await client.GetFromJsonAsync<ExpenseCardFormDto>("/api/ExpenseCards/form");
+        form!.NextCode.ShouldStartWith("770");
+        form.VatRates.ShouldBe([0m, 1m, 10m, 20m]);
+
+        (await client.PostAsJsonAsync("/api/ExpenseCards", new SaveExpenseCardCommand { Name = "Kira", PurchaseVatRate = 18m }))
+            .StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        var card = await CreateExpenseCardAsync(client, "Elektrik", 20m);
+        card.Code.ShouldBe(form.NextCode);
+        card.AccountCategory.ShouldBe("770");
+        var cash = await CreateCashAsync(client);
+
+        var id = await SaveAsync(client, FinanceDocumentType.Expense,
+            Line(FinanceAccountKind.Cash, cash.Id, FinanceSide.Credit, 240m, isHeader: true),
+            Line(FinanceAccountKind.Expense, card.Id, FinanceSide.Debit, 240m));
+        var detail = await client.GetFromJsonAsync<FinanceDocumentDetailDto>($"/api/FinanceDocuments/{id}");
+        detail!.DocumentNo.ShouldStartWith("MF");
+        var expenseLine = detail.Lines.Single(l => l.AccountKind == FinanceAccountKind.Expense);
+        expenseLine.VatRate.ShouldBe(20m, "boş KDV kartın alış KDV'sinden gelir");
+        expenseLine.VatAmount.ShouldBe(40m);
+        expenseLine.AccountName.ShouldBe("Elektrik");
+        await PostAsync(client, id);
+
+        (await client.GetFromJsonAsync<List<CashAccountDto>>("/api/CashAccounts"))!.Single().Balance.ShouldBe(-240m);
+        (await client.GetFromJsonAsync<List<ExpenseCardDto>>("/api/ExpenseCards"))!.Single().IsLocked.ShouldBeTrue();
+        (await client.DeleteAsync($"/api/ExpenseCards/{card.Id}")).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+
+        var unused = await CreateExpenseCardAsync(client, "Kırtasiye", 10m);
+        (await client.DeleteAsync($"/api/ExpenseCards/{unused.Id}")).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+    }
+
+    [Test]
+    public async Task ExpenseCardIsRejectedOutsideExpenseDocument()
+    {
+        using var client = await _factory.LoginAsAsync("Finance");
+        var cash = await CreateCashAsync(client);
+        var card = await CreateExpenseCardAsync(client, "Kira", 20m);
+
+        var response = await client.PostAsJsonAsync("/api/FinanceDocuments", Command(FinanceDocumentType.Payment,
+            Line(FinanceAccountKind.Cash, cash.Id, FinanceSide.Credit, 100m, isHeader: true),
+            Line(FinanceAccountKind.Expense, card.Id, FinanceSide.Debit, 100m)));
+
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    }
+
+    [Test]
+    public async Task CardCollectionAndPaymentGoThroughFinanceDocuments()
+    {
+        using var client = await _factory.LoginAsAsync("Finance");
+        var cash = await CreateCashAsync(client);
+        var bank = await CreateBankAccountAsync(client);
+        var customerId = await CreateCustomerAsync(client);
+        var supplierId = await CreateSupplierAsync(client);
+
+        (await client.PostAsJsonAsync($"/api/Customers/{customerId}/opening-balance", new RecordCustomerOpeningBalanceCommand { CustomerId = customerId, Amount = 500m }))
+            .StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await client.PostAsJsonAsync($"/api/Suppliers/{supplierId}/opening-balance", new RecordSupplierOpeningBalanceCommand { SupplierId = supplierId, Amount = 300m }))
+            .StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        var noAccount = await client.PostAsJsonAsync($"/api/Customers/{customerId}/collections", new RecordCustomerCollectionCommand
+        {
+            CustomerId = customerId, Amount = 10m, PaymentMethod = PaymentMethod.Cash
+        });
+        noAccount.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await noAccount.Content.ReadAsStringAsync()).ShouldContain("kasa veya banka");
+
+        var card = await client.PostAsJsonAsync($"/api/Customers/{customerId}/collections", new RecordCustomerCollectionCommand
+        {
+            CustomerId = customerId, Amount = 200m, PaymentMethod = PaymentMethod.Card, BankAccountId = bank.Id
+        });
+        card.StatusCode.ShouldBe(HttpStatusCode.OK, await card.Content.ReadAsStringAsync());
+        (await card.Content.ReadFromJsonAsync<CustomerBalanceDto>())!.Balance.ShouldBe(300m);
+
+        var payment = await client.PostAsJsonAsync($"/api/Suppliers/{supplierId}/payments", new RecordSupplierPaymentCommand
+        {
+            SupplierId = supplierId, Amount = 120m, PaymentMethod = PaymentMethod.Cash, CashAccountId = cash.Id
+        });
+        payment.StatusCode.ShouldBe(HttpStatusCode.OK, await payment.Content.ReadAsStringAsync());
+        (await payment.Content.ReadFromJsonAsync<SupplierBalanceDto>())!.Balance.ShouldBe(180m);
+
+        var documents = (await client.GetFromJsonAsync<List<FinanceDocumentListItemDto>>("/api/FinanceDocuments"))!;
+        documents.Select(d => d.DocumentType).OrderBy(t => t).ShouldBe(
+            [FinanceDocumentType.Payment, FinanceDocumentType.IncomingTransfer, FinanceDocumentType.Opening, FinanceDocumentType.Opening]);
+        documents.ShouldAllBe(d => d.Status == DocumentStatus.Posted);
+
+        (await client.GetFromJsonAsync<List<BankAccountDto>>("/api/BankAccounts"))!.Single().Balance.ShouldBe(200m);
+        (await client.GetFromJsonAsync<List<CashAccountDto>>("/api/CashAccounts"))!.Single().Balance.ShouldBe(-120m);
+
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        db.CustomerLedgerEntries.Where(e => e.CustomerId == customerId).ShouldAllBe(e => e.FinanceDocumentId != null);
+        db.SupplierLedgerEntries.Where(e => e.SupplierId == supplierId).ShouldAllBe(e => e.FinanceDocumentId != null);
+        db.CustomerLedgerEntries.Single(e => e.CustomerId == customerId && e.EntryType == CustomerLedgerEntryType.Collection)
+            .PaymentMethod.ShouldBe(PaymentMethod.Card);
+    }
+
+    [Test]
+    public async Task ExpenseCardsRequireFinanceRole()
+    {
+        using var clerk = await _factory.LoginAsAsync("StockClerk");
+
+        (await clerk.GetAsync("/api/ExpenseCards")).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await clerk.GetAsync("/api/ExpenseCards/form")).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await clerk.PostAsJsonAsync("/api/ExpenseCards", new SaveExpenseCardCommand { Name = "Kira" })).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await clerk.PutAsJsonAsync("/api/ExpenseCards/1", new SaveExpenseCardCommand { Name = "Kira" })).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await clerk.DeleteAsync("/api/ExpenseCards/1")).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+    }
+
+    [Test]
     public async Task FinanceDocumentsRequireFinanceRole()
     {
         using var clerk = await _factory.LoginAsAsync("StockClerk");
@@ -214,6 +330,13 @@ public class FinanceDocumentApiTests
         });
         response.StatusCode.ShouldBe(HttpStatusCode.Created, await response.Content.ReadAsStringAsync());
         return (await response.Content.ReadFromJsonAsync<BankAccountDto>())!;
+    }
+
+    private static async Task<ExpenseCardDto> CreateExpenseCardAsync(HttpClient client, string name, decimal vatRate)
+    {
+        var response = await client.PostAsJsonAsync("/api/ExpenseCards", new SaveExpenseCardCommand { Name = name, PurchaseVatRate = vatRate });
+        response.StatusCode.ShouldBe(HttpStatusCode.Created, await response.Content.ReadAsStringAsync());
+        return (await response.Content.ReadFromJsonAsync<ExpenseCardDto>())!;
     }
 
     private static async Task<int> CreateCustomerAsync(HttpClient client)

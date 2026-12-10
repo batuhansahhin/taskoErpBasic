@@ -51,6 +51,10 @@ public class FinanceDocumentLineDto
 
     public decimal Credit { get; init; }
 
+    public decimal? VatRate { get; init; }
+
+    public decimal? VatAmount { get; init; }
+
     public string? Note { get; init; }
 }
 
@@ -141,18 +145,22 @@ public class GetFinanceDocumentQueryHandler : IRequestHandler<GetFinanceDocument
                     .Select(l => new FinanceDocumentLineDto
                     {
                         AccountKind = l.AccountKind,
-                        AccountId = l.CustomerId ?? l.SupplierId ?? l.CashAccountId ?? l.BankAccountId ?? 0,
+                        AccountId = l.CustomerId ?? l.SupplierId ?? l.CashAccountId ?? l.BankAccountId ?? l.ExpenseCardId ?? 0,
                         AccountCode = l.Customer != null ? l.Customer.Code
                             : l.Supplier != null ? l.Supplier.Code
                             : l.CashAccount != null ? l.CashAccount.Code
-                            : l.BankAccount != null ? l.BankAccount.Code : string.Empty,
+                            : l.BankAccount != null ? l.BankAccount.Code
+                            : l.ExpenseCard != null ? l.ExpenseCard.Code : string.Empty,
                         AccountName = l.Customer != null ? l.Customer.Name
                             : l.Supplier != null ? l.Supplier.Name
                             : l.CashAccount != null ? l.CashAccount.Name
-                            : l.BankAccount != null ? l.BankAccount.Name : string.Empty,
+                            : l.BankAccount != null ? l.BankAccount.Name
+                            : l.ExpenseCard != null ? l.ExpenseCard.Name : string.Empty,
                         IsHeader = l.IsHeader,
                         Debit = l.Debit,
                         Credit = l.Credit,
+                        VatRate = l.VatRate,
+                        VatAmount = l.VatAmount,
                         Note = l.Note
                     })
                     .ToList()
