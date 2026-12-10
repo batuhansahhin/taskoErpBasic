@@ -57,7 +57,11 @@ const typeOrder: FinanceDocumentType[] = [
   'Virement',
   'Opening',
   'Expense',
+  'ExpenseRefund',
 ];
+
+/** Masraf kartlı fişler: detayda masraf kartı ve bilgi amaçlı KDV. */
+const isExpenseType = (type: FinanceDocumentType) => type === 'Expense' || type === 'ExpenseRefund';
 
 const typeLabels: Record<FinanceDocumentType, string> = {
   Collection: 'Tahsilat Makbuzu',
@@ -67,6 +71,7 @@ const typeLabels: Record<FinanceDocumentType, string> = {
   Virement: 'Virman',
   Opening: 'Cari Devir',
   Expense: 'Masraf Fişi',
+  ExpenseRefund: 'Masraf İadesi',
 };
 
 const rules: Record<FinanceDocumentType, TypeRule> = {
@@ -97,6 +102,10 @@ const rules: Record<FinanceDocumentType, TypeRule> = {
   Expense: {
     headerKinds: ['Cash', 'Bank', 'Supplier'], headerSide: 'Credit', detailKinds: ['Expense'], requiresBalance: true,
     hint: 'Gider ödemesi: kasa, banka veya tedarikçi alacak; masraf kartı borç. Tutar KDV dahildir, KDV bilgi amaçlı ayrılır.',
+  },
+  ExpenseRefund: {
+    headerKinds: ['Cash', 'Bank', 'Supplier', 'Customer'], headerSide: 'Debit', detailKinds: ['Expense'], requiresBalance: true,
+    hint: 'Geri gelen gider (ör. pazaryerinin iade ettiği komisyon): kasa, banka, tedarikçi veya müşteri borç; masraf kartı alacak.',
   },
 };
 
@@ -166,7 +175,7 @@ function blankDraft(type: FinanceDocumentType): Draft {
     description: '',
     headerKind: rule.headerKinds[0] ?? 'Cash',
     headerAccountId: null,
-    lines: [blankLine(rule.detailKinds[0], type === 'Expense' ? '20' : '')],
+    lines: [blankLine(rule.detailKinds[0], isExpenseType(type) ? '20' : '')],
   };
 }
 
@@ -711,7 +720,7 @@ export function FinanceDocumentsPage() {
                         <th className="text-end" style={{ minWidth: 120 }}>Alacak</th>
                       </>
                     )}
-                    {draft.documentType === 'Expense' && <th className="text-end" style={{ minWidth: 90 }}>KDV %</th>}
+                    {isExpenseType(draft.documentType) && <th className="text-end" style={{ minWidth: 90 }}>KDV %</th>}
                     <th style={{ minWidth: 160 }}>Satır Notu</th>
                     {!readOnly && <th style={{ width: 40 }} />}
                   </tr>
@@ -788,7 +797,7 @@ export function FinanceDocumentsPage() {
                           </td>
                         </>
                       )}
-                      {draft.documentType === 'Expense' && (
+                      {isExpenseType(draft.documentType) && (
                         <td>
                           <CFormSelect
                             size="sm"
@@ -841,7 +850,7 @@ export function FinanceDocumentsPage() {
                   className="tasko-btn-outline"
                   onClick={() => setDraft(current => ({
                     ...current,
-                    lines: [...current.lines, blankLine(rules[current.documentType].detailKinds[0], current.documentType === 'Expense' ? '20' : '')],
+                    lines: [...current.lines, blankLine(rules[current.documentType].detailKinds[0], isExpenseType(current.documentType) ? '20' : '')],
                   }))}
                 >
                   <Plus size={14} aria-hidden="true" />
@@ -854,7 +863,7 @@ export function FinanceDocumentsPage() {
                 {rule.requiresBalance && !rule.headerSide && (
                   <span className={difference === 0 ? 'text-success' : 'text-danger'}>Fark: <strong>{money(difference)}</strong></span>
                 )}
-                {draft.documentType === 'Expense' && <span>İçindeki KDV: <strong>{money(vatTotal)}</strong></span>}
+                {isExpenseType(draft.documentType) && <span>İçindeki KDV: <strong>{money(vatTotal)}</strong></span>}
               </div>
             </div>
           </div>

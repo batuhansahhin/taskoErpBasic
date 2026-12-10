@@ -146,7 +146,7 @@ public class FinanceDocument : BaseAuditableEntity
             var details = Lines.Where(line => !line.IsHeader).ToList();
             if (details.Count == 0)
             {
-                throw new DocumentPostingException(DocumentType == FinanceDocumentType.Expense ? "Fişte en az bir masraf satırı olmalı." : "Fişte en az bir cari satırı olmalı.");
+                throw new DocumentPostingException(DocumentType is FinanceDocumentType.Expense or FinanceDocumentType.ExpenseRefund ? "Fişte en az bir masraf satırı olmalı." : "Fişte en az bir cari satırı olmalı.");
             }
 
             if (details.Any(line => !rule.DetailKinds.Contains(line.AccountKind) || Side(line) != rule.DetailSide))

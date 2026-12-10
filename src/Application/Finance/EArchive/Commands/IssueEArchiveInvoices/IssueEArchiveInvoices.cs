@@ -1,6 +1,7 @@
 using Tasko.Application.Common;
 using Tasko.Application.Common.Interfaces;
 using Tasko.Application.Common.Security;
+using Tasko.Domain.Entities;
 using Tasko.Domain.Enums;
 using FluentValidation.Results;
 using ValidationException = Tasko.Application.Common.Exceptions.ValidationException;
@@ -59,71 +60,53 @@ public class IssueEArchiveInvoicesCommandHandler : IRequestHandler<IssueEArchive
     {
         var companyId = await CompanyScope.RequireIdAsync(_context, cancellationToken);
         var provider = _providers.SingleOrDefault(item => item.Provider == request.Provider)
-            ?? throw new ValidationException([new ValidationFailure(nameof(request.Provider), "E-arşiv sağlayıcısı yok.")]);
-        var credential = await _context.EArchiveCredentials.AsNoTracking()
-            .SingleOrDefaultAsync(item => item.CompanyId == companyId && item.Provider == request.Provider, cancellationToken);
-        EArchiveConnection? connection = credential is null
-            ? null
-            : new EArchiveConnection(
-                credential.BaseUrl,
-                _secrets.Unprotect(credential.ApiKey),
-                _secrets.Unprotect(credential.ApiSecret),
-                credential.CompanyOrSupplierId);
+            ?? throw Invalid(nameof(request.Provider), "E-arşiv sağlayıcısı yok.");
+        var connection = await EArchiveDocuments.ConnectionAsync(_context, _secrets, companyId, request.Provider, cancellationToken);
 
+        var ids = request.DocumentIds.Distinct().ToList();
         var documents = await _context.StockDocuments
             .Include(document => document.Lines)
             .ThenInclude(line => line.StockCard)
-            .Where(document => document.CompanyId == companyId && request.DocumentIds.Contains(document.Id))
+            .Where(document => document.CompanyId == companyId && ids.Contains(document.Id))
             .ToListAsync(cancellationToken);
-        if (documents.Count != request.DocumentIds.Distinct().Count())
+        if (documents.Count != ids.Count)
         {
-            throw new ValidationException([new ValidationFailure(nameof(request.DocumentIds), "Belge bulunamadı.")]);
+            throw Invalid(nameof(request.DocumentIds), "Belge bulunamadı.");
+        }
+
+        var eligible = await EArchiveDocuments.Eligible(_context, companyId)
+            .Where(document => ids.Contains(document.Id))
+            .Select(document => document.Id)
+            .ToListAsync(cancellationToken);
+
+        // Önce hepsi doğrulanır; sağlayıcıya yalnız geçerli bir istek gider.
+        foreach (var document in documents)
+        {
+            if (document.IsInvoiced)
+            {
+                throw Invalid(nameof(request.DocumentIds), $"{document.DocumentNo} zaten faturalandı.");
+            }
+
+            if (!eligible.Contains(document.Id))
+            {
+                throw Invalid(nameof(request.DocumentIds), Reason(document));
+            }
         }
 
         var issued = new List<IssuedEArchiveInvoiceDto>();
-        foreach (var document in documents)
+        foreach (var document in documents.OrderBy(item => item.DocumentType == StockDocumentType.ReturnIn).ThenBy(item => item.Id))
         {
-            if (document.Status != DocumentStatus.Posted
-                || document.DocumentType != StockDocumentType.MarketplaceSale)
-            {
-                throw new ValidationException([new ValidationFailure(nameof(request.DocumentIds), $"{document.DocumentNo} faturalanacak bir satış değil.")]);
-            }
-
-            if (document.IsInvoiced)
-            {
-                throw new ValidationException([new ValidationFailure(nameof(request.DocumentIds), $"{document.DocumentNo} zaten faturalandı.")]);
-            }
-
-            if (document.DocumentType == StockDocumentType.MarketplaceSale)
-            {
-                var shipped = await _context.MarketplaceOrders.AnyAsync(
-                    order => order.StockDocumentId == document.Id && order.Status == MarketplaceOrderStatus.Shipped,
-                    cancellationToken);
-                if (!shipped)
-                {
-                    throw new ValidationException([new ValidationFailure(nameof(request.DocumentIds), $"{document.DocumentNo} kargolanmadan faturalanmaz.")]);
-                }
-            }
-
-            var cancelled = await _context.MarketplaceOrders.AnyAsync(
-                order => order.StockDocumentId == document.Id && order.Status == MarketplaceOrderStatus.Cancelled,
-                cancellationToken);
-            if (cancelled)
-            {
-                throw new ValidationException([new ValidationFailure(nameof(request.DocumentIds), $"{document.DocumentNo} iptal sipariş faturalanmaz.")]);
-            }
-
-            var customerName = await _context.MarketplaceOrders
-                .Where(order => order.StockDocumentId == document.Id)
-                .Select(order => order.CustomerName)
-                .FirstOrDefaultAsync(cancellationToken);
+            var reference = document.SourceDocumentId is int sourceId && document.DocumentType == StockDocumentType.ReturnIn
+                ? await _context.StockDocuments.AsNoTracking().Where(source => source.Id == sourceId).Select(source => source.InvoiceNo).SingleOrDefaultAsync(cancellationToken)
+                : null;
             var draft = new EArchiveDraft(
                 document.DocumentNo,
                 document.DocumentType,
                 document.DocumentDate,
-                string.IsNullOrWhiteSpace(customerName) ? "Perakende" : customerName,
-                document.Lines.Sum(line => line.Quantity * line.UnitPrice),
-                document.Lines.Select(line => new EArchiveDraftLine(line.StockCard.Name, line.Quantity, line.UnitPrice)).ToList());
+                await EArchiveDocuments.CustomerNameAsync(_context, document, cancellationToken),
+                decimal.Round(document.Lines.Sum(line => line.Quantity * line.UnitPrice), 2, MidpointRounding.AwayFromZero),
+                document.Lines.Select(line => new EArchiveDraftLine(line.StockCard.Name, line.Quantity, line.UnitPrice)).ToList(),
+                reference);
             string invoiceNo;
             try
             {
@@ -131,22 +114,22 @@ public class IssueEArchiveInvoicesCommandHandler : IRequestHandler<IssueEArchive
             }
             catch (InvalidOperationException ex)
             {
-                throw new ValidationException([new ValidationFailure(nameof(request.Provider), ex.Message)]);
+                // Önceki belgeler kaydedildi; hata yalnız bu ve sonraki belgeleri havuzda bırakır.
+                throw Invalid(nameof(request.Provider), issued.Count == 0 ? ex.Message : $"{document.DocumentNo}: {ex.Message} ({issued.Count} belge faturalandı.)");
             }
 
-            var isDemo = invoiceNo.StartsWith("EA-DEMO-", StringComparison.OrdinalIgnoreCase);
-            if (isDemo)
+            if (invoiceNo.StartsWith("EA-DEMO-", StringComparison.OrdinalIgnoreCase))
             {
                 // Demo numbers must never look like a sealed production invoice.
-                throw new ValidationException([new ValidationFailure(
-                    nameof(request.Provider),
-                    "E-arşiv API anahtarı yok. Sağlayıcı anahtarını kaydedin (demo fatura numarası üretimi kapalı).")]);
+                throw Invalid(nameof(request.Provider), "E-arşiv API anahtarı yok. Sağlayıcı anahtarını kaydedin (demo fatura numarası üretimi kapalı).");
             }
 
             document.IsInvoiced = true;
             document.InvoiceNo = invoiceNo;
             document.EArchiveProvider = request.Provider;
             document.InvoicedAt = _timeProvider.GetUtcNow();
+            // Tek fatura: kesilen her fatura hemen kaydedilir; sonraki belgede hata çıkarsa bu numara kaybolmaz.
+            await _context.SaveChangesAsync(cancellationToken);
             issued.Add(new IssuedEArchiveInvoiceDto
             {
                 DocumentId = document.Id,
@@ -156,7 +139,17 @@ public class IssueEArchiveInvoicesCommandHandler : IRequestHandler<IssueEArchive
             });
         }
 
-        await _context.SaveChangesAsync(cancellationToken);
         return issued;
     }
+
+    private static string Reason(StockDocument document) => document.DocumentType switch
+    {
+        StockDocumentType.MarketplaceSale => $"{document.DocumentNo} kargolanmadan veya iptal edilmiş siparişte faturalanmaz.",
+        StockDocumentType.ReturnIn => $"{document.DocumentNo} iadesinin bağlı olduğu satış faturalanmadan iade faturası kesilmez.",
+        _ when document.Status != DocumentStatus.Posted => $"{document.DocumentNo} işlenmemiş belge faturalanmaz.",
+        _ => $"{document.DocumentNo} faturalanacak bir satış veya iade değil."
+    };
+
+    private static ValidationException Invalid(string property, string message) =>
+        new([new ValidationFailure(property, message)]);
 }

@@ -41,7 +41,8 @@ export type FinanceDocumentType =
   | 'OutgoingTransfer'
   | 'Virement'
   | 'Opening'
-  | 'Expense';
+  | 'Expense'
+  | 'ExpenseRefund';
 
 /** Finans fişi satırının kartı (backend `FinanceAccountKind`). */
 export type FinanceAccountKind = 'Customer' | 'Supplier' | 'Cash' | 'Bank' | 'Expense';

@@ -17,7 +17,9 @@ public class CreateStockEntryCommandValidator : AbstractValidator<CreateStockEnt
             .Must(DocumentPostingRules.IsDefined)
             .WithMessage("Belge tipi için işleme kuralı yok.")
             .NotEqual(StockDocumentType.StoreSale)
-            .WithMessage("Satış fişi Mağaza Satışı ekranından oluşturulur.");
+            .WithMessage("Satış fişi Mağaza Satışı ekranından oluşturulur.")
+            .NotEqual(StockDocumentType.ReturnIn)
+            .WithMessage("İade fişi İade İşlemleri'nden satış belgesine bağlı açılır.");
 
         RuleFor(v => v.DocumentDate)
             .Must(date => date != default)

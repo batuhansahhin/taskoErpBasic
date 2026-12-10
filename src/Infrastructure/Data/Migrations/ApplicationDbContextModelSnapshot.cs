@@ -2378,6 +2378,10 @@ namespace Tasko.Infrastructure.Data.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("CancelledInvoiceNo")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
                     b.Property<int>("CompanyId")
                         .HasColumnType("int");
 
@@ -2408,6 +2412,9 @@ namespace Tasko.Infrastructure.Data.Migrations
                     b.Property<int?>("EArchiveProvider")
                         .HasColumnType("int");
 
+                    b.Property<DateTimeOffset?>("InvoiceCancelledAt")
+                        .HasColumnType("datetimeoffset");
+
                     b.Property<string>("InvoiceNo")
                         .HasMaxLength(32)
                         .HasColumnType("nvarchar(32)");
@@ -2434,6 +2441,9 @@ namespace Tasko.Infrastructure.Data.Migrations
                     b.Property<DateTimeOffset?>("PostedAt")
                         .HasColumnType("datetimeoffset");
 
+                    b.Property<int?>("SourceDocumentId")
+                        .HasColumnType("int");
+
                     b.Property<int>("Status")
                         .HasColumnType("int");
 
@@ -2450,11 +2460,17 @@ namespace Tasko.Infrastructure.Data.Migrations
 
                     b.HasIndex("CustomerId");
 
+                    b.HasIndex("SourceDocumentId");
+
                     b.HasIndex("SupplierId");
 
                     b.HasIndex("TargetWarehouseId");
 
                     b.HasIndex("WarehouseId");
+
+                    b.HasIndex("CompanyId", "InvoiceNo")
+                        .IsUnique()
+                        .HasFilter("[InvoiceNo] IS NOT NULL");
 
                     b.HasIndex("CompanyId", "DocumentType", "DocumentNo")
                         .IsUnique();
@@ -3858,6 +3874,11 @@ namespace Tasko.Infrastructure.Data.Migrations
                     b.HasOne("Tasko.Domain.Entities.Customer", null)
                         .WithMany()
                         .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Tasko.Domain.Entities.StockDocument", null)
+                        .WithMany()
+                        .HasForeignKey("SourceDocumentId")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("Tasko.Domain.Entities.Supplier", null)

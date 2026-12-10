@@ -70,11 +70,12 @@ Basic: kart ve belge no türü başına otomatik bir artar ve tekildir. Biçim `
 | IBAN | Zorunlu ve firma içinde tekil |
 | E-belge bayrağı | Banka hesabı `E-Belge = Evet` ise banka bilgisi e-arşiv çıktısına eklenir |
 | Mağaza satışı | Satış fişi (`StoreSale`, önek `SF`): stok ve hizmet kartı satırları, fiyat ve KDV karttan (fiyat KDV dahil, satırda değiştirilebilir). Hizmet satırı yalnız satış fişinde kullanılır, stok düşmez. Ödeme Nakit → nakit kasa (Tahsilat Makbuzu), Kart → banka (Gelen Havale), Veresiye → müşteri cari; ödemeler toplamı satış tutarına eşit olmalı. Müşteri seçilmezse sistem kartı `Perakende Müşteri` kullanılır (silinmez, pasife alınmaz, veresiye kabul etmez). Stok, cari, kasa/banka tek transaction'da yazılır; tamamlanan satış değiştirilmez/silinmez. Yazar kasa / POS entegrasyonu yoktur; gün sonu kasa kapanışı yoktur |
+| Satış iadesi | İade fişi (`ReturnIn`) işlenmiş mağaza, vitrin veya pazaryeri satışına bağlanır; miktar satılan − önceki iadelerle sınırlıdır. Tutar satışın müşterisine iade alacağı olarak yazılır (kargo ve indirim oransal); para iadesi Finans Fişleri'nden yapılır. Hasarlı iade stoğa girip fireyle düşer. Pazaryeri iadesinde kesintinin aynı orandaki kısmı masraf iadesiyle geri döner; kargodan sonra gelen iptal aynı yolu kullanır |
 | Vitrin satışı | Sipariş, satış belgesi (stok çıkışı), kupon ve ödeme oturumu tek transaction'da yazılır. Kart veya havale ödemesi onaylanınca satış `Perakende Müşteri` carisine borç, tahsilat vitrin tahsilat banka hesabına Gelen Havale olarak işlenir; bir sipariş bir kez işlenir. Tahsilat bankası seçilmemişse kart/havale ile sipariş alınmaz. 30 dakikada tamamlanmayan kart ödemesi siparişi iptal eder; stok ve kupon geri döner. Ödemesi alınmamış sipariş paketlenmez ve sevk edilmez. Kart ödemesi (PayTR) yalnız imzalı sağlayıcı bildirimiyle ve tutar tutarsa onaylanır; tarayıcı dönüşü yalnız durumu okur. Teslimat: Kargo (yeni siparişe varsayılan aktif taşıyıcı atanır, sevk öncesi değiştirilir; takip linki `{kod}` kalıbından) veya ayarla açılan Mağazadan Teslim (kargo ücreti ve taşıyıcı yok) |
 
 ## 6. Gelir / gider ve finans fişleri
 
-Masraf kartı miktar takibi yapmaz. Alanlar: kod/ad, gider çalışır, alış KDV. Masraf kartı yalnız masraf fişinde seçilir; hareket görmüş kart silinmez.
+Masraf kartı miktar takibi yapmaz. Alanlar: kod/ad, gider çalışır, alış KDV. Masraf kartı yalnız masraf fişinde ve masraf iadesinde seçilir; hareket görmüş kart silinmez.
 
 | Fiş | Başlık kartı | Detay kartları |
 |---|---|---|
@@ -83,6 +84,7 @@ Masraf kartı miktar takibi yapmaz. Alanlar: kod/ad, gider çalışır, alış K
 | Gelen havale | Banka borç | Alacak |
 | Gönderilen havale | Banka alacak | Borç |
 | Masraf fişi (detayda KDV) | Alacak | Borç |
+| Masraf iadesi (ör. pazaryerinin geri verdiği komisyon) | Borç | Alacak |
 | Virman | Borç | Alacak |
 | Cari devir fişi | Müşteri, tedarikçi, kasa, banka açılış bakiyesi borç/alacak | — |
 

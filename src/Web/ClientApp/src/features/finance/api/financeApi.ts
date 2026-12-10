@@ -188,6 +188,8 @@ export type EArchivePoolItem = {
   id: number;
   documentNo: string;
   documentType: StockDocumentType;
+  /** Mağaza, Vitrin, pazaryeri adı veya İade. */
+  channel: string;
   documentDate: string;
   customerName: string;
   total: number;
@@ -195,6 +197,9 @@ export type EArchivePoolItem = {
   invoiceNo?: string | null;
   provider?: EArchiveProvider | null;
   isDemo: boolean;
+  sourceDocumentNo?: string | null;
+  sourceInvoiceNo?: string | null;
+  cancelledInvoiceNo?: string | null;
 };
 
 export type IssuedEArchiveInvoice = {
@@ -284,6 +289,11 @@ export function listEArchivePool(invoiced: boolean) {
 
 export function issueEArchiveInvoices(body: unknown) {
   return http<IssuedEArchiveInvoice[]>('/api/e-archive-invoices', { method: 'POST', body: JSON.stringify(body) });
+}
+
+/** Sprint 9.2: kesilmiş faturayı sağlayıcıda iptal eder; belge havuza döner. */
+export function cancelEArchiveInvoice(documentId: number, reason: string | null) {
+  return http(`/api/e-archive-invoices/${documentId}/cancel`, { method: 'POST', body: JSON.stringify({ reason }) });
 }
 
 export function listEArchiveCredentials() {

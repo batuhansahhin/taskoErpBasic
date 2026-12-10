@@ -107,15 +107,7 @@ public abstract class EArchiveProviderBase : IEArchiveInvoiceProvider
 
     public async Task<string> IssueAsync(EArchiveDraft draft, EArchiveConnection? connection, CancellationToken cancellationToken)
     {
-        var account = connection is null
-            ? Account
-            : new EArchiveAccount
-            {
-                BaseUrl = string.IsNullOrWhiteSpace(connection.BaseUrl) ? Account.BaseUrl : connection.BaseUrl,
-                ApiKey = connection.ApiKey,
-                ApiSecret = connection.ApiSecret,
-                CompanyOrSupplierId = connection.CompanyOrSupplierId
-            };
+        var account = Resolve(connection);
         if (string.IsNullOrWhiteSpace(account.ApiKey))
         {
             if (_options.AllowDemoInvoiceNumbers)
@@ -133,22 +125,11 @@ public abstract class EArchiveProviderBase : IEArchiveInvoiceProvider
             documentDate = draft.DocumentDate.ToString("yyyy-MM-dd"),
             customerName = draft.CustomerName,
             total = draft.Total,
+            // İade belgesinde bağlı satış faturasının numarası (Sprint 9.2).
+            referenceInvoiceNo = draft.ReferenceInvoiceNo,
             lines = draft.Lines.Select(line => new { name = line.Name, quantity = line.Quantity, unitPrice = line.UnitPrice })
         };
-        using var request = new HttpRequestMessage(HttpMethod.Post, Url(account))
-        {
-            Content = JsonContent.Create(payload)
-        };
-        request.Headers.Accept.ParseAdd("application/json");
-        Authorize(request, account);
-        using var response = await _httpClientFactory.CreateClient(ClientName).SendAsync(request, cancellationToken);
-        var body = await response.Content.ReadAsStringAsync(cancellationToken);
-        if (!response.IsSuccessStatusCode)
-        {
-            var detail = body.Length > 240 ? body[..240] : body;
-            throw new InvalidOperationException($"E-arşiv yanıtı {(int)response.StatusCode}: {detail}");
-        }
-
+        var body = await SendAsync(account, Url(account), payload, cancellationToken);
         using var document = JsonDocument.Parse(string.IsNullOrWhiteSpace(body) ? "{}" : body);
         foreach (var name in new[] { "invoiceNumber", "invoiceNo", "ettn" })
         {
@@ -163,5 +144,60 @@ public abstract class EArchiveProviderBase : IEArchiveInvoiceProvider
         }
 
         throw new InvalidOperationException("E-arşiv fatura numarası dönmedi.");
+    }
+
+    /// <summary>
+    /// Sprint 9.2: faturayı sağlayıcıda iptal eder. Adres, fatura kesme adresinin altında genel bir kalıptır
+    /// (<c>{fatura adresi}/{numara}/cancel</c>); sağlayıcının gerçek iptal sözleşmesi doğrulanmadı.
+    /// </summary>
+    public async Task CancelAsync(EArchiveCancellation cancellation, EArchiveConnection? connection, CancellationToken cancellationToken)
+    {
+        var account = Resolve(connection);
+        if (string.IsNullOrWhiteSpace(account.ApiKey))
+        {
+            if (_options.AllowDemoInvoiceNumbers && cancellation.InvoiceNo.StartsWith("EA-DEMO-", StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+
+            throw new InvalidOperationException("E-arşiv API anahtarı yok. Sağlayıcı anahtarını kaydedin.");
+        }
+
+        var url = $"{Url(account)}/{Uri.EscapeDataString(cancellation.InvoiceNo)}/cancel";
+        await SendAsync(account, url, new
+        {
+            invoiceNo = cancellation.InvoiceNo,
+            documentNo = cancellation.DocumentNo,
+            reason = cancellation.Reason
+        }, cancellationToken);
+    }
+
+    private EArchiveAccount Resolve(EArchiveConnection? connection) => connection is null
+        ? Account
+        : new EArchiveAccount
+        {
+            BaseUrl = string.IsNullOrWhiteSpace(connection.BaseUrl) ? Account.BaseUrl : connection.BaseUrl,
+            ApiKey = connection.ApiKey,
+            ApiSecret = connection.ApiSecret,
+            CompanyOrSupplierId = connection.CompanyOrSupplierId
+        };
+
+    private async Task<string> SendAsync(EArchiveAccount account, string url, object payload, CancellationToken cancellationToken)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, url)
+        {
+            Content = JsonContent.Create(payload)
+        };
+        request.Headers.Accept.ParseAdd("application/json");
+        Authorize(request, account);
+        using var response = await _httpClientFactory.CreateClient(ClientName).SendAsync(request, cancellationToken);
+        var body = await response.Content.ReadAsStringAsync(cancellationToken);
+        if (!response.IsSuccessStatusCode)
+        {
+            var detail = body.Length > 240 ? body[..240] : body;
+            throw new InvalidOperationException($"E-arşiv yanıtı {(int)response.StatusCode}: {detail}");
+        }
+
+        return body;
     }
 }

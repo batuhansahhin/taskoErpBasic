@@ -25,6 +25,9 @@ public class StockDocument : BaseAuditableEntity
 
     public int? SupplierId { get; set; }
 
+    /// <summary>İade fişinin bağlı olduğu satış belgesi (Sprint 9.1). Satıştan iade bu belgenin satırlarıyla sınırlıdır.</summary>
+    public int? SourceDocumentId { get; set; }
+
     /// <summary>Belge oluşurken cari kartın birincil adresinden kopyalanır.</summary>
     public string? PartyAddressText { get; set; }
 
@@ -37,6 +40,11 @@ public class StockDocument : BaseAuditableEntity
     public string? InvoiceNo { get; set; }
 
     public EArchiveProvider? EArchiveProvider { get; set; }
+
+    /// <summary>Sprint 9.2: son iptal edilen e-arşiv fatura numarası; iptalden sonra belge havuza döner.</summary>
+    public string? CancelledInvoiceNo { get; set; }
+
+    public DateTimeOffset? InvoiceCancelledAt { get; set; }
 
     public DateTimeOffset? InvoicedAt { get; set; }
 

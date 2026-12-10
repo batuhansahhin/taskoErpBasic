@@ -445,10 +445,6 @@ export function recordWaste(body: unknown) {
   return http<StockMovementResult>('/api/StockAdjustments/waste', { method: 'POST', body: JSON.stringify(body) });
 }
 
-export function recordReturn(body: unknown) {
-  return http<StockMovementResult>('/api/StockAdjustments/returns', { method: 'POST', body: JSON.stringify(body) });
-}
-
 export function recordCount(body: unknown) {
   return http<StockMovementResult>('/api/StockAdjustments/counts', { method: 'POST', body: JSON.stringify(body) });
 }

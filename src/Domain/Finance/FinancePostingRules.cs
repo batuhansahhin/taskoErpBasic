@@ -52,7 +52,9 @@ public static class FinancePostingRules
         [FinanceDocumentType.Opening] = new([], null, All, RequiresBalance: false),
         // Müşteri başlığı (Sprint 8.3): pazaryeri komisyon/kargo kesintisi pazaryeri carisinden düşülür.
         [FinanceDocumentType.Expense] = new(
-            [FinanceAccountKind.Cash, FinanceAccountKind.Bank, FinanceAccountKind.Supplier, FinanceAccountKind.Customer], FinanceSide.Credit, [FinanceAccountKind.Expense], RequiresBalance: true)
+            [FinanceAccountKind.Cash, FinanceAccountKind.Bank, FinanceAccountKind.Supplier, FinanceAccountKind.Customer], FinanceSide.Credit, [FinanceAccountKind.Expense], RequiresBalance: true),
+        [FinanceDocumentType.ExpenseRefund] = new(
+            [FinanceAccountKind.Cash, FinanceAccountKind.Bank, FinanceAccountKind.Supplier, FinanceAccountKind.Customer], FinanceSide.Debit, [FinanceAccountKind.Expense], RequiresBalance: true)
     };
 
     public static bool IsDefined(FinanceDocumentType type) => Rules.ContainsKey(type);
@@ -72,6 +74,7 @@ public static class FinancePostingRules
         FinanceDocumentType.Virement => "Virement",
         FinanceDocumentType.Opening => "OpeningBalance",
         FinanceDocumentType.Expense => "Expense",
+        FinanceDocumentType.ExpenseRefund => "ExpenseRefund",
         _ => throw new DocumentPostingException($"Finans fişi tipi için numara serisi yok: {type}.")
     };
 }
