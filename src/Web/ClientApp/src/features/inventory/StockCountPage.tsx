@@ -1,15 +1,20 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
-import { CButton, CCol, CFormInput, CFormLabel, CFormSelect, CRow, CTable } from '@coreui/react';
-import { CheckCircle2, Plus, Trash2 } from 'lucide-react';
+import { CAlert, CButton, CCol, CFormInput, CFormLabel, CFormSelect, CRow, CTable } from '@coreui/react';
+import { CheckCircle2, Download, Eye, FileSpreadsheet, Plus, Trash2, Upload } from 'lucide-react';
 import { useUiPreferences } from '../../components/UiPreferencesContext';
 import { ErpFormShell, type ErpListColumn, ErpListView, ErpStatusBadge } from '../../shared/components/coreui';
 import { errorText } from '../../shared/api/httpClient';
 import {
   type StockEntryCardLookup,
+  type StockEntryDetail,
+  type StockEntryExcelError,
   type StockEntryListItem,
   type StockEntryLookups,
+  downloadStockEntryExcelTemplate,
+  getStockEntry,
   getStockEntryLookups,
   listStockEntries,
+  parseStockEntryExcel,
   postStockEntry,
   recordCountBatch,
 } from './api/inventoryApi';
@@ -22,6 +27,16 @@ function qty(value: number) {
   return value.toLocaleString('tr-TR', { maximumFractionDigits: 4 });
 }
 
+function signed(value: number) {
+  if (value > 0) return `+${qty(value)}`;
+  if (value < 0) return `−${qty(Math.abs(value))}`;
+  return qty(0);
+}
+
+function diffClass(value: number) {
+  return value > 0 ? 'text-success' : value < 0 ? 'text-danger' : '';
+}
+
 function matches(row: StockEntryListItem, term: string) {
   if (!term) return true;
   const needle = term.toLocaleLowerCase('tr-TR');
@@ -32,18 +47,27 @@ function matches(row: StockEntryListItem, term: string) {
 export function StockCountPage() {
   const { formDisplayMode } = useUiPreferences();
   const barcodeRef = useRef<HTMLInputElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
   const [rows, setRows] = useState<StockEntryListItem[]>([]);
   const [lookups, setLookups] = useState<StockEntryLookups>(emptyLookups);
   const [search, setSearch] = useState('');
   const [open, setOpen] = useState(false);
   const [warehouseId, setWarehouseId] = useState('');
   const [lines, setLines] = useState<CountLine[]>([]);
+  // Excel birleştirmesi güncel satırları await sonrasında okur; sayaç setState güncelleyicisinin dışında hesaplanır.
+  const linesRef = useRef<CountLine[]>([]);
+  useEffect(() => {
+    linesRef.current = lines;
+  }, [lines]);
   const [barcode, setBarcode] = useState('');
   const [selectedCard, setSelectedCard] = useState('');
   const [error, setError] = useState('');
   const [formError, setFormError] = useState('');
   const [message, setMessage] = useState('');
   const [saving, setSaving] = useState(false);
+  const [excelErrors, setExcelErrors] = useState<StockEntryExcelError[]>([]);
+  const [excelInfo, setExcelInfo] = useState('');
+  const [detail, setDetail] = useState<StockEntryDetail | null>(null);
 
   const load = () => listStockEntries('CountDiff').then(setRows).catch(reason => setError(errorText(reason)));
 
@@ -62,6 +86,8 @@ export function StockCountPage() {
     setLines([]);
     setBarcode('');
     setSelectedCard('');
+    setExcelErrors([]);
+    setExcelInfo('');
     setOpen(true);
     try {
       const next = await getStockEntryLookups();
@@ -69,6 +95,41 @@ export function StockCountPage() {
       setWarehouseId(next.warehouses[0] ? String(next.warehouses[0].id) : '');
     } catch (reason) {
       setFormError(errorText(reason));
+    }
+  };
+
+  /** Excel'deki sayılan miktarlar satırlara eklenir; aynı ürün birden çok satırda (örn. farklı raflar) ise miktarlar toplanır. */
+  const importExcel = async (file: File) => {
+    if (!open) await openNew();
+    setSaving(true);
+    setFormError('');
+    setExcelErrors([]);
+    setExcelInfo('');
+    try {
+      const result = await parseStockEntryExcel(file, 'count');
+      let merged = 0;
+      const next = [...linesRef.current];
+      for (const row of result.lines) {
+        const index = next.findIndex(line => line.stockCardId === row.stockCardId);
+        if (index >= 0) {
+          merged += 1;
+          next[index] = { ...next[index], counted: String(Number(next[index].counted || 0) + row.quantity) };
+        } else {
+          next.push({ stockCardId: row.stockCardId, counted: String(row.quantity) });
+        }
+      }
+      linesRef.current = next;
+      setLines(next);
+      setExcelErrors(result.errors);
+      const parts = [`${result.lines.length} satır aktarıldı`];
+      if (merged > 0) parts.push(`${merged} satır aynı ürünle birleşti (sayılan miktar toplandı)`);
+      if (result.errors.length > 0) parts.push(`${result.errors.length} satır hatalı, aktarılmadı`);
+      setExcelInfo(`${parts.join(' · ')}.`);
+    } catch (reason) {
+      setFormError(errorText(reason));
+    } finally {
+      setSaving(false);
+      if (fileRef.current) fileRef.current.value = '';
     }
   };
 
@@ -125,12 +186,22 @@ export function StockCountPage() {
     }
   };
 
-  const post = async (row: StockEntryListItem) => {
+  const inspect = async (row: StockEntryListItem) => {
+    setError('');
+    try {
+      setDetail(await getStockEntry(row.id));
+    } catch (reason) {
+      setError(errorText(reason));
+    }
+  };
+
+  const post = async (row: Pick<StockEntryListItem, 'id' | 'documentNo'>) => {
     setError('');
     setMessage('');
     try {
       await postStockEntry(row.id);
       setMessage(`${row.documentNo} işlendi.`);
+      setDetail(null);
       await load();
     } catch (reason) {
       setError(errorText(reason));
@@ -160,11 +231,18 @@ export function StockCountPage() {
       filter: { type: 'text', value: row => row.warehouseName },
     },
     {
-      key: 'quantity',
-      label: 'Fark Miktarı',
+      key: 'surplus',
+      label: 'Fazla (+)',
       align: 'end',
-      render: row => qty(row.totalQuantity),
-      sortValue: row => row.totalQuantity,
+      render: row => <span className={diffClass(row.inQuantity)}>{signed(row.inQuantity)}</span>,
+      sortValue: row => row.inQuantity,
+    },
+    {
+      key: 'shortage',
+      label: 'Eksik (−)',
+      align: 'end',
+      render: row => <span className={diffClass(-row.outQuantity)}>{signed(-row.outQuantity)}</span>,
+      sortValue: row => row.outQuantity,
     },
     {
       key: 'status',
@@ -178,7 +256,11 @@ export function StockCountPage() {
   ];
 
   const visibleRows = rows.filter(row => matches(row, search.trim()));
-  const showList = !open || formDisplayMode === 'drawer';
+  const showList = (!open && !detail) || formDisplayMode === 'drawer';
+  const lineSign = (line: StockEntryDetail['lines'][number]) => line.movementSign ?? detail?.movementSign ?? 1;
+  const detailIn = detail?.lines.filter(line => lineSign(line) > 0).reduce((sum, line) => sum + line.quantity, 0) ?? 0;
+  const detailOut = detail?.lines.filter(line => lineSign(line) < 0).reduce((sum, line) => sum + line.quantity, 0) ?? 0;
+  const detailValue = detail?.lines.reduce((sum, line) => sum + lineSign(line) * line.quantity * line.unitCost, 0) ?? 0;
   const addable = lookups.stockCards.filter(card => !lines.some(line => line.stockCardId === card.id));
 
   return (
@@ -197,10 +279,35 @@ export function StockCountPage() {
           searchPlaceholder="Belge no veya depo ara..."
           onSearchChange={setSearch}
           headerActions={(
+            <>
+            <CButton
+              id="stock-count-list-excel-template"
+              type="button"
+              size="sm"
+              color="light"
+              className="tasko-btn-outline"
+              onClick={() => downloadStockEntryExcelTemplate('count').catch(reason => setError(errorText(reason)))}
+            >
+              <Download size={14} aria-hidden="true" />
+              <span>Taslak Excel İndir</span>
+            </CButton>
+            <CButton
+              id="stock-count-list-excel-import"
+              type="button"
+              size="sm"
+              color="light"
+              className="tasko-btn-outline"
+              disabled={saving}
+              onClick={() => fileRef.current?.click()}
+            >
+              <Upload size={14} aria-hidden="true" />
+              <span>Excel'den İçeri Al</span>
+            </CButton>
             <CButton id="stock-count-new" type="button" size="sm" color="primary" onClick={openNew}>
               <Plus size={14} aria-hidden="true" />
               <span>Yeni Sayım</span>
             </CButton>
+            </>
           )}
           columns={columns}
           rows={visibleRows}
@@ -208,6 +315,12 @@ export function StockCountPage() {
           exportFileName="sayimlar"
           emptyText="Sayım fişi yok."
           rowActions={row => [
+            {
+              key: 'inspect',
+              label: 'İncele',
+              icon: <Eye size={14} aria-hidden="true" />,
+              onClick: () => inspect(row),
+            },
             {
               key: 'post',
               label: row.status === 'Posted' ? 'İşlendi' : 'İşle',
@@ -223,7 +336,7 @@ export function StockCountPage() {
         visible={open}
         breadcrumb={['Stok Yönetimi', 'Stok Hareketleri', 'Sayım']}
         title="Yeni Sayım"
-        subtitle="Sayılan miktarları girin; fark taslak sayım fişi olarak oluşur."
+        subtitle="Sayılan miktarları girin veya Excel şablonu ile toplu içeri aktarın; fark taslak sayım fişi olarak oluşur."
         formId="stock-count-form"
         saveButtonId="stock-count-save"
         saveLabel="Sayım Farkını Oluştur"
@@ -294,6 +407,47 @@ export function StockCountPage() {
               </CCol>
             </CRow>
 
+            <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
+              <span className="small fw-semibold">Satırlar</span>
+              <div className="d-flex flex-wrap gap-2">
+            <CButton
+              id="stock-count-form-excel-template"
+              type="button"
+              size="sm"
+              color="light"
+              className="tasko-btn-outline"
+              onClick={() => downloadStockEntryExcelTemplate('count').catch(reason => setError(errorText(reason)))}
+            >
+              <Download size={14} aria-hidden="true" />
+              <span>Taslak Excel İndir</span>
+            </CButton>
+            <CButton
+              id="stock-count-form-excel-import"
+              type="button"
+              size="sm"
+              color="light"
+              className="tasko-btn-outline"
+              disabled={saving}
+              onClick={() => fileRef.current?.click()}
+            >
+              <Upload size={14} aria-hidden="true" />
+              <span>Excel'den İçeri Al</span>
+            </CButton>
+              </div>
+            </div>
+
+            {excelInfo && (
+              <CAlert id="stock-count-excel-info" color={excelErrors.length > 0 ? 'warning' : 'success'} className="mb-0 py-2 small" dismissible onClose={() => { setExcelInfo(''); setExcelErrors([]); }}>
+                <FileSpreadsheet size={14} className="me-1" aria-hidden="true" />
+                {excelInfo}
+                {excelErrors.length > 0 && (
+                  <ul id="stock-count-excel-errors" className="mb-0 mt-1 ps-3" style={{ maxHeight: 160, overflowY: 'auto' }}>
+                    {excelErrors.map(item => <li key={item.rowNumber}>{item.message}</li>)}
+                  </ul>
+                )}
+              </CAlert>
+            )}
+
             <div className="table-responsive">
               <CTable id="stock-count-lines" small hover className="align-middle mb-0">
                 <thead>
@@ -307,7 +461,7 @@ export function StockCountPage() {
                 </thead>
                 <tbody>
                   {lines.length === 0 ? (
-                    <tr><td colSpan={5} className="text-body-secondary small">Barkod okutun veya kart seçin.</td></tr>
+                    <tr><td colSpan={5} className="text-body-secondary small">Barkod okutun, kart seçin veya Excel'den içeri alın.</td></tr>
                   ) : lines.map(line => {
                     const card = cards.get(line.stockCardId);
                     return (
@@ -383,6 +537,85 @@ export function StockCountPage() {
             </div>
           </div>
         )}
+      />
+
+      <ErpFormShell
+        visible={detail !== null}
+        breadcrumb={['Stok Yönetimi', 'Stok Hareketleri', 'Sayım']}
+        title={detail ? `Sayım ${detail.documentNo}` : 'Sayım'}
+        subtitle={detail ? `${new Date(detail.documentDate).toLocaleDateString('tr-TR')} · ${detail.warehouseName}` : undefined}
+        codeBadge={detail?.documentNo}
+        statusBadge={detail ? { tone: detail.status === 'Posted' ? 'success' : 'warning', label: detail.status === 'Posted' ? 'İşlendi' : 'Taslak' } : undefined}
+        formId="stock-count-detail"
+        readOnly
+        onClose={() => setDetail(null)}
+        onSubmit={event => event.preventDefault()}
+        extraActions={detail && detail.status !== 'Posted' ? [{
+          key: 'post',
+          label: 'İşle',
+          icon: <CheckCircle2 size={14} aria-hidden="true" />,
+          onClick: () => post({ id: detail.id, documentNo: detail.documentNo }),
+        }] : []}
+        generalTab={(
+          <div className="table-responsive">
+            <CTable id="stock-count-detail-lines" small hover className="align-middle mb-0">
+              <thead>
+                <tr>
+                  <th>Kod</th>
+                  <th>Ad</th>
+                  <th className="text-end">Fark</th>
+                  <th className="text-end">Birim Maliyet</th>
+                  <th className="text-end">Tutar</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(detail?.lines ?? []).map((line, index) => {
+                  const diff = lineSign(line) * line.quantity;
+                  return (
+                    <tr key={`${line.code}-${index}`}>
+                      <td className="font-monospace">{line.code}</td>
+                      <td>{line.name}</td>
+                      <td className={`text-end fw-semibold ${diffClass(diff)}`}>{signed(diff)}</td>
+                      <td className="text-end">{line.unitCost.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                      <td className={`text-end ${diffClass(diff)}`}>
+                        {(diff * line.unitCost).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </CTable>
+          </div>
+        )}
+        detailTab={(
+          <dl id="stock-count-detail-summary" className="row small mb-0">
+            <dt className="col-sm-5">Fazla çıkan (stoka girer)</dt>
+            <dd className="col-sm-7 text-success">{signed(detailIn)}</dd>
+            <dt className="col-sm-5">Eksik çıkan (stoktan düşer)</dt>
+            <dd className="col-sm-7 text-danger">{signed(-detailOut)}</dd>
+            <dt className="col-sm-5">Net miktar</dt>
+            <dd className={`col-sm-7 ${diffClass(detailIn - detailOut)}`}>{signed(detailIn - detailOut)}</dd>
+            <dt className="col-sm-5">Net tutar (TL)</dt>
+            <dd className={`col-sm-7 ${diffClass(detailValue)}`}>
+              {detailValue.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            </dd>
+          </dl>
+        )}
+      />
+
+      {/* Tek dosya seçici: listedeki ve formdaki "Excel'den İçeri Al" bunu açar. */}
+      <CFormInput
+        id="stock-count-excel-file"
+        ref={fileRef}
+        type="file"
+        size="sm"
+        accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        className="d-none"
+        aria-label="Sayım Excel dosyası"
+        onChange={event => {
+          const file = event.target.files?.[0];
+          if (file) importExcel(file);
+        }}
       />
     </>
   );

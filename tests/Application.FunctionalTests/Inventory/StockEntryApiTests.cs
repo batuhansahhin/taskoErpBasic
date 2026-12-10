@@ -294,6 +294,58 @@ public class StockEntryApiTests
     }
 
     [Test]
+    public async Task ExcelCountTemplateHasCodeAndCountedQuantityInRed()
+    {
+        using var client = await LoginAsync();
+
+        var response = await client.GetAsync("/api/StockEntries/excel-template?kind=count");
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        response.Content.Headers.ContentDisposition!.FileName.ShouldBe("sayim-sablonu.xlsx");
+        using var workbook = new XLWorkbook(await response.Content.ReadAsStreamAsync());
+        var sheet = workbook.Worksheets.Single();
+        sheet.Name.ShouldBe("Sayım");
+        sheet.Cell(1, 1).GetString().ShouldBe("Stok Kodu / Barkod *");
+        sheet.Cell(1, 2).GetString().ShouldBe("Sayılan Miktar *");
+        sheet.Cell(1, 3).GetString().ShouldBeEmpty();
+        foreach (var column in new[] { 1, 2 })
+        {
+            sheet.Cell(1, column).Style.Font.Bold.ShouldBeTrue();
+            sheet.Cell(1, column).Style.Font.FontColor.Color.ToArgb().ToString("X8").ShouldBe("FFDC2626");
+        }
+
+        sheet.Cell(2, 1).GetString().ShouldNotBeNullOrWhiteSpace();
+    }
+
+    [Test]
+    public async Task ExcelCountParseAcceptsZeroAndRejectsNegativeQuantity()
+    {
+        using var client = await LoginAsync();
+        var lookups = await client.GetFromJsonAsync<StockEntryLookupsDto>("/api/StockEntries/lookups");
+        var card = lookups!.StockCards[0];
+
+        var response = await ParseAsync(client, sheet =>
+        {
+            sheet.Cell(1, 1).Value = "Stok Kodu / Barkod *";
+            sheet.Cell(1, 2).Value = "Sayılan Miktar *";
+            Row(sheet, 2, card.Code, "8", "", "");
+            Row(sheet, 3, card.Code, "0", "", "");
+            Row(sheet, 4, card.Code, "-2", "", "");
+            Row(sheet, 5, card.Code, "", "", "");
+            Row(sheet, 6, card.Barcode!, "4", "99", "not okunmaz");
+        }, writeHeaders: false, kind: "count");
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+        var result = await response.Content.ReadFromJsonAsync<StockEntryExcelImportDto>();
+        result!.Lines.Select(line => (line.RowNumber, line.Quantity)).ShouldBe([(3, 0m), (6, 4m)]);
+        result.Lines.ShouldAllBe(line => line.StockCardId == card.Id && line.UnitCost == null && line.Note == null);
+        result.Errors.Select(error => error.Message).ShouldBe([
+            "Satır 4: Sayılan miktar negatif olamaz.",
+            "Satır 5: Sayılan miktar boş. Ürün yoksa 0 yazın."
+        ]);
+    }
+
+    [Test]
     public async Task ManualEntryKeepsLineNote()
     {
         using var client = await LoginAsync();
@@ -320,7 +372,9 @@ public class StockEntryApiTests
         using var finance = await _factory.LoginAsAsync("Finance");
 
         (await finance.GetAsync("/api/StockEntries/excel-template")).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await finance.GetAsync("/api/StockEntries/excel-template?kind=count")).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
         (await ParseAsync(finance, sheet => Row(sheet, 3, "X", "1", "", ""))).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await ParseAsync(finance, sheet => Row(sheet, 3, "X", "1", "", ""), kind: "count")).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
     }
 
     private static void Row(IXLWorksheet sheet, int row, string code, string quantity, string cost, string note)
@@ -331,7 +385,7 @@ public class StockEntryApiTests
         sheet.Cell(row, 4).Value = note;
     }
 
-    private static async Task<HttpResponseMessage> ParseAsync(HttpClient client, Action<IXLWorksheet> fill, bool writeHeaders = true)
+    private static async Task<HttpResponseMessage> ParseAsync(HttpClient client, Action<IXLWorksheet> fill, bool writeHeaders = true, string? kind = null)
     {
         using var workbook = new XLWorkbook();
         var sheet = workbook.AddWorksheet("Stok Girişi");
@@ -347,7 +401,7 @@ public class StockEntryApiTests
         var file = new ByteArrayContent(stream.ToArray());
         file.Headers.ContentType = new MediaTypeHeaderValue("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
         content.Add(file, "file", "stok-giris.xlsx");
-        return await client.PostAsync("/api/StockEntries/excel-parse", content);
+        return await client.PostAsync(kind is null ? "/api/StockEntries/excel-parse" : $"/api/StockEntries/excel-parse?kind={kind}", content);
     }
 
     private async Task<HttpClient> LoginAsync()

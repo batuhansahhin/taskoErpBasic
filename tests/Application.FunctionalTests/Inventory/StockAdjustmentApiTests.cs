@@ -7,6 +7,8 @@ using Tasko.Application.Inventory.StockAdjustments.Commands.RecordStockCountBatc
 using Tasko.Application.Inventory.StockAdjustments.Commands.RecordWaste;
 using Tasko.Application.Inventory.StockAdjustments.Queries.GetStockLedger;
 using Tasko.Application.Inventory.StockEntries.Commands.CreateStockEntry;
+using Tasko.Application.Inventory.StockEntries.Queries.GetStockEntries;
+using Tasko.Application.Inventory.StockEntries.Queries.GetStockEntry;
 using Tasko.Application.Inventory.StockEntries.Queries.GetStockEntryLookups;
 using Tasko.Application.Parties.Customers.Commands.CreateCustomer;
 using Tasko.Domain.Enums;
@@ -213,6 +215,43 @@ public class StockAdjustmentApiTests
         var balance = Balance(stockCardId, warehouseId);
         balance.Quantity.ShouldBe(3m);
         balance.AverageUnitCost.ShouldBe(7m);
+    }
+
+    [Test]
+    public async Task CountDocumentReportsSurplusAndShortageDirection()
+    {
+        using var client = await LoginAsync();
+        var lookups = await client.GetFromJsonAsync<StockEntryLookupsDto>("/api/StockEntries/lookups");
+        var warehouseId = lookups!.Warehouses[0].Id;
+        var (shortCard, surplusCard) = (lookups.StockCards[0], lookups.StockCards[1]);
+        var entry = await client.PostAsJsonAsync("/api/StockEntries", new CreateStockEntryCommand
+        {
+            DocumentType = StockDocumentType.ManualEntry,
+            DocumentDate = new DateOnly(2026, 12, 10),
+            WarehouseId = warehouseId,
+            Lines = [new Tasko.Application.Inventory.StockEntries.StockEntryLineInput { StockCardId = shortCard.Id, Quantity = 5m, UnitCost = 2m }]
+        });
+        var entryId = await entry.Content.ReadFromJsonAsync<int>();
+        (await client.PostAsync($"/api/StockEntries/{entryId}/post", content: null)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        var count = await client.PostAsJsonAsync("/api/StockAdjustments/counts/batch", new RecordStockCountBatchCommand
+        {
+            WarehouseId = warehouseId,
+            Lines =
+            [
+                new StockCountLineInput { StockCardId = shortCard.Id, CountedQuantity = 3m },
+                new StockCountLineInput { StockCardId = surplusCard.Id, CountedQuantity = 4m }
+            ]
+        });
+        count.StatusCode.ShouldBe(HttpStatusCode.OK, await count.Content.ReadAsStringAsync());
+        var documentId = (await count.Content.ReadFromJsonAsync<List<StockMovementResultDto>>())!.Select(item => item.DocumentId).Distinct().Single();
+
+        var listed = (await client.GetFromJsonAsync<List<StockEntryListItemDto>>("/api/StockEntries?documentType=CountDiff"))!.Single(item => item.Id == documentId);
+        listed.InQuantity.ShouldBe(4m);
+        listed.OutQuantity.ShouldBe(2m);
+        var detail = await client.GetFromJsonAsync<StockEntryDetailDto>($"/api/StockEntries/{documentId}");
+        detail!.Lines.Single(line => line.Code == shortCard.Code).MovementSign.ShouldBe(-1);
+        detail.Lines.Single(line => line.Code == surplusCard.Code).MovementSign.ShouldBe(1);
     }
 
     [Test]

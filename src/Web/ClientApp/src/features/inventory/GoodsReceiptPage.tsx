@@ -90,6 +90,8 @@ type StockEntryRow = {
   warehouseName: string;
   status: string;
   totalQuantity: number;
+  inQuantity?: number;
+  outQuantity?: number;
   postedStockQuantity: number;
   currentAccountEntryCount: number;
   description?: string | null;
@@ -160,6 +162,11 @@ export function GoodsReceiptPage({ initialType = 'ManualEntry' }: { initialType?
   const [description, setDescription] = useState('');
   const [supplierId, setSupplierId] = useState('');
   const [lines, setLines] = useState<ReceiptLine[]>([]);
+  // Excel birleştirmesi güncel satırları await sonrasında okur; sayaçlar setState güncelleyicisinin dışında hesaplanır.
+  const linesRef = useRef<ReceiptLine[]>([]);
+  useEffect(() => {
+    linesRef.current = lines;
+  }, [lines]);
   const [finder, setFinder] = useState('');
   const [selectedCardId, setSelectedCardId] = useState<number | null>(null);
   const [unknown, setUnknown] = useState('');
@@ -324,40 +331,39 @@ export function GoodsReceiptPage({ initialType = 'ManualEntry' }: { initialType?
   const mergeExcelLines = (incoming: StockEntryExcelLine[]) => {
     let merged = 0;
     const splitCards = new Set<number>();
-    setLines(current => {
-      const next = [...current];
-      for (const row of incoming) {
-        const cost = row.unitCost ?? null;
-        const sameCard = next.filter(line => Number(line.stockCardId) === row.stockCardId);
-        const target = sameCard.find(line => cost === null || line.unitCost === '' || Math.abs(Number(line.unitCost) - cost) < 0.0001);
-        if (target) {
-          merged += 1;
-          const index = next.indexOf(target);
-          const notes = [target.note, row.note ?? ''].filter(Boolean).join('; ').slice(0, 250);
-          next[index] = {
-            ...target,
-            quantity: String((Number(target.quantity) || 0) + row.quantity),
-            unitCost: target.unitCost === '' && cost !== null ? String(cost) : target.unitCost,
-            note: notes,
-          };
-          continue;
-        }
-        if (sameCard.length > 0) splitCards.add(row.stockCardId);
-        const card = cardOf(String(row.stockCardId));
-        next.push({
-          key: crypto.randomUUID(),
-          stockCardId: String(row.stockCardId),
-          code: row.code,
-          name: row.name,
-          barcode: row.barcode || (card ? cardBarcodes(card)[0] ?? '' : ''),
-          quantity: String(row.quantity),
-          unitCost: cost === null ? '' : String(cost),
-          previousCost: Number(card?.lastUnitCost || 0),
-          note: row.note ?? '',
-        });
+    const next = [...linesRef.current];
+    for (const row of incoming) {
+      const cost = row.unitCost ?? null;
+      const sameCard = next.filter(line => Number(line.stockCardId) === row.stockCardId);
+      const target = sameCard.find(line => cost === null || line.unitCost === '' || Math.abs(Number(line.unitCost) - cost) < 0.0001);
+      if (target) {
+        merged += 1;
+        const index = next.indexOf(target);
+        const notes = [target.note, row.note ?? ''].filter(Boolean).join('; ').slice(0, 250);
+        next[index] = {
+          ...target,
+          quantity: String((Number(target.quantity) || 0) + row.quantity),
+          unitCost: target.unitCost === '' && cost !== null ? String(cost) : target.unitCost,
+          note: notes,
+        };
+        continue;
       }
-      return next;
-    });
+      if (sameCard.length > 0) splitCards.add(row.stockCardId);
+      const card = cardOf(String(row.stockCardId));
+      next.push({
+        key: crypto.randomUUID(),
+        stockCardId: String(row.stockCardId),
+        code: row.code,
+        name: row.name,
+        barcode: row.barcode || (card ? cardBarcodes(card)[0] ?? '' : ''),
+        quantity: String(row.quantity),
+        unitCost: cost === null ? '' : String(cost),
+        previousCost: Number(card?.lastUnitCost || 0),
+        note: row.note ?? '',
+      });
+    }
+    linesRef.current = next;
+    setLines(next);
     return { merged, split: splitCards.size };
   };
 

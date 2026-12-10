@@ -7,9 +7,10 @@ using ValidationException = Tasko.Application.Common.Exceptions.ValidationExcept
 
 namespace Tasko.Application.Inventory.StockEntries.Queries.ParseStockEntryExcel;
 
-/// <summary>Taslak Excel'i çözer; fiş oluşturmaz. Geçerli satırlar forma aktarılır, hatalar satır numarasıyla döner.</summary>
+/// <summary>Taslak Excel'i çözer; fiş oluşturmaz. Geçerli satırlar forma aktarılır, hatalar satır numarasıyla döner.
+/// Sayım (<see cref="StockEntryExcelKind.Count"/>) modunda miktar sayılan miktardır ve 0 geçerlidir.</summary>
 [Authorize(Roles = RoleSets.StockMovements)]
-public record ParseStockEntryExcelQuery(byte[] Content) : IRequest<StockEntryExcelImportDto>;
+public record ParseStockEntryExcelQuery(byte[] Content, StockEntryExcelKind Kind = StockEntryExcelKind.Entry) : IRequest<StockEntryExcelImportDto>;
 
 public class StockEntryExcelLineDto
 {
@@ -64,7 +65,7 @@ public class ParseStockEntryExcelQueryHandler : IRequestHandler<ParseStockEntryE
         StockEntryExcelSheet sheet;
         try
         {
-            sheet = _workbook.Read(request.Content);
+            sheet = _workbook.Read(request.Content, request.Kind);
         }
         catch (Exception ex) when (ex is not ValidationException)
         {
@@ -92,7 +93,9 @@ public class ParseStockEntryExcelQueryHandler : IRequestHandler<ParseStockEntryE
         var errors = new List<StockEntryExcelErrorDto>();
         foreach (var row in sheet.Rows)
         {
-            var problem = Validate(row, cards, out var card);
+            var problem = request.Kind == StockEntryExcelKind.Count
+                ? ValidateCount(row, cards, out var card)
+                : Validate(row, cards, out card);
             if (problem is not null)
             {
                 errors.Add(new StockEntryExcelErrorDto { RowNumber = row.RowNumber, Message = $"Satır {row.RowNumber}: {problem}" });
@@ -107,15 +110,15 @@ public class ParseStockEntryExcelQueryHandler : IRequestHandler<ParseStockEntryE
                 Name = card.Name,
                 Barcode = card.Barcode,
                 Quantity = row.Quantity!.Value,
-                UnitCost = row.UnitCost,
-                Note = row.Note.Length == 0 ? null : row.Note
+                UnitCost = request.Kind == StockEntryExcelKind.Count ? null : row.UnitCost,
+                Note = request.Kind == StockEntryExcelKind.Count || row.Note.Length == 0 ? null : row.Note
             });
         }
 
         return new StockEntryExcelImportDto { Lines = lines, Errors = errors };
     }
 
-    private static string? Validate(StockEntryExcelRow row, IReadOnlyDictionary<string, CardMatch> cards, out CardMatch? card)
+    private static string? ValidateCard(StockEntryExcelRow row, IReadOnlyDictionary<string, CardMatch> cards, out CardMatch? card)
     {
         card = null;
         if (row.Code.Length == 0)
@@ -128,9 +131,36 @@ public class ParseStockEntryExcelQueryHandler : IRequestHandler<ParseStockEntryE
             return $"'{row.Code}' kodlu ürün bulunamadı.";
         }
 
-        if (!card.TracksStock)
+        return card.TracksStock ? null : $"'{row.Code}' {StockCardKinds.ServiceNotAllowedMessage}";
+    }
+
+    private static string? ValidateCount(StockEntryExcelRow row, IReadOnlyDictionary<string, CardMatch> cards, out CardMatch? card)
+    {
+        var problem = ValidateCard(row, cards, out card);
+        if (problem is not null)
         {
-            return $"'{row.Code}' {StockCardKinds.ServiceNotAllowedMessage}";
+            return problem;
+        }
+
+        if (row.QuantityText.Length == 0)
+        {
+            return "Sayılan miktar boş. Ürün yoksa 0 yazın.";
+        }
+
+        if (row.Quantity is null)
+        {
+            return $"Sayılan miktar sayı değil ('{row.QuantityText}').";
+        }
+
+        return row.Quantity < 0 ? "Sayılan miktar negatif olamaz." : null;
+    }
+
+    private static string? Validate(StockEntryExcelRow row, IReadOnlyDictionary<string, CardMatch> cards, out CardMatch? card)
+    {
+        var problem = ValidateCard(row, cards, out card);
+        if (problem is not null)
+        {
+            return problem;
         }
 
         if (row.QuantityText.Length == 0)

@@ -32,6 +32,10 @@ export type StockEntryListItem = {
   warehouseName: string;
   status: DocumentStatus;
   totalQuantity: number;
+  /** Stoku artıran satırlar (sayımda fazla). */
+  inQuantity: number;
+  /** Stoku azaltan satırlar (sayımda eksik). */
+  outQuantity: number;
   postedStockQuantity: number;
 };
 
@@ -42,6 +46,8 @@ export type StockEntryLine = {
   quantity: number;
   unitCost: number;
   note?: string | null;
+  /** 1 giriş, -1 çıkış; null ise belgenin yönü. */
+  movementSign?: number | null;
 };
 
 export type StockEntryDetail = {
@@ -51,6 +57,7 @@ export type StockEntryDetail = {
   warehouseName: string;
   description?: string | null;
   status: DocumentStatus;
+  movementSign?: number | null;
   lines: StockEntryLine[];
 };
 
@@ -184,22 +191,25 @@ export function postStockEntry(id: number) {
   return http(`/api/StockEntries/${id}/post`, { method: 'POST' });
 }
 
-export async function downloadStockEntryExcelTemplate() {
-  const response = await fetch('/api/StockEntries/excel-template', { credentials: 'include' });
+/** Excel türü: `entry` Devir Girişi / Manuel Giriş, `count` Sayım (sayılan miktar, 0 geçerli). */
+export type StockEntryExcelKind = 'entry' | 'count';
+
+export async function downloadStockEntryExcelTemplate(kind: StockEntryExcelKind = 'entry') {
+  const response = await fetch(`/api/StockEntries/excel-template?kind=${kind}`, { credentials: 'include' });
   if (!response.ok) throw new Error('Taslak Excel indirilemedi.');
   const blob = await response.blob();
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
-  link.download = 'stok-giris-sablonu.xlsx';
+  link.download = kind === 'count' ? 'sayim-sablonu.xlsx' : 'stok-giris-sablonu.xlsx';
   link.click();
   URL.revokeObjectURL(url);
 }
 
-export function parseStockEntryExcel(file: File) {
+export function parseStockEntryExcel(file: File, kind: StockEntryExcelKind = 'entry') {
   const body = new FormData();
   body.append('file', file);
-  return http<StockEntryExcelImport>('/api/StockEntries/excel-parse', { method: 'POST', body });
+  return http<StockEntryExcelImport>(`/api/StockEntries/excel-parse?kind=${kind}`, { method: 'POST', body });
 }
 
 export type StockCardType = 'Commercial' | 'RawMaterial' | 'SemiFinished' | 'Finished' | 'Service';
