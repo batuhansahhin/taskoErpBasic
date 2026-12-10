@@ -110,11 +110,16 @@ Tasko'da kimlik doğrulama **yüzey bazında tamamen izoledir**. ERP yönetim pa
 
 - **Eski Sırların Şifrelenmesi:** `ProtectLegacySecretsAsync()` düz metin kalmış `MarketplaceCredentials` ve `EArchiveCredentials` kayıtlarını `ISecretProtector` ile idempotent şekilde şifreler.
 - **Sistem Rolleri:** `Roles.All` içindeki 4 rol (`Administrator`, `StockClerk`, `Finance`, `B2CManager`) oluşturulur. Emekli edilen eski `Cashier` rolü varsa kullanıcılardan sökülüp veritabanından silinir.
-- **Varsayılan Yönetici Hesabı:**
-  - **Kullanıcı Adı / E-posta:** `administrator@localhost`
-  - **Şifre:** `Administrator1!`
+- **Geliştirme Yönetici Hesabı:**
+  - E-posta ve parola User Secrets'tan okunur: `Seed:AdminEmail`, `Seed:AdminPassword`. Repoda gerçek hesap ve parola tutulmaz.
+    ```powershell
+    dotnet user-secrets set "Seed:AdminEmail" "<e-posta>" --project src/Web
+    dotnet user-secrets set "Seed:AdminPassword" "<parola>" --project src/Web
+    ```
+  - Ayarlı hesap parolası geliştirici tarafından seçildiği için ilk girişte parola değişimi istenmez.
+  - Ayar ilk kez verildiğinde eski `administrator@localhost` hesabı bu e-postaya **taşınır** (aynı kullanıcı, rol ve kayıtlar; parola ayardaki olur). Ayarlı hesap zaten varsa parolasına dokunulmaz.
+  - Ayar yoksa (ör. testler) varsayılan `administrator@localhost` / `Administrator1!` açılır ve `MustChangePassword = true` olur. Test fabrikaları `Seed:AdminEmail` ve `Seed:AdminPassword` değerlerini boşaltır; geliştiricinin User Secrets hesabı testlere sızmaz.
   - **Rol:** `Administrator`
-  - **İlk giriş:** `MustChangePassword = true`; parola değiştirilmeden panel API'si açılmaz.
 - **Varsayılan Çekirdek Kayıtlar:**
   - Firma: `001 — Varsayılan Firma`
   - Depo: `MRK — Merkez Depo`

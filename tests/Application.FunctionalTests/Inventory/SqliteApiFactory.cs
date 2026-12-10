@@ -21,6 +21,9 @@ public class SqliteApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("PayTR:AllowDemoPayments", "true");
         // Testler varsayılan yönetici parolasıyla çalışır; zorunlu değişim ayrı testte açılır.
         builder.UseSetting("Seed:RequireAdminPasswordChange", "false");
+        // Geliştiricinin User Secrets yönetici hesabı testlere sızmaz; testler varsayılan hesapla çalışır.
+        builder.UseSetting("Seed:AdminEmail", "");
+        builder.UseSetting("Seed:AdminPassword", "");
         builder.ConfigureServices(services =>
         {
             var hosted = services

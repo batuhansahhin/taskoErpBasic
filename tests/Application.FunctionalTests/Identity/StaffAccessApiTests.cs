@@ -99,6 +99,22 @@ public class StaffAccessApiTests
     }
 
     [Test]
+    public async Task DevelopmentAdministratorCanComeFromSettings()
+    {
+        await using var configured = _factory.WithWebHostBuilder(builder =>
+        {
+            builder.UseSetting("Seed:AdminEmail", "yonetici@firma.test");
+            builder.UseSetting("Seed:AdminPassword", "Ayardan-Gelen-1");
+        });
+        using var admin = await LoginAsync(configured, "yonetici@firma.test", "Ayardan-Gelen-1");
+
+        (await admin.GetFromJsonAsync<MeResponse>("/api/Staff/me"))!.MustChangePassword.ShouldBeFalse();
+        var staff = (await admin.GetFromJsonAsync<List<StaffResponse>>("/api/Staff"))!;
+        staff.ShouldContain(item => item.Email == "yonetici@firma.test");
+        staff.ShouldNotContain(item => item.Email == "administrator@localhost");
+    }
+
+    [Test]
     public async Task DefaultAdministratorMustChangeThePasswordFirst()
     {
         await using var seeded = _factory.WithWebHostBuilder(builder => builder.UseSetting("Seed:RequireAdminPasswordChange", "true"));
