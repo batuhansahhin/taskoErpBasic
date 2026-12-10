@@ -32,6 +32,7 @@ import { CashAccountsPage } from '../features/finance/CashAccountsPage';
 import { ExpenseCardsPage } from '../features/finance/ExpenseCardsPage';
 import { FinanceDocumentsPage } from '../features/finance/FinanceDocumentsPage';
 import { EArchivePoolPage } from '../features/finance/EArchivePoolPage';
+import { StoreSalesPage } from '../features/sales/StoreSalesPage';
 import { CampaignsPage } from '../features/campaigns/CampaignsPage';
 import { ChannelPricesPage } from '../features/inventory/ChannelPricesPage';
 import { ReturnProcessingPage } from '../features/inventory/ReturnProcessingPage';
@@ -105,6 +106,7 @@ export function AppRouter() {
       <Route path={panelPath('/finans/kasalar')} element={guard(<CashAccountsPage />)} />
       <Route path={panelPath('/finans/masraf-kartlari')} element={guard(<ExpenseCardsPage />)} />
       <Route path={panelPath('/finans/fisler')} element={guard(<FinanceDocumentsPage />)} />
+      <Route path={panelPath('/satis/magaza')} element={guard(<StoreSalesPage />)} />
       <Route path={panelPath('/finans/banka-kartlari')} element={guard(<BanksPage />)} />
       <Route path={panelPath('/finans/bankalar')} element={guard(<BankAccountsPage />)} />
       <Route path={panelPath('/raporlar/ekstre')} element={guard(<StockExtractPage />)} />

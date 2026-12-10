@@ -37,7 +37,7 @@ Kapsam dışı (kurala alınmaz): çek/senet, döviz/kur ve kur farkı dekontlar
 | Kaydet | `Kaydet` ilk sekmeyi kaydeder; `Kaydet ve Devam Et` sonraki sekmeye geçer |
 | Hareket kilidi | Hareket görmüş kartta kart tipi değiştirilemez ve kart silinemez; bağlı belgeler silinince kilit açılır |
 | Stok kartı sekmeleri | Alış fiyatı, satış fiyatı, resim, barkod |
-| Hizmet kartı | Satılan veya alınan hizmet (örn. göz muayenesi, cam montajı): stok kartı yapısında `Service` tipi; stok ve maliyet tutulmaz, fiyat ve KDV taşır, stok fişine eklenmez. |
+| Hizmet kartı | Satılan veya alınan hizmet (örn. göz muayenesi, cam montajı): stok kartı yapısında `Service` tipi; stok ve maliyet tutulmaz, fiyat ve KDV taşır; stok fişine eklenmez, yalnız mağaza satış fişine satır olarak girer. |
 | Fiyat | Fiyat stok kartındadır: alış fiyatı ve satış fiyatı (mağaza ve web sitesi). Web fiyatı 0 ise mağaza fiyatı kullanılır. Manuel girişte birim maliyet girilmezse alış fiyatı gelir. Pazaryeri fiyatı kanal fiyat ekranında; boşsa kartın mağaza fiyatı. Fiyat listesi yoktur. |
 
 ## 3. Belge serisi
@@ -69,7 +69,7 @@ Basic: belge no belge türü başına otomatik bir artar, tekildir, önek gömü
 | Banka hesabı | IBAN'lı hesap bir bankaya bağlanır; SWIFT bankadan gelir. Kategori (`102`, `102.01`, `102.02`) hesapta popup ile seçilir veya boş bırakılır (ön değer `102.01`). Kod ERP üretir: kategori kodu + sıra (`102.01-0001`); kategori boşsa `102.01` sırası. Tip: Vadesiz, Vadeli (vade bitiş tarihi isteğe bağlı), Kredili Mevduat (limit zorunlu). Hareket görmüş hesabın tipi, IBAN'ı ve bankası değişmez, hesap silinmez (kasa ile aynı kilit). |
 | IBAN | Zorunlu ve firma içinde tekil |
 | E-belge bayrağı | Banka hesabı `E-Belge = Evet` ise banka bilgisi e-arşiv çıktısına eklenir |
-| Mağaza satışı | Satış fişi: stok ve hizmet kartı satırları, fiyat karttan. Ödeme Nakit → nakit kasa, Kart → banka, Veresiye → müşteri cari. Yazar kasa / POS entegrasyonu yoktur; gün sonu kasa kapanışı yoktur |
+| Mağaza satışı | Satış fişi (`StoreSale`, önek `SF`): stok ve hizmet kartı satırları, fiyat ve KDV karttan (fiyat KDV dahil, satırda değiştirilebilir). Hizmet satırı yalnız satış fişinde kullanılır, stok düşmez. Ödeme Nakit → nakit kasa (Tahsilat Makbuzu), Kart → banka (Gelen Havale), Veresiye → müşteri cari; ödemeler toplamı satış tutarına eşit olmalı. Müşteri seçilmezse sistem kartı `Perakende Müşteri` kullanılır (silinmez, pasife alınmaz, veresiye kabul etmez). Stok, cari, kasa/banka tek transaction'da yazılır; tamamlanan satış değiştirilmez/silinmez. Yazar kasa / POS entegrasyonu yoktur; gün sonu kasa kapanışı yoktur |
 
 ## 6. Gelir / gider ve finans fişleri
 

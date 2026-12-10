@@ -71,6 +71,14 @@ export function navigation(isDev: boolean): NavItem[] {
       roles: ['Administrator', 'StockClerk', 'Finance', 'B2CManager'],
       children: [
         {
+          id: 'magaza',
+          title: 'Mağaza',
+          roles: stockAndFinance,
+          children: [
+            { id: 'magaza-satisi', title: 'Mağaza Satışı', to: panelPath('/satis/magaza'), roles: stockAndFinance },
+          ],
+        },
+        {
           id: 'siparis-sevkiyat',
           title: 'Sipariş ve Sevkiyat',
           roles: ['Administrator', 'StockClerk', 'Finance', 'B2CManager'],
