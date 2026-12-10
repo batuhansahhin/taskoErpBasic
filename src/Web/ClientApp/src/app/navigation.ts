@@ -19,10 +19,12 @@ export function navigation(isDev: boolean): NavItem[] {
   const admin = ['Administrator'];
   const allStaff = ['Administrator', 'StockClerk', 'Finance', 'B2CManager'];
   const dashboard = ['Administrator', 'Finance'];
+  const settlements = ['Administrator', 'B2CManager', 'Finance'];
 
   const marketplace: NavItem[] = [
     { id: 'magazalar', title: 'Mağaza Bağlantıları', to: panelPath('/pazaryeri/magazalar'), roles: channels },
     { id: 'eslestirme', title: 'Ürünü Pazaryerine Bağla', to: panelPath('/pazaryeri/esleme'), roles: channels },
+    { id: 'hakedisler', title: 'Pazaryeri Hakedişleri', to: panelPath('/pazaryeri/hakedisler'), roles: settlements },
     { id: 'loglar', title: 'İşlem Kayıtları', to: panelPath('/pazaryeri/servis-loglari'), roles: admin },
   ];
   if (isDev) {
@@ -120,7 +122,7 @@ export function navigation(isDev: boolean): NavItem[] {
         {
           id: 'pazaryeri',
           title: 'Pazaryeri',
-          roles: channels,
+          roles: settlements,
           children: marketplace,
         },
       ],

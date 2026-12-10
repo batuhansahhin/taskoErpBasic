@@ -141,7 +141,7 @@ Kapsam kilidi: yalnız TL. B2B bayi portalı, bayi fiyatı ve bayi sipariş/limi
 |---|---|---|---|---|
 | [x] | 8.1 | Pazaryeri sipariş çekme (ortak satış servisi üzerinden): kargolanan sipariş o pazaryerinin carisine (`PZR-TRENDYOL`, `PZR-HEPSIBURADA`, `PZR-CICEKSEPETI`) borç yazılır, tahsilat yazılmaz; kargodan sonra iptal aynı tutarı geri alır | Backend | Trendyol ve Hepsiburada mock ile testli |
 | [x] | 8.2 | Stok senkronu (`MarketplaceStockSync`): kuyruk tek yerden, `StockPostingService` içinde güncellenir; mağaza satışı, manuel giriş, devir, sayım ve pazaryeri satış/iade dahil. Eşlenmemiş kart kuyruğa girmez | Backend | Stok değişince kuyruk güncellenir |
-| [ ] | 8.3 | Komisyon ve hakediş: kanal kârı, kargo, kesinti | Fullstack | Hakediş tutarı kanal ayarıyla eşit |
+| [x] | 8.3 | Komisyon ve hakediş: kanal kârı, kargo, kesinti. Kesinti (komisyon + KDV, kargo, ek lojistik, hizmet bedeli + KDV, stopaj; ambalaj ve reklam hariç) siparişte satıra saklanır, kargoda masraf fişiyle `PZR-KESINTI` masraf kartına yazılıp pazaryeri carisinden düşülür; ekran: Pazaryeri Hakedişleri. Kargodan sonra iptal/iadede kesinti iadesi 9.1'de | Fullstack | Hakediş tutarı kanal ayarıyla eşit |
 | [ ] | 8.4 | Pazaryeri ekranları: sipariş havuzu, paketleme etiketi, eşleme | Frontend | Sabit şablon |
 
 ## Sprint 9 — İade ve e-Arşiv

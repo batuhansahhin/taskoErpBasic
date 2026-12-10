@@ -235,6 +235,7 @@ public abstract class Roles
 | **Satış Kanalları → B2C Vitrin** | Siparişler, Katalog, Kategoriler, Kuponlar, Taşıyıcılar, Müşteriler, Ayarlar, Sistem Parametreleri, Entegrasyon, Sorgular | `/panel/b2c/*` | `Administrator`, `B2CManager` |
 | **Satış Kanalları → Pazaryeri** | Mağaza Bağlantıları | `/panel/pazaryeri/magazalar` | `Administrator`, `B2CManager` |
 | **Satış Kanalları → Pazaryeri** | Ürünü Pazaryerine Bağla | `/panel/pazaryeri/esleme` | `Administrator`, `B2CManager` |
+| **Satış Kanalları → Pazaryeri** | Pazaryeri Hakedişleri | `/panel/pazaryeri/hakedisler` | `Administrator`, `B2CManager`, `Finance` |
 | **Satış Kanalları → Pazaryeri** | İşlem Kayıtları & Deneme Siparişi *(yalnızca Dev)* | `/panel/pazaryeri/servis-loglari`, `/simulator` | `Administrator` |
 | **Finans Yönetimi** | Müşteri/Tedarikçi/Kasa/Banka Hesapları/Masraf Kartları, Finans Fişleri | `/panel/finans/*` | `Administrator`, `Finance` |
 | **Raporlar → Stok** | Stok Hareket Listesi | `/panel/stok/defter` | `Administrator`, `StockClerk` |

@@ -2,6 +2,7 @@ using Tasko.Application.Inventory;
 using Tasko.Application.Common;
 using Tasko.Application.Common.Interfaces;
 using Tasko.Application.Common.Security;
+using Tasko.Application.Finance.FinanceDocuments;
 using Tasko.Application.Parties;
 using Tasko.Application.Sales.Marketplace;
 using Tasko.Application.Sales.ChannelSales;
@@ -38,17 +39,20 @@ public class SetMarketplaceOrderStatusCommandHandler : IRequestHandler<SetMarket
     private readonly TimeProvider _timeProvider;
     private readonly IStockPostingService _stockPosting;
     private readonly IPartyLedgerService _ledger;
+    private readonly IFinancePostingService _financePosting;
 
     public SetMarketplaceOrderStatusCommandHandler(
         IApplicationDbContext context,
         TimeProvider timeProvider,
         IStockPostingService stockPosting,
-        IPartyLedgerService ledger)
+        IPartyLedgerService ledger,
+        IFinancePostingService financePosting)
     {
         _context = context;
         _timeProvider = timeProvider;
         _stockPosting = stockPosting;
         _ledger = ledger;
+        _financePosting = financePosting;
     }
 
     public async Task Handle(SetMarketplaceOrderStatusCommand request, CancellationToken cancellationToken)
@@ -75,7 +79,7 @@ public class SetMarketplaceOrderStatusCommandHandler : IRequestHandler<SetMarket
         {
             try
             {
-                await MarketplaceFulfillment.PostAsync(_context, _stockPosting, _ledger, order, order.StockDocument, _timeProvider.GetUtcNow(), cancellationToken);
+                await MarketplaceFulfillment.PostAsync(_context, _stockPosting, _ledger, _financePosting, order, order.StockDocument, _timeProvider.GetUtcNow(), cancellationToken);
             }
             catch (DocumentPostingException ex)
             {

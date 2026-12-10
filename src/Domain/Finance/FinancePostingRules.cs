@@ -50,8 +50,9 @@ public static class FinancePostingRules
         [FinanceDocumentType.OutgoingTransfer] = new([FinanceAccountKind.Bank], FinanceSide.Credit, Parties, RequiresBalance: true),
         [FinanceDocumentType.Virement] = new([], null, All, RequiresBalance: true),
         [FinanceDocumentType.Opening] = new([], null, All, RequiresBalance: false),
+        // Müşteri başlığı (Sprint 8.3): pazaryeri komisyon/kargo kesintisi pazaryeri carisinden düşülür.
         [FinanceDocumentType.Expense] = new(
-            [FinanceAccountKind.Cash, FinanceAccountKind.Bank, FinanceAccountKind.Supplier], FinanceSide.Credit, [FinanceAccountKind.Expense], RequiresBalance: true)
+            [FinanceAccountKind.Cash, FinanceAccountKind.Bank, FinanceAccountKind.Supplier, FinanceAccountKind.Customer], FinanceSide.Credit, [FinanceAccountKind.Expense], RequiresBalance: true)
     };
 
     public static bool IsDefined(FinanceDocumentType type) => Rules.ContainsKey(type);

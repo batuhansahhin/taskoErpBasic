@@ -419,6 +419,7 @@ public class MarketplaceOrderLineConfiguration : IEntityTypeConfiguration<Market
         builder.Property(l => l.ExternalBarcode).HasMaxLength(64).IsRequired();
         builder.Property(l => l.Quantity).HasPrecision(18, 4);
         builder.Property(l => l.UnitPrice).HasPrecision(18, 4);
+        builder.Property(l => l.SettlementDeduction).HasPrecision(18, 4);
         builder.HasOne(l => l.StockCard).WithMany().HasForeignKey(l => l.StockCardId).OnDelete(DeleteBehavior.Restrict);
     }
 }
