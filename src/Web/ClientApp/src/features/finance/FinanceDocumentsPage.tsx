@@ -11,7 +11,8 @@ import {
   CRow,
   CTable,
 } from '@coreui/react';
-import { CheckCircle2, Eye, Pencil, Plus, Trash2 } from 'lucide-react';
+import { CheckCircle2, Eye, FileSpreadsheet, Pencil, Plus, Trash2 } from 'lucide-react';
+import { FinanceImportModal } from './components/FinanceImportModal';
 import { useUiPreferences } from '../../components/UiPreferencesContext';
 import {
   type ErpActiveFilterChip,
@@ -276,6 +277,7 @@ export function FinanceDocumentsPage() {
   const [message, setMessage] = useState('');
   const [saving, setSaving] = useState(false);
 
+  const [importOpen, setImportOpen] = useState(false);
   const load = () => listFinanceDocuments().then(setRows).catch(reason => setError(errorText(reason)));
 
   const loadLookups = async () => {
@@ -584,10 +586,16 @@ export function FinanceDocumentsPage() {
             </div>
           )}
           headerActions={(
-            <CButton id="finance-document-new" type="button" size="sm" color="primary" onClick={openNew}>
-              <Plus size={14} aria-hidden="true" />
-              <span>Yeni Fiş</span>
-            </CButton>
+            <>
+              <CButton id="finance-document-import" type="button" size="sm" color="light" className="tasko-btn-outline" onClick={() => setImportOpen(true)}>
+                <FileSpreadsheet size={14} aria-hidden="true" />
+                <span>Excel'den Aktar</span>
+              </CButton>
+              <CButton id="finance-document-new" type="button" size="sm" color="primary" onClick={openNew}>
+                <Plus size={14} aria-hidden="true" />
+                <span>Yeni Fiş</span>
+              </CButton>
+            </>
           )}
           columns={columns}
           rows={visibleRows}
@@ -871,6 +879,16 @@ export function FinanceDocumentsPage() {
           </div>
         )}
       />
+      {importOpen && (
+        <FinanceImportModal
+          resource="FinanceDocuments"
+          onClose={() => setImportOpen(false)}
+          onImported={result => {
+            setMessage(`${result.created.length} taslak fiş Excel'den aktarıldı (${result.created.join(', ')}). Kontrol edip satır menüsünden "İşle"yi seçin.`);
+            load();
+          }}
+        />
+      )}
     </>
   );
 }

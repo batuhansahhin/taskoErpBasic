@@ -651,3 +651,43 @@ export function postFinanceDocument(id: number) {
 export function deleteFinanceDocument(id: number) {
   return http<void>(`/api/FinanceDocuments/${id}`, { method: 'DELETE' });
 }
+
+export type FinanceImportResource = 'ExpenseCards' | 'FinanceDocuments';
+
+export type FinanceImportRow = {
+  rowNumber: number;
+  label: string;
+  isValid: boolean;
+  errors: string[];
+};
+
+export type FinanceImportResult = {
+  imported: boolean;
+  validCount: number;
+  errorCount: number;
+  created: string[];
+  rows: FinanceImportRow[];
+};
+
+const financeTemplateNames: Record<FinanceImportResource, string> = {
+  ExpenseCards: 'masraf-karti-aktarim-sablonu.xlsx',
+  FinanceDocuments: 'finans-fisi-aktarim-sablonu.xlsx',
+};
+
+export async function downloadFinanceTemplate(resource: FinanceImportResource) {
+  const response = await fetch(`/api/${resource}/import-template`, { credentials: 'include' });
+  if (!response.ok) throw new Error('Şablon indirilemedi.');
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = financeTemplateNames[resource];
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+export function importFinanceFile(resource: FinanceImportResource, file: File, dryRun: boolean) {
+  const body = new FormData();
+  body.append('file', file);
+  return http<FinanceImportResult>(`/api/${resource}/import?dryRun=${dryRun}`, { method: 'POST', body });
+}

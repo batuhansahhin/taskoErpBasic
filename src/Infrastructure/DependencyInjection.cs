@@ -67,6 +67,7 @@ public static class DependencyInjection
         builder.Services.AddScoped<IStockEntryWorkbook, ClosedXmlStockEntryWorkbook>();
         builder.Services.AddScoped<IPartyCardWorkbook, Tasko.Infrastructure.Parties.ClosedXmlPartyCardWorkbook>();
         builder.Services.AddScoped<IB2CCatalogWorkbook, ClosedXmlB2CCatalogWorkbook>();
+        builder.Services.AddScoped<IFinanceWorkbook, Tasko.Infrastructure.Finance.ClosedXmlFinanceWorkbook>();
         builder.Services.AddHostedService<MarketplaceSyncWorker>();
         builder.Services.Configure<EArchiveOptions>(builder.Configuration.GetSection("EArchive"));
         builder.Services.AddHttpClient(TrendyolEArchiveProvider.HttpClientName);

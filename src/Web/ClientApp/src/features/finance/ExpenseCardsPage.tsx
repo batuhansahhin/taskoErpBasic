@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { CBadge, CCol, CButton, CFormInput, CFormLabel, CFormSelect, CFormSwitch, CFormTextarea, CRow } from '@coreui/react';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { FileSpreadsheet, Pencil, Plus, Trash2 } from 'lucide-react';
+import { FinanceImportModal } from './components/FinanceImportModal';
 import { useUiPreferences } from '../../components/UiPreferencesContext';
 import {
   type ErpFormExtraAction,
@@ -43,6 +44,7 @@ export function ExpenseCardsPage() {
   const [message, setMessage] = useState('');
   const [saving, setSaving] = useState(false);
 
+  const [importOpen, setImportOpen] = useState(false);
   const load = () => listExpenseCards().then(setRows).catch(reason => setError(errorText(reason)));
 
   useEffect(() => {
@@ -187,10 +189,16 @@ export function ExpenseCardsPage() {
           searchPlaceholder="Masraf kodu veya adı ara..."
           onSearchChange={setSearch}
           headerActions={(
-            <CButton id="expense-card-new" type="button" size="sm" color="primary" onClick={openNew}>
-              <Plus size={14} aria-hidden="true" />
-              <span>Yeni Masraf Kartı</span>
-            </CButton>
+            <>
+              <CButton id="expense-card-import" type="button" size="sm" color="light" className="tasko-btn-outline" onClick={() => setImportOpen(true)}>
+                <FileSpreadsheet size={14} aria-hidden="true" />
+                <span>Excel'den Aktar</span>
+              </CButton>
+              <CButton id="expense-card-new" type="button" size="sm" color="primary" onClick={openNew}>
+                <Plus size={14} aria-hidden="true" />
+                <span>Yeni Masraf Kartı</span>
+              </CButton>
+            </>
           )}
           columns={columns}
           rows={visibleRows}
@@ -289,6 +297,16 @@ export function ExpenseCardsPage() {
           </div>
         )}
       />
+      {importOpen && (
+        <FinanceImportModal
+          resource="ExpenseCards"
+          onClose={() => setImportOpen(false)}
+          onImported={result => {
+            setMessage(`${result.created.length} masraf kartı Excel'den aktarıldı.`);
+            load();
+          }}
+        />
+      )}
     </>
   );
 }

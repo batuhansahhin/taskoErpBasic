@@ -1,4 +1,5 @@
 using Tasko.Application.Finance.FinanceDocuments;
+using Tasko.Application.Finance.Import;
 using Tasko.Domain.Enums;
 using Microsoft.AspNetCore.Http.HttpResults;
 
@@ -10,6 +11,8 @@ public class FinanceDocuments : IEndpointGroup
     {
         groupBuilder.RequireAuthorization(nameof(RoleSets.Finance));
 
+        groupBuilder.MapGet(GetFinanceDocumentImportTemplate, "import-template");
+        groupBuilder.MapPost(ImportFinanceDocuments, "import").DisableAntiforgery();
         groupBuilder.MapGet(GetFinanceDocuments);
         groupBuilder.MapGet(GetFinanceDocument, "{id:int}");
         groupBuilder.MapPost(CreateFinanceDocument);
@@ -58,5 +61,26 @@ public class FinanceDocuments : IEndpointGroup
     {
         await sender.Send(new DeleteFinanceDocumentCommand(id));
         return TypedResults.NoContent();
+    }
+
+    [EndpointSummary("Download the finance document import template")]
+    public static async Task<IResult> GetFinanceDocumentImportTemplate(ISender sender, CancellationToken cancellationToken)
+    {
+        var content = await sender.Send(new GetFinanceDocumentTemplateQuery(), cancellationToken);
+        return Results.File(content, ExcelUpload.ContentType, "finans-fisi-aktarim-sablonu.xlsx");
+    }
+
+    [EndpointSummary("Import finance documents from Excel")]
+    [EndpointDescription("dryRun=true yalnız satır raporunu döner. Tek satır hatalıysa hiçbir kayıt yazılmaz.")]
+    public static async Task<Results<Ok<FinanceImportDto>, BadRequest<string>>> ImportFinanceDocuments(
+        ISender sender,
+        HttpRequest request,
+        bool dryRun = true,
+        CancellationToken cancellationToken = default)
+    {
+        var content = await ExcelUpload.ReadAsync(request, cancellationToken);
+        return content is null
+            ? TypedResults.BadRequest("Excel dosyası gerekli.")
+            : TypedResults.Ok(await sender.Send(new ImportFinanceDocumentsCommand(content, dryRun), cancellationToken));
     }
 }
