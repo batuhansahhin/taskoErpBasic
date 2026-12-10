@@ -10,7 +10,7 @@ import { Banknote, BarChart3, Contact, Eye, FilePlus2, FileSpreadsheet, FileText
 import { panelPath } from '../../app/surfaces';
 import { useUiPreferences } from '../../components/UiPreferencesContext';
 import { errorText } from '../../shared/api/httpClient';
-import type { CustomerLedgerEntryType, PaymentMethod, SupplierLedgerEntryType } from '../../shared/api/enums';
+import type { CustomerLedgerEntryType, FinanceDocumentType, PaymentMethod, SupplierLedgerEntryType } from '../../shared/api/enums';
 import {
   ErpFormShell,
   ErpListView,
@@ -361,10 +361,33 @@ export function PartyCardsPage({ title, resource }: { title: string; resource: P
     setAccountKey(defaultAccountKey(nextMethod, moneyAccounts));
   };
 
-  const openFinanceDocument = (partyId: number) => {
-    const type = isCustomer ? 'Collection' : 'Payment';
-    navigate(`${panelPath('/finans/fisler')}?yeni=${type}&${isCustomer ? 'musteri' : 'tedarikci'}=${partyId}`);
+  const partyParam = isCustomer ? 'musteri' : 'tedarikci';
+
+  /** Cari seçili yeni finans fişi: Finans Fişleri ekranı ?yeni=Tip&musteri=Id kısayolunu okur. */
+  const openFinanceDocument = (partyId: number, type: FinanceDocumentType) => {
+    navigate(`${panelPath('/finans/fisler')}?yeni=${type}&${partyParam}=${partyId}`);
   };
+
+  const openExtract = (partyId: number) => {
+    navigate(`${panelPath('/raporlar/cari')}?${partyParam}=${partyId}`);
+  };
+
+  /** Müşteride tahsilat, tedarikçide tediye önce gelir. */
+  const financeShortcuts: { type: FinanceDocumentType; label: string }[] = isCustomer
+    ? [
+        { type: 'Collection', label: 'Tahsilat Fişi Aç' },
+        { type: 'Payment', label: 'Tediye Fişi Aç' },
+        { type: 'IncomingTransfer', label: 'Gelen Havale Aç' },
+        { type: 'OutgoingTransfer', label: 'Gönderilen Havale Aç' },
+        { type: 'Virement', label: 'Virman Aç' },
+      ]
+    : [
+        { type: 'Payment', label: 'Tediye Fişi Aç' },
+        { type: 'Collection', label: 'Tahsilat Fişi Aç' },
+        { type: 'OutgoingTransfer', label: 'Gönderilen Havale Aç' },
+        { type: 'IncomingTransfer', label: 'Gelen Havale Aç' },
+        { type: 'Virement', label: 'Virman Aç' },
+      ];
 
   const submitDialog = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -648,9 +671,15 @@ export function PartyCardsPage({ title, resource }: { title: string; resource: P
           rowActions={row => [
             { key: 'view', label: 'İncele', icon: <Eye size={14} aria-hidden="true" />, onClick: () => openDetail(row.id, 'statement') },
             { key: 'edit', label: 'Değiştir', icon: <Pencil size={14} aria-hidden="true" />, onClick: () => openDetail(row.id) },
+            { key: 'extract', label: 'Ekstre', icon: <FileText size={14} aria-hidden="true" />, onClick: () => openExtract(row.id) },
             { type: 'divider', key: 'div-1' },
             { key: 'pay', label: payLabel, icon: <HandCoins size={14} aria-hidden="true" />, onClick: () => openDialog('collect', row) },
-            { key: 'finance-document', label: isCustomer ? 'Tahsilat Fişi Aç' : 'Tediye Fişi Aç', icon: <FilePlus2 size={14} aria-hidden="true" />, onClick: () => openFinanceDocument(row.id) },
+            ...financeShortcuts.map(shortcut => ({
+              key: `finance-${shortcut.type}`,
+              label: shortcut.label,
+              icon: <FilePlus2 size={14} aria-hidden="true" />,
+              onClick: () => openFinanceDocument(row.id, shortcut.type),
+            })),
             { key: 'opening', label: 'Devir Borç Ekle', icon: <WalletCards size={14} aria-hidden="true" />, onClick: () => openDialog('opening', row) },
             { type: 'divider', key: 'div-2' },
             { key: 'delete', label: 'Sil', icon: <Trash2 size={14} aria-hidden="true" />, danger: true, onClick: () => remove(row) },

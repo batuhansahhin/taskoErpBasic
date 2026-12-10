@@ -234,11 +234,12 @@ export function InventoryReportPage() {
 
 const channelOptions: { value: SalesChannelGroup; label: string }[] = [
   { value: 'All', label: 'Tümü' },
+  { value: 'Store', label: 'Mağaza' },
   { value: 'Marketplace', label: 'Pazaryeri' },
   { value: 'B2C', label: 'B2C Vitrin' },
 ];
 
-const isChannelGroup = oneOf<SalesChannelGroup>('All', 'Marketplace', 'B2C');
+const isChannelGroup = oneOf<SalesChannelGroup>('All', 'Store', 'Marketplace', 'B2C');
 
 type ProfitItem = ProfitReport['items'][number];
 
@@ -331,7 +332,17 @@ type BalanceRow = { id: number; code: string; name: string; debit: number; credi
 type ExtractView = CustomerExtract;
 type ExtractLine = ExtractView['lines'][number];
 
+function yearStart() {
+  return `${new Date().getFullYear()}-01-01`;
+}
+
+function isoToday() {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
+
 export function CustomerReportPage() {
+  const [params, setParams] = useSearchParams();
   const [partyType, setPartyType, resetPartyType] = usePreference<PartyType>('filters.partyReport.type', 'customer', isPartyType);
   const [customerRows, setCustomerRows] = useState<BalanceRow[]>([]);
   const [supplierRows, setSupplierRows] = useState<BalanceRow[]>([]);
@@ -358,6 +369,30 @@ export function CustomerReportPage() {
       })
       .catch(reason => setError(errorText(reason)));
   }, []);
+
+  /** Cari kart kısayolu: ?musteri=12 veya ?tedarikci=7 → bu yılın başından bugüne ekstre açılır. */
+  useEffect(() => {
+    const customerId = Number(params.get('musteri'));
+    const supplierId = Number(params.get('tedarikci'));
+    const type: PartyType | null = customerId > 0 ? 'customer' : supplierId > 0 ? 'supplier' : null;
+    if (!type) return;
+    const id = type === 'customer' ? customerId : supplierId;
+    const nextFrom = yearStart();
+    const nextTo = isoToday();
+    setPartyType(type);
+    setFrom(nextFrom);
+    setTo(nextTo);
+    setExtract(null);
+    setModalError('');
+    const request = type === 'customer' ? getCustomerExtract(id, nextFrom, nextTo) : getSupplierExtract(id, nextFrom, nextTo);
+    request
+      .then(view => {
+        setExtractFor({ id, code: view.code, name: view.name, debit: 0, credit: 0, balance: view.closingBalance });
+        setExtract(view);
+      })
+      .catch(reason => setError(errorText(reason)));
+    setParams({}, { replace: true });
+  }, [params, setParams, setPartyType]);
 
   const loadExtract = (row: BalanceRow, nextFrom = from, nextTo = to) => {
     setModalError('');
