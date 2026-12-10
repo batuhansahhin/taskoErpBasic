@@ -1,6 +1,6 @@
 import { type FormEvent, useEffect, useMemo, useState } from 'react';
-import { CBadge, CFormCheck } from '@coreui/react';
-import { Pencil, ShieldCheck, Users } from 'lucide-react';
+import { CBadge, CButton, CFormCheck, CFormInput, CFormLabel } from '@coreui/react';
+import { Pencil, Plus, ShieldCheck, Users } from 'lucide-react';
 import { useUiPreferences } from '../../components/UiPreferencesContext';
 import {
   ErpFormShell,
@@ -8,7 +8,8 @@ import {
   ErpListView,
   type ErpRowActionItem,
 } from '../../shared/components/coreui';
-import { errorText, http } from '../../shared/api/httpClient';
+import { errorText } from '../../shared/api/httpClient';
+import { createStaff, listStaff, setStaffRoles, type StaffUser } from './api/staffApi';
 
 const ALL_ROLES = ['Administrator', 'StockClerk', 'Finance', 'B2CManager'] as const;
 
@@ -26,17 +27,14 @@ const roleDescriptions: Record<string, string> = {
   B2CManager: 'B2C vitrin kataloğu, siparişler, kuponlar ve pazaryeri yönetimi',
 };
 
-type StaffUser = {
-  id: string;
-  email: string;
-  roles: string[];
-};
-
 export function StaffUsersPage() {
   const { formDisplayMode } = useUiPreferences();
   const [users, setUsers] = useState<StaffUser[]>([]);
   const [search, setSearch] = useState('');
   const [editing, setEditing] = useState<StaffUser | null>(null);
+  const [creating, setCreating] = useState(false);
+  const [newEmail, setNewEmail] = useState('');
+  const [newPassword, setNewPassword] = useState('');
   const [selectedRoles, setSelectedRoles] = useState<string[]>([]);
   const [error, setError] = useState('');
   const [formError, setFormError] = useState('');
@@ -44,7 +42,7 @@ export function StaffUsersPage() {
   const [saving, setSaving] = useState(false);
 
   const load = () =>
-    http<StaffUser[]>('/api/Staff')
+    listStaff()
       .then(setUsers)
       .catch(reason => setError(errorText(reason)));
 
@@ -52,7 +50,23 @@ export function StaffUsersPage() {
     load();
   }, []);
 
+  const openNew = () => {
+    setEditing(null);
+    setCreating(true);
+    setNewEmail('');
+    setNewPassword('');
+    setSelectedRoles([]);
+    setFormError('');
+    setMessage('');
+  };
+
+  const close = () => {
+    setEditing(null);
+    setCreating(false);
+  };
+
   const openEdit = (user: StaffUser) => {
+    setCreating(false);
     setEditing(user);
     setSelectedRoles([...user.roles]);
     setFormError('');
@@ -65,18 +79,20 @@ export function StaffUsersPage() {
 
   const save = async (event: FormEvent) => {
     event.preventDefault();
-    if (!editing) return;
+    if (!editing && !creating) return;
     setSaving(true);
     setFormError('');
     setMessage('');
     try {
-      await http(`/api/Staff/${editing.id}/roles`, {
-        method: 'PUT',
-        body: JSON.stringify({ roles: selectedRoles }),
-      });
+      if (creating) {
+        await createStaff({ email: newEmail.trim(), temporaryPassword: newPassword, roles: selectedRoles });
+        setMessage(`${newEmail.trim()} eklendi. Geçici parolayı kendisine iletin; ilk girişte değiştirecek.`);
+      } else if (editing) {
+        await setStaffRoles(editing.id, selectedRoles);
+        setMessage('Personel yetkileri güncellendi.');
+      }
       await load();
-      setEditing(null);
-      setMessage('Personel yetkileri güncellendi.');
+      close();
     } catch (reason) {
       setFormError(errorText(reason));
     } finally {
@@ -132,7 +148,8 @@ export function StaffUsersPage() {
     },
   ];
 
-  const showList = editing === null || formDisplayMode === 'drawer';
+  const formOpen = editing !== null || creating;
+  const showList = !formOpen || formDisplayMode === 'drawer';
 
   return (
     <>
@@ -149,6 +166,12 @@ export function StaffUsersPage() {
           searchValue={search}
           searchPlaceholder="E-posta veya rol ara..."
           onSearchChange={setSearch}
+          headerActions={(
+            <CButton id="staff-new" type="button" size="sm" color="primary" onClick={openNew}>
+              <Plus size={14} aria-hidden="true" />
+              <span>Yeni Personel</span>
+            </CButton>
+          )}
           columns={columns}
           rows={filtered}
           rowKey={row => row.id}
@@ -159,19 +182,32 @@ export function StaffUsersPage() {
       )}
 
       <ErpFormShell
-        visible={editing !== null}
+        visible={formOpen}
         icon={<ShieldCheck size={18} aria-hidden="true" />}
         breadcrumb={['Temel Veriler & Ayarlar', 'Personel & Yetkiler']}
-        title={editing?.email ?? 'Personel Yetkileri'}
-        subtitle="Kullanıcının erişebileceği ERP modül rollerini seçin."
+        title={creating ? 'Yeni Personel' : editing?.email ?? 'Personel Yetkileri'}
+        subtitle={creating ? 'E-posta, geçici parola ve rolleri girin; personel ilk girişte parolasını değiştirir.' : 'Kullanıcının erişebileceği ERP modül rollerini seçin.'}
         formId="staff-role-form"
         saveButtonId="staff-role-save"
         saving={saving}
         error={formError}
-        onClose={() => setEditing(null)}
+        onClose={close}
         onSubmit={save}
         generalTab={(
           <div className="d-flex flex-column gap-3">
+            {creating && (
+              <>
+                <div>
+                  <CFormLabel htmlFor="staff-email">E-posta</CFormLabel>
+                  <CFormInput id="staff-email" type="email" size="sm" required maxLength={256} autoComplete="off" value={newEmail} onChange={event => setNewEmail(event.target.value)} />
+                </div>
+                <div>
+                  <CFormLabel htmlFor="staff-temp-password">Geçici parola</CFormLabel>
+                  <CFormInput id="staff-temp-password" type="text" size="sm" required minLength={6} autoComplete="off" value={newPassword} onChange={event => setNewPassword(event.target.value)} />
+                  <small className="text-body-secondary">En az 6 karakter; büyük harf, küçük harf, rakam ve sembol içermeli.</small>
+                </div>
+              </>
+            )}
             {ALL_ROLES.map(role => (
               <div key={role} className="p-2 px-3 rounded border">
                 <CFormCheck

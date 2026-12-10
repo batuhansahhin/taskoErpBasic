@@ -22,7 +22,8 @@ Tasko'da kimlik doğrulama **yüzey bazında tamamen izoledir**. ERP yönetim pa
 | Yüzey | Frontend Rota(ları) | Frontend Bileşen / API | Kimlik Mekanizması | Backend Uçları |
 |---|---|---|---|---|
 | **ERP Panel Girişi** | `/panel/login` *(eski `/login` buraya yönlenir)* | `components/api-authorization/LoginPage.tsx` + `features/auth/api/authApi.ts` | ASP.NET Core Identity **Application Cookie** (`useCookies=true`) | `POST /api/Users/login?useCookies=true` |
-| **ERP Panel Kayıt** | `/panel/register` *(eski `/register` buraya yönlenir)* | `components/api-authorization/RegisterPage.tsx` + `authApi.ts` | ASP.NET Core Identity (`MapIdentityApi<ApplicationUser>`) | `POST /api/Users/register` |
+| **ERP Panel Kayıt** | **Kapalı.** `/panel/register` ve `/register` → `/panel/login` | — | Personeli Yönetici ekler (bkz. 3.1) | `POST /api/Users/register` → `404` |
+| **İlk Giriş Parola Değişimi** | `/panel/parola-degistir` | `components/api-authorization/ChangePasswordPage.tsx` + `authApi.ts` | Identity Cookie + `tasko:must_change_password` claim | `POST /api/Staff/me/password` |
 | **ERP Oturum Kontrol & Çıkış** | Tüm `/panel/*` rotaları | `AuthContext.tsx` + `ProtectedRoute.tsx` | Identity Cookie + `CurrentUser` (`IUser`) | `GET /api/Users/manage/info`, `GET /api/Staff/me`, `POST /api/Users/logout` |
 | **B2C Vitrin Giriş / Üyelik** | `/giris` | `features/storefront/pages/AccountAuthPage.tsx` + `storefrontAccountApi.ts` | `Authorization: Bearer <token>` (ASP.NET Core DataProtection `Tasko.B2C.CustomerSession`) + `PortalUser` (`IPortalUser`) | `POST /api/storefront/auth/login`, `POST /api/storefront/auth/register` |
 | **B2C Müşteri Hesabı** | `/hesabim/siparislerim`, `/hesabim/favoriler`, `/hesabim/adreslerim`, `/hesabim/profil` | `features/storefront/pages/Account*Page.tsx` | Bearer token + `[PortalAuthorize(PortalAudience.StorefrontCustomer)]` | `/api/storefront/account/*` |
@@ -36,12 +37,12 @@ Tasko'da kimlik doğrulama **yüzey bazında tamamen izoledir**. ERP yönetim pa
 - **Akış:**
   1. Kullanıcı `email` ve `password` bilgilerini girer; `authApi.login()` çağrısı `POST /api/Users/login?useCookies=true` ucuna JSON gövdesiyle istek atar.
   2. Giriş başarılı olduğunda ASP.NET Core Identity `ApplicationScheme` cookie'sini set eder.
-  3. `AuthContext`, hemen ardından `GET /api/Staff/me` ucunu çağırarak oturumdaki kullanıcının `email` ve geçerli `roles` listesini (`Roles.All` içindekiler) state'e yükler.
-  4. Yönlendirme: `location.state.returnUrl` doluysa kullanıcı oraya, değilse `/panel` (Genel Bakış) rotasına `replace: true` ile yönlendirilir.
-  5. Hatalı kimlik bilgisinde form `aria-invalid` durumuna geçer ve `"Invalid email or password."` mesajı gösterilir.
+  3. `AuthContext`, hemen ardından `GET /api/Staff/me` ucunu çağırarak oturumdaki kullanıcının `email`, geçerli `roles` listesini (`Roles.All` içindekiler) ve `mustChangePassword` bayrağını state'e yükler.
+  4. Yönlendirme: `mustChangePassword` ise `/panel/parola-degistir`; değilse `location.state.returnUrl` doluysa oraya, yoksa `/panel` (Genel Bakış) rotasına `replace: true` ile yönlendirilir.
+  5. Hatalı kimlik bilgisinde form `aria-invalid` durumuna geçer ve `"E-posta veya parola hatalı."` mesajı gösterilir. Ekranda kayıt linki yoktur; hesabı olmayan kullanıcı yöneticisinden personel kaydı ister.
 - **Sayfa Yenileme / Oturum Koruma (`AuthProvider` + `ProtectedRoute`):**
   - Uygulama açılışında `AuthProvider` önce `GET /api/Users/manage/info` ile oturumun geçerliliğini doğrular; geçerliyse `isAuthenticated = true` yapar ve `GET /api/Staff/me` ile rolleri çeker.
-  - `ProtectedRoute`, `isLoading === true` iken ekranı render etmez (`null` döner). `isAuthenticated === false` ise mevcut `location.pathname` değerini `state={{ returnUrl }}` olarak taşıyıp `/panel/login` rotasına yönlendirir.
+  - `ProtectedRoute`, `isLoading === true` iken ekranı render etmez (`null` döner). `isAuthenticated === false` ise mevcut `location.pathname` değerini `state={{ returnUrl }}` olarak taşıyıp `/panel/login` rotasına yönlendirir. `mustChangePassword === true` ise `/panel/parola-degistir` rotasına yönlendirir.
 - **Çıkış (`POST /api/Users/logout`):**
   - `Users.cs` içindeki `Logout` ucu `AuthorizationPolicies.Authenticated` ile korunur; `SignInManager<ApplicationUser>.SignOutAsync()` ile cookie'yi temizler.
   - Frontend'de `isAuthenticated`, `roles` ve `email` sıfırlanır.
@@ -51,15 +52,16 @@ Tasko'da kimlik doğrulama **yüzey bazında tamamen izoledir**. ERP yönetim pa
 
 ---
 
-### 1.3. ERP Panel Kayıt Ekranı (`/panel/register`)
+### 1.3. Kapalı Kayıt ve İlk Giriş Parola Değişimi (Sprint 7.10–7.11)
 
-- **Kaynak:** `src/Web/ClientApp/src/components/api-authorization/RegisterPage.tsx`
-- **Doğrulama Kuralları:**
-  - E-posta biçimi: `/^[^\s@]+@[^\s@]+\.[^\s@]+$/` regex kontrolü.
-  - Şifre uzunluğu: Frontend'de minimum **6 karakter** (`MIN_PASSWORD_LENGTH = 6`); backend'de ASP.NET Core Identity varsayılan şifre kuralları uygulanır.
-- **Kayıt Sonrası Davranış:**
-  - `POST /api/Users/register` başarılı olunca kullanıcı `/panel/login` ekranına yönlendirilir.
-  - **Kritik Güvenlik Kuralı:** Yeni kayıt olan kullanıcıya **hiçbir rol otomatik atanmaz**. Kullanıcı giriş yapsa dahi `Administrator` tarafından **Personel & Yetkiler** (`/panel/ayarlar/kullanicilar`) ekranından rol atanana kadar ERP modüllerine erişemez.
+- **Kayıt kapalı:** `Users.cs` içinde `MapIdentityApi<ApplicationUser>()` uçlarına eklenen filtre `/register` isteğini `404` ile reddeder. Frontend'de kayıt ekranı yoktur; `/panel/register` ve `/register` giriş ekranına yönlenir.
+- **Personeli Yönetici ekler:** `POST /api/Staff` (bkz. 3.1) e-posta, geçici parola ve en az bir rolle hesap açar. Rolsüz hesap açılmaz.
+- **Parola değişmeli bayrağı:** `ApplicationUser.MustChangePassword` (migration `RequireStaffPasswordChange`). Yönetici'nin açtığı her hesapta ve varsayılan `administrator@localhost` hesabında `true`'dur; migration mevcut veritabanındaki varsayılan yöneticiyi de işaretler.
+- **Zorlama:**
+  - `TaskoUserClaimsPrincipalFactory` bayrağı giriş çerezine `tasko:must_change_password` claim'i olarak yazar.
+  - `PasswordChangeGate` (`src/Web/Infrastructure/PasswordChangeGate.cs`) bu claim'i taşıyan kullanıcının `/api` isteklerini `403 "Parolanızı değiştirmeniz gerekiyor."` ile keser. Açık kalanlar: `/api/Users/login`, `/api/Users/logout`, `/api/Staff/me` (ve altı), `/api/storefront`.
+  - `POST /api/Staff/me/password` `{ currentPassword, newPassword }` parolayı değiştirir, bayrağı kaldırır ve `RefreshSignInAsync` ile çerezi yeniler. Hatalar Türkçedir (ör. "Mevcut parola hatalı."); yeni parola mevcutla aynı olamaz.
+- **Testler:** `Seed:RequireAdminPasswordChange=false` yalnız test fabrikalarında verilir; zorunlu değişim `StaffAccessApiTests` içinde ayrıca doğrulanır.
 
 ---
 
@@ -92,7 +94,7 @@ Tasko'da kimlik doğrulama **yüzey bazında tamamen izoledir**. ERP yönetim pa
 
 ### 1.6. İlk Kurulum ve Varsayılan Seed Verileri (`ApplicationDbContextInitialiser.cs`)
 
-Uygulama açılışında `InitialiseDatabaseAsync()` (SQLite'ta `EnsureDeleted + EnsureCreated`, SQL Server'da `MigrateAsync`) çalıştıktan sonra `TrySeedAsync()` şunları garanti eder:
+`Program.cs` `InitialiseDatabaseAsync()` çağrısını **yalnız Development ortamında** yapar; canlıda seed çalışmaz, dolayısıyla demo cari ve demo stok oluşmaz. Geliştirmede (SQLite'ta `EnsureDeleted + EnsureCreated`, SQL Server'da `MigrateAsync`) ardından `TrySeedAsync()` şunları garanti eder:
 
 - **Eski Sırların Şifrelenmesi:** `ProtectLegacySecretsAsync()` düz metin kalmış `MarketplaceCredentials` ve `EArchiveCredentials` kayıtlarını `ISecretProtector` ile idempotent şekilde şifreler.
 - **Sistem Rolleri:** `Roles.All` içindeki 4 rol (`Administrator`, `StockClerk`, `Finance`, `B2CManager`) oluşturulur. Emekli edilen eski `Cashier` rolü varsa kullanıcılardan sökülüp veritabanından silinir.
@@ -100,6 +102,7 @@ Uygulama açılışında `InitialiseDatabaseAsync()` (SQLite'ta `EnsureDeleted +
   - **Kullanıcı Adı / E-posta:** `administrator@localhost`
   - **Şifre:** `Administrator1!`
   - **Rol:** `Administrator`
+  - **İlk giriş:** `MustChangePassword = true`; parola değiştirilmeden panel API'si açılmaz.
 - **Varsayılan Çekirdek Kayıtlar:**
   - Firma: `001 — Varsayılan Firma`
   - Depo: `MRK — Merkez Depo`
@@ -168,7 +171,7 @@ public abstract class Roles
 | `Channels` | ✔ | | | ✔ | Pazaryeri bağlantıları/eşleştirme/loglar, kanal fiyatları, kampanyalar, sipariş yazma, B2C vitrin yönetimi |
 | `StoreSales` | ✔ | ✔ | ✔ | | Mağaza satış fişi (`StoreSale`) okuma, kaydetme, onaylama, silme |
 | `OrdersRead` | ✔ | ✔ | | ✔ | Sipariş havuzu, pazaryeri siparişleri, paketleme etiketleri, sipariş Excel |
-| `Authenticated` *(politika)* | oturum | oturum | oturum | oturum | `/api/Staff/me`, `/api/Users/logout` |
+| `Authenticated` *(politika)* | oturum | oturum | oturum | oturum | `/api/Staff/me`, `/api/Staff/me/password`, `/api/Users/logout` |
 
 ---
 
@@ -177,8 +180,8 @@ public abstract class Roles
 | Endpoint Sınıfı | Route Prefix | Grup / Uç Politikası |
 |---|---|---|
 | `CompanyProfile` | `/api/Company` | `RoleSets.Admin` |
-| `Staff` | `/api/Staff` | Grup: `Authenticated` (`GET /me`); `GET /` ve `PUT /{userId}/roles`: `RoleSets.Admin` |
-| `Users` | `/api/Users` | `MapIdentityApi<ApplicationUser>()` + `POST /logout` (`Authenticated`) |
+| `Staff` | `/api/Staff` | Grup: `Authenticated` (`GET /me`, `POST /me/password`); `GET /`, `POST /` ve `PUT /{userId}/roles`: `RoleSets.Admin` |
+| `Users` | `/api/Users` | `MapIdentityApi<ApplicationUser>()` (`/register` → `404`) + `POST /logout` (`Authenticated`) |
 | `Dashboard` | `/api/Dashboard` | `RoleSets.Dashboard` |
 | `StockCards`, `StockCategories`, `Categories`, `Products`, `Warehouses` | `/api/<Ad>` | `RoleSets.InventoryRead` *(yazma komutları MediatR'da `InventoryWrite`)* |
 | `StockEntries`, `StockAdjustments` | `/api/<Ad>` | `RoleSets.StockMovements` |
@@ -203,18 +206,18 @@ public abstract class Roles
 
 | Ana Grup | Alt Menü / Ekran | Rota | İzinli Roller |
 |---|---|---|---|
-| **Ana Sayfa** | Genel Bakış | `/panel` | Tüm oturum açmış kullanıcılar *(veri API'si `Dashboard` ister)* |
+| **Ana Sayfa** | Genel Bakış | `/panel` | `Administrator`, `Finance` *(diğer roller `/panel` açılışında karşılama mesajı görür)* |
 | **Stok Yönetimi** | Stok Kartları, Kategoriler, Depolar | `/panel/stok/kartlar`, `/kategoriler`, `/depolar` | `Administrator`, `StockClerk` |
 | **Stok Yönetimi** | Devir Girişi, Manuel Giriş, Sayım | `/panel/stok/devir-giris`, `/mal-kabul`, `/sayim` | `Administrator`, `StockClerk` |
 | **Satış Kanalları → Mağaza** | Mağaza Satışı | `/panel/satis/magaza` | `Administrator`, `StockClerk`, `Finance` |
 | **Satış Kanalları → Sipariş/Sevkiyat** | Gelen Siparişler, Paketle ve Etiket Bas | `/panel/pazaryeri/siparisler`, `/paketleme` | `Administrator`, `StockClerk`, `B2CManager` |
-| **Satış Kanalları → Sipariş/Sevkiyat** | İade İşlemleri | `/panel/stok/iade` | `Administrator`, `StockClerk` |
-| **Satış Kanalları → Sipariş/Sevkiyat** | E-Faturalar | `/panel/finans/earsiv` | `Administrator`, `Finance`, `B2CManager` |
-| **Satış Kanalları → Fiyat/Kampanya** | Fiyatlar ve Kâr | `/panel/stok/kanal-fiyatlari` | `Administrator`, `StockClerk`, `Finance` |
+| **Satış Kanalları → Sipariş/Sevkiyat** | İade İşlemleri | `/panel/stok/iade` | `Administrator`, `StockClerk` *(müşteri seçimi `PartiesRead` ister; stok sorumlusu iadeyi müşterisiz kaydeder)* |
+| **Satış Kanalları → Sipariş/Sevkiyat** | E-Faturalar | `/panel/finans/earsiv` | `Administrator`, `Finance` |
+| **Satış Kanalları → Fiyat/Kampanya** | Fiyatlar ve Kâr | `/panel/stok/kanal-fiyatlari` | `Administrator`, `B2CManager` |
 | **Satış Kanalları → Fiyat/Kampanya** | Kampanyalar | `/panel/stok/kampanyalar` | `Administrator`, `B2CManager` |
-| **Satış Kanalları → B2C Vitrin** | Siparişler, Katalog, Kategoriler, Kuponlar, Müşteriler, Ayarlar, Sistem Parametreleri, Entegrasyon, Sorgular | `/panel/b2c/*` | `Administrator`, `B2CManager` |
+| **Satış Kanalları → B2C Vitrin** | Siparişler, Katalog, Kategoriler, Kuponlar, Taşıyıcılar, Müşteriler, Ayarlar, Sistem Parametreleri, Entegrasyon, Sorgular | `/panel/b2c/*` | `Administrator`, `B2CManager` |
 | **Satış Kanalları → Pazaryeri** | Mağaza Bağlantıları | `/panel/pazaryeri/magazalar` | `Administrator`, `B2CManager` |
-| **Satış Kanalları → Pazaryeri** | Ürünü Pazaryerine Bağla | `/panel/pazaryeri/esleme` | `Administrator`, `StockClerk`, `B2CManager` |
+| **Satış Kanalları → Pazaryeri** | Ürünü Pazaryerine Bağla | `/panel/pazaryeri/esleme` | `Administrator`, `B2CManager` |
 | **Satış Kanalları → Pazaryeri** | İşlem Kayıtları & Deneme Siparişi *(yalnızca Dev)* | `/panel/pazaryeri/servis-loglari`, `/simulator` | `Administrator` |
 | **Finans Yönetimi** | Müşteri/Tedarikçi/Kasa/Banka Hesapları/Masraf Kartları, Finans Fişleri | `/panel/finans/*` | `Administrator`, `Finance` |
 | **Raporlar → Stok** | Stok Hareket Listesi | `/panel/stok/defter` | `Administrator`, `StockClerk` |
@@ -223,6 +226,8 @@ public abstract class Roles
 | **Temel Veriler & Ayarlar** | Firma Tanımları | `/panel/firma` | `Administrator` |
 | **Temel Veriler & Ayarlar** | **Personel & Yetkiler** | `/panel/ayarlar/kullanicilar` | `Administrator` |
 | **Temel Veriler & Ayarlar** | Banka Tanımları | `/panel/finans/banka-kartlari` | `Administrator`, `Finance` |
+
+**Kural (Sprint 7.9):** Menü öğesinin rolleri, ekranın açılışta çağırdığı API isteğinin rollerini aşamaz. `tests/Application.UnitTests/Architecture/MenuRoleAlignmentTests.cs` `navigation.ts`'i okuyup her yaprağı isteğin `[Authorize]` rolleriyle karşılaştırır; yeni menü öğesi testteki eşlemeye eklenmeden test geçmez.
 
 ---
 
@@ -237,7 +242,9 @@ public abstract class Roles
 
 | Metot & Uç | Politika | İstek / Yanıt DTO'su | Açıklama |
 |---|---|---|---|
-| `GET /api/Staff/me` | `Authenticated` | Yanıt: `StaffMeDto { Email, Roles }` | Aktif oturumdaki kullanıcının e-posta adresini ve `Roles.All` ile filtrelenmiş alfabetik rol listesini döner. |
+| `GET /api/Staff/me` | `Authenticated` | Yanıt: `StaffMeDto { Email, MustChangePassword, Roles }` | Aktif oturumdaki kullanıcının e-posta adresini, parola değişmeli bayrağını ve `Roles.All` ile filtrelenmiş alfabetik rol listesini döner. |
+| `POST /api/Staff/me/password` | `Authenticated` | Gövde: `ChangeOwnPasswordRequest { CurrentPassword, NewPassword }` → `204` / `400` | Kendi parolasını değiştirir; `MustChangePassword` kalkar, çerez yenilenir. |
+| `POST /api/Staff` | `RoleSets.Admin` | Gövde: `CreateStaffUserRequest { Email, TemporaryPassword, Roles }` → `201 StaffUserDto` / `400` | Personel açar (`MustChangePassword = true`). E-posta geçerli ve tekil, en az bir geçerli rol zorunlu. |
 | `GET /api/Staff` | `RoleSets.Admin` | Yanıt: `StaffUserDto[] { Id, Email, Roles }` | Tüm `ApplicationUser` kayıtlarını e-posta sırasıyla (`OrderBy(Email)`) ve geçerli rolleriyle listeler. |
 | `PUT /api/Staff/{userId}/roles` | `RoleSets.Admin` | Gövde: `SetStaffRolesRequest { Roles: string[] }` → `204 NoContent` / `404 NotFound` / `400 BadRequest` | Kullanıcının rollerini günceller. |
 
@@ -250,6 +257,7 @@ public abstract class Roles
     - `Yetki Rolleri` (CoreUI `CBadge color="primary" shape="rounded-pill"`; rol yoksa `"Rol atanmamış"` metni).
   - Üst arama çubuğu Türkçe büyük/küçük harf duyarsız (`toLocaleLowerCase('tr-TR')`) şekilde hem e-posta hem de Türkçe rol etiketleri (`Yönetici`, `Stok`, `Finans`, `B2C`) içinde arama yapar.
   - Satıra tıklama kapalıdır; düzenleme yalnızca satır sonundaki `...` menüsündeki **Yetkileri Değiştir** aksiyonundan açılır.
+  - Üst barda **+ Yeni Personel**: e-posta, geçici parola ve roller girilir; personel ilk girişte parolasını değiştirir. API çağrıları `features/staff/api/staffApi.ts` içindedir.
 - **Yetki Düzenleme Formu (`ErpFormShell`):**
   - Kullanıcının `UiPreferencesContext.formDisplayMode` ayarına göre **Tam Sayfa (`page`)** veya **Yandan Panel (`drawer`)** olarak açılır.
   - **Genel Bilgiler Sekmesi:** 4 rolün checkbox listesi (`staff-role-Administrator`, `staff-role-StockClerk`, `staff-role-Finance`, `staff-role-B2CManager`) ve her rolün Türkçe kapsam açıklaması.
@@ -266,7 +274,7 @@ public abstract class Roles
 
 ### 4.1. Ürün ve Kapsam Kilidi (`.cursor/rules/logo-lite-logic.mdc`, `cleanup-and-scope.mdc`, `AGENTS.md`)
 
-- **Ürün Paketi:** **B2C + Pazaryeri + Lite ERP** çekirdeği (Stok, Müşteri, Tedarikçi, Kasa, Banka, Havale, Masraf, Cari Ekstre, Mağaza Satışı).
+- **Ürün Paketi:** **B2C + Pazaryeri + Basic ERP** çekirdeği *(Lite ayrı üründür; `docs/LITE-BACKLOG.md`)* (Stok, Müşteri, Tedarikçi, Kasa, Banka, Havale, Masraf, Cari Ekstre, Mağaza Satışı).
 - **Tek Para Birimi:** Yalnızca **TL**.
 - **Tek Firma Modeli:** Veritabanı kurulumu başına tek `Company` kaydı bulunur.
 - **Tek Çekirdek (3'ü 1 Arada):** Mağaza, B2C vitrin ve Pazaryeri ayrı muhasebe tutmaz; tüm kanallar ERP çekirdeğine standart stok/cari/finans hareketi üretir.

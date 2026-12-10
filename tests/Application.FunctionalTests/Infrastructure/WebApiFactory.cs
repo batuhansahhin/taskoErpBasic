@@ -12,7 +12,8 @@ public class WebApiFactory(string connectionString) : WebApplicationFactory<Prog
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder
-            .UseSetting("ConnectionStrings:TaskoDb", connectionString);
+            .UseSetting("ConnectionStrings:TaskoDb", connectionString)
+            .UseSetting("Seed:RequireAdminPasswordChange", "false");
 
         builder.ConfigureTestServices(services =>
         {

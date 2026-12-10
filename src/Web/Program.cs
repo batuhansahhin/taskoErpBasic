@@ -1,3 +1,4 @@
+using Tasko.Web.Infrastructure;
 using Tasko.Infrastructure.Data;
 using Scalar.AspNetCore;
 
@@ -33,6 +34,10 @@ app.MapOpenApi();
 app.MapScalarApiReference();
 
 app.UseExceptionHandler(options => { });
+
+app.UseAuthentication();
+app.UseAuthorization();
+app.UsePasswordChangeGate();
 
 
 app.MapDefaultEndpoints();

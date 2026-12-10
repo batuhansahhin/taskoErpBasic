@@ -36,7 +36,7 @@ export function isPanelPath(pathname: string): boolean {
 }
 
 export function isPanelAuthPath(pathname: string): boolean {
-  return pathname === panelPath('/login') || pathname === panelPath('/register');
+  return pathname === panelPath('/login') || pathname === panelPath('/parola-degistir');
 }
 
 /** True when ERP chrome (NavMenu + SideMenu) should be hidden. */
@@ -69,7 +69,8 @@ export function fromLegacyMagaza(pathname: string): string {
 /** Map a legacy (pre-/panel) ERP path onto /panel/... */
 export function toPanelFromLegacy(pathname: string): string | null {
   if (isPanelPath(pathname) || isStorefrontPath(pathname)) return null;
-  if (pathname === '/login' || pathname === '/register') return panelPath(pathname);
+  if (pathname === '/login') return panelPath(pathname);
+  if (pathname === '/register') return panelPath('/login');
   const legacyRoots = ['/firma', '/stok', '/pazaryeri', '/finans', '/b2c', '/raporlar', '/ayarlar'];
   if (legacyRoots.some(root => pathname === root || pathname.startsWith(`${root}/`))) {
     return panelPath(pathname);

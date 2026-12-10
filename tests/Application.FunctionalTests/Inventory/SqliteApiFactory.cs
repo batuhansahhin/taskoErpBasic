@@ -19,6 +19,8 @@ public class SqliteApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("Database:Provider", "Sqlite");
         builder.UseSetting("ConnectionStrings:TaskoDb", $"Data Source={_databasePath}");
         builder.UseSetting("PayTR:AllowDemoPayments", "true");
+        // Testler varsayılan yönetici parolasıyla çalışır; zorunlu değişim ayrı testte açılır.
+        builder.UseSetting("Seed:RequireAdminPasswordChange", "false");
         builder.ConfigureServices(services =>
         {
             var hosted = services

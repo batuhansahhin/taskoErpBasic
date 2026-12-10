@@ -5,6 +5,7 @@ using Tasko.Domain.Enums;
 using Tasko.Infrastructure.Identity;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Configuration;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -31,14 +32,17 @@ public class ApplicationDbContextInitialiser
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly RoleManager<IdentityRole> _roleManager;
     private readonly ISecretProtector _secrets;
+    private readonly IConfiguration _configuration;
 
     public ApplicationDbContextInitialiser(
         ILogger<ApplicationDbContextInitialiser> logger,
         ApplicationDbContext context,
         UserManager<ApplicationUser> userManager,
         RoleManager<IdentityRole> roleManager,
-        ISecretProtector secrets)
+        ISecretProtector secrets,
+        IConfiguration configuration)
     {
+        _configuration = configuration;
         _secrets = secrets;
         _logger = logger;
         _context = context;
@@ -138,7 +142,13 @@ public class ApplicationDbContextInitialiser
         }
 
         // Default users
-        var administrator = new ApplicationUser { UserName = "administrator@localhost", Email = "administrator@localhost" };
+        // Varsayılan parola herkesçe bilinir; ilk girişte değiştirilir (Seed:RequireAdminPasswordChange=false yalnız testlerde).
+        var administrator = new ApplicationUser
+        {
+            UserName = "administrator@localhost",
+            Email = "administrator@localhost",
+            MustChangePassword = _configuration.GetValue("Seed:RequireAdminPasswordChange", true)
+        };
 
         if (_userManager.Users.All(u => u.UserName != administrator.UserName))
         {

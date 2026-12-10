@@ -21,13 +21,13 @@ Mimari test: `tests/Application.UnitTests/Common/Security/RequestAuthorizationTe
 | `Channels` | ✔ | | | ✔ | Pazaryeri, kanal fiyatı, kampanya, sipariş yazma, B2C yönetimi |
 | `OrdersRead` | ✔ | ✔ | | ✔ | Sipariş havuzu, paketleme, sipariş Excel |
 | `StoreSales` | ✔ | ✔ | ✔ | | Mağaza satış fişi (Sprint 5) |
-| `Authenticated` (politika) | oturum | oturum | oturum | oturum | `/api/Staff/me`, `/api/Users/logout` |
+| `Authenticated` (politika) | oturum | oturum | oturum | oturum | `/api/Staff/me`, `/api/Staff/me/password`, `/api/Users/logout` (parola değişmeli kullanıcı yalnız bunları çağırır) |
 
 ## Endpoint grupları
 
 | Grup | Politika | Grup | Politika |
 |---|---|---|---|
-| CompanyProfile | Admin | Staff (liste, rol atama) | Admin |
+| CompanyProfile | Admin | Staff (liste, personel ekleme, rol atama) | Admin |
 | Staff/me, Users/logout | Authenticated | Dashboard | Dashboard |
 | StockCards, StockCategories, Categories, Products, Warehouses | InventoryRead | StockEntries, StockAdjustments | StockMovements |
 | StockLedger, Reports | StockReports | PriceLists | PriceLists |

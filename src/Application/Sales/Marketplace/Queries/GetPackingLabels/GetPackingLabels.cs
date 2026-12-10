@@ -1,6 +1,7 @@
 using Tasko.Application.Common;
 using Tasko.Application.Common.Interfaces;
 using Tasko.Application.Common.Security;
+using Tasko.Application.Sales.ChannelSales;
 using Tasko.Domain.Enums;
 
 namespace Tasko.Application.Sales.Marketplace.Queries.GetPackingLabels;
@@ -64,7 +65,12 @@ public class GetPackingLabelsQueryHandler : IRequestHandler<GetPackingLabelsQuer
         var orders = await _context.MarketplaceOrders
             .AsNoTracking()
             .Where(order => order.CompanyId == companyId
-                && (order.Status == MarketplaceOrderStatus.New || order.Status == MarketplaceOrderStatus.Packed))
+                && (order.Status == MarketplaceOrderStatus.New || order.Status == MarketplaceOrderStatus.Packed)
+                // Ödemesi alınmamış vitrin siparişi paketlenemez; etikete de gelmez (ChannelSalePosting.IsPaymentCleared).
+                && (order.Channel != SalesChannel.B2C
+                    || (order.PaymentMethod == ChannelSalePosting.CardPayment
+                        ? order.PaymentStatus == PaymentStatus.Paid
+                        : order.PaymentMethod != ChannelSalePosting.TransferPayment || order.TransferReceived)))
             .OrderBy(order => order.OrderDate)
             .ThenBy(order => order.Id)
             .Select(order => new
