@@ -7,4 +7,6 @@ public record StockEntryLineInput
     public decimal Quantity { get; init; }
 
     public decimal UnitCost { get; init; }
+
+    public string? Note { get; init; }
 }

@@ -2,10 +2,11 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using ClosedXML.Excel;
-using Tasko.Application.Inventory.StockEntries.Commands.ImportOpeningStock;
 using Tasko.Application.Inventory.StockEntries.Commands.CreateStockEntry;
 using Tasko.Application.Inventory.StockEntries.Queries.GetStockEntries;
+using Tasko.Application.Inventory.StockEntries.Queries.GetStockEntry;
 using Tasko.Application.Inventory.StockEntries.Queries.GetStockEntryLookups;
+using Tasko.Application.Inventory.StockEntries.Queries.ParseStockEntryExcel;
 using Tasko.Application.Parties.Suppliers.Commands.CreateSupplier;
 using Tasko.Domain.Enums;
 using Tasko.Infrastructure.Data;
@@ -214,65 +215,139 @@ public class StockEntryApiTests
     }
 
     [Test]
-    public async Task OpeningExcelCreatesDraftAndDoesNotIncreaseStockUntilPost()
+    public async Task ExcelTemplateMarksRequiredHeadersRedAndHasExampleRow()
+    {
+        using var client = await LoginAsync();
+
+        var response = await client.GetAsync("/api/StockEntries/excel-template");
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        using var workbook = new XLWorkbook(await response.Content.ReadAsStreamAsync());
+        var sheet = workbook.Worksheets.Single();
+        string[] headers = ["Stok Kodu / Barkod *", "Miktar *", "Birim Maliyet (TL)", "Satır Notu"];
+        string[] colors = ["FFDC2626", "FFDC2626", "FF111827", "FF111827"];
+        for (var column = 1; column <= 4; column++)
+        {
+            var cell = sheet.Cell(1, column);
+            cell.GetString().ShouldBe(headers[column - 1]);
+            cell.Style.Font.Bold.ShouldBeTrue();
+            cell.Style.Font.FontColor.Color.ToArgb().ToString("X8").ShouldBe(colors[column - 1]);
+        }
+
+        sheet.Cell(2, 1).GetString().ShouldNotBeNullOrWhiteSpace();
+        sheet.Cell(2, 2).GetValue<decimal>().ShouldBeGreaterThan(0m);
+        sheet.Cell(3, 1).GetString().ShouldBeEmpty();
+    }
+
+    [Test]
+    public async Task ExcelParseSkipsExampleRowAndReportsErrorsWithRowNumbers()
     {
         using var client = await LoginAsync();
         var lookups = await client.GetFromJsonAsync<StockEntryLookupsDto>("/api/StockEntries/lookups");
-        var warehouseId = lookups!.Warehouses[0].Id;
-        var card = lookups.StockCards[0];
+        var card = lookups!.StockCards[0];
 
-        var template = await client.GetAsync("/api/StockEntries/opening-template");
-        template.StatusCode.ShouldBe(HttpStatusCode.OK);
-        using (var workbook = new XLWorkbook(await template.Content.ReadAsStreamAsync()))
+        var response = await ParseAsync(client, sheet =>
         {
-            workbook.Worksheets.Count.ShouldBe(1);
-            workbook.Worksheet("Devir").Cell(1, 1).GetString().ShouldBe("Barkod");
-            workbook.Worksheet("Devir").Cell(1, 3).GetString().ShouldBe("BirimMaliyet");
-            workbook.Worksheet("Devir").Cell(3, 1).GetString().ShouldNotBeNullOrWhiteSpace();
-        }
+            Row(sheet, 2, card.Code, "99", "", "örnek satır okunmaz");
+            Row(sheet, 3, card.Code, "3", "", "raf A");
+            Row(sheet, 4, "STK-999", "1", "5", "");
+            Row(sheet, 5, card.Code, "0", "", "");
+            Row(sheet, 6, card.Code, "2", "abc", "");
+            Row(sheet, 8, card.Barcode!, "2,5", "7,25", "");
+        });
 
-        using var content = new MultipartFormDataContent();
-        var file = new ByteArrayContent(Workbook(card.Barcode!));
-        file.Headers.ContentType = new MediaTypeHeaderValue("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-        content.Add(file, "file", "devir.xlsx");
-        var imported = await client.PostAsync($"/api/StockEntries/opening-import?warehouseId={warehouseId}&documentDate=2026-11-01&dryRun=false", content);
-        imported.StatusCode.ShouldBe(HttpStatusCode.OK, await imported.Content.ReadAsStringAsync());
-        var result = await imported.Content.ReadFromJsonAsync<OpeningStockImportDto>();
-        result!.DocumentNo.ShouldStartWith("DV-");
-        result.Rows.Single(row => row.Barcode == "YOK").IsValid.ShouldBeFalse();
-        result.Rows.Single(row => row.Barcode == card.Barcode).IsValid.ShouldBeTrue();
+        response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+        var result = await response.Content.ReadFromJsonAsync<StockEntryExcelImportDto>();
+        result!.Lines.Select(line => line.RowNumber).ShouldBe([3, 8]);
+        var byCode = result.Lines[0];
+        byCode.StockCardId.ShouldBe(card.Id);
+        byCode.Quantity.ShouldBe(3m);
+        byCode.UnitCost.ShouldBeNull();
+        byCode.Note.ShouldBe("raf A");
+        var byBarcode = result.Lines[1];
+        byBarcode.StockCardId.ShouldBe(card.Id);
+        byBarcode.Quantity.ShouldBe(2.5m);
+        byBarcode.UnitCost.ShouldBe(7.25m);
+        result.Errors.Select(error => error.RowNumber).ShouldBe([4, 5, 6]);
+        result.Errors[0].Message.ShouldBe("Satır 4: 'STK-999' kodlu ürün bulunamadı.");
+        result.Errors[1].Message.ShouldBe("Satır 5: Miktar 0'dan büyük olmalı.");
+        result.Errors[2].Message.ShouldStartWith("Satır 6: Birim maliyet geçerli bir sayı değil");
 
-        using (var scope = _factory.Services.CreateScope())
-        {
-            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-            db.StockBalances.Any(item => item.StockCardId == card.Id && item.WarehouseId == warehouseId && item.Quantity > 0).ShouldBeFalse();
-            db.StockDocuments.Single(item => item.DocumentType == StockDocumentType.OpeningEntry).Status.ShouldBe(DocumentStatus.Draft);
-        }
-
-        (await client.PostAsync($"/api/StockEntries/{result.DocumentId}/post", content: null)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
-        using (var scope = _factory.Services.CreateScope())
-        {
-            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-            db.StockBalances.Single(item => item.StockCardId == card.Id && item.WarehouseId == warehouseId).Quantity.ShouldBe(3m);
-        }
+        using var scope = _factory.Services.CreateScope();
+        scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().StockDocuments.Any().ShouldBeFalse();
     }
 
-    private static byte[] Workbook(string barcode)
+    [Test]
+    public async Task ExcelParseRejectsSheetWithoutRequiredColumns()
+    {
+        using var client = await LoginAsync();
+
+        var response = await ParseAsync(client, sheet =>
+        {
+            sheet.Cell(1, 1).Value = "Barkod";
+            sheet.Cell(1, 2).Value = "Adet";
+            sheet.Cell(3, 1).Value = "X";
+        }, writeHeaders: false);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await response.Content.ReadAsStringAsync()).ShouldContain("Şablon kolonu eksik");
+    }
+
+    [Test]
+    public async Task ManualEntryKeepsLineNote()
+    {
+        using var client = await LoginAsync();
+        var lookups = await client.GetFromJsonAsync<StockEntryLookupsDto>("/api/StockEntries/lookups");
+
+        var created = await client.PostAsJsonAsync("/api/StockEntries", new CreateStockEntryCommand
+        {
+            DocumentType = StockDocumentType.ManualEntry,
+            DocumentDate = new DateOnly(2026, 12, 9),
+            WarehouseId = lookups!.Warehouses[0].Id,
+            Lines = [new Tasko.Application.Inventory.StockEntries.StockEntryLineInput { StockCardId = lookups.StockCards[0].Id, Quantity = 1m, UnitCost = 4m, Note = "  Excel satır 3  " }]
+        });
+        created.StatusCode.ShouldBe(HttpStatusCode.Created, await created.Content.ReadAsStringAsync());
+        var id = await created.Content.ReadFromJsonAsync<int>();
+
+        var detail = await client.GetFromJsonAsync<StockEntryDetailDto>($"/api/StockEntries/{id}");
+
+        detail!.Lines.Single().Note.ShouldBe("Excel satır 3");
+    }
+
+    [Test]
+    public async Task StockEntryExcelRequiresStockRole()
+    {
+        using var finance = await _factory.LoginAsAsync("Finance");
+
+        (await finance.GetAsync("/api/StockEntries/excel-template")).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await ParseAsync(finance, sheet => Row(sheet, 3, "X", "1", "", ""))).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+    }
+
+    private static void Row(IXLWorksheet sheet, int row, string code, string quantity, string cost, string note)
+    {
+        sheet.Cell(row, 1).Value = code;
+        sheet.Cell(row, 2).Value = quantity;
+        sheet.Cell(row, 3).Value = cost;
+        sheet.Cell(row, 4).Value = note;
+    }
+
+    private static async Task<HttpResponseMessage> ParseAsync(HttpClient client, Action<IXLWorksheet> fill, bool writeHeaders = true)
     {
         using var workbook = new XLWorkbook();
-        var sheet = workbook.AddWorksheet("Devir");
-        sheet.Cell(1, 1).Value = "Barkod";
-        sheet.Cell(1, 2).Value = "Adet";
-        sheet.Cell(1, 3).Value = "BirimMaliyet";
-        sheet.Cell(2, 1).Value = "YOK";
-        sheet.Cell(2, 2).Value = 1;
-        sheet.Cell(2, 3).Value = 5;
-        sheet.Cell(3, 1).Value = barcode;
-        sheet.Cell(3, 2).Value = 3;
-        sheet.Cell(3, 3).Value = 9;
+        var sheet = workbook.AddWorksheet("Stok Girişi");
+        if (writeHeaders)
+        {
+            Row(sheet, 1, "Stok Kodu / Barkod *", "Miktar *", "Birim Maliyet (TL)", "Satır Notu");
+        }
+
+        fill(sheet);
         using var stream = new MemoryStream();
         workbook.SaveAs(stream);
-        return stream.ToArray();
+        using var content = new MultipartFormDataContent();
+        var file = new ByteArrayContent(stream.ToArray());
+        file.Headers.ContentType = new MediaTypeHeaderValue("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+        content.Add(file, "file", "stok-giris.xlsx");
+        return await client.PostAsync("/api/StockEntries/excel-parse", content);
     }
 
     private async Task<HttpClient> LoginAsync()

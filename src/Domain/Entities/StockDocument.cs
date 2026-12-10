@@ -70,7 +70,7 @@ public class StockDocument : BaseAuditableEntity
         };
     }
 
-    public void AddLine(int stockCardId, decimal quantity, decimal unitCost, decimal unitPrice = 0, decimal channelDeduction = 0, decimal netProfit = 0, int? movementSign = null)
+    public void AddLine(int stockCardId, decimal quantity, decimal unitCost, decimal unitPrice = 0, decimal channelDeduction = 0, decimal netProfit = 0, int? movementSign = null, string? note = null)
     {
         if (Status != DocumentStatus.Draft)
         {
@@ -110,7 +110,8 @@ public class StockDocument : BaseAuditableEntity
             UnitPrice = unitPrice,
             MovementSign = movementSign,
             ChannelDeductionSnapshot = channelDeduction,
-            NetProfitSnapshot = netProfit
+            NetProfitSnapshot = netProfit,
+            Note = string.IsNullOrWhiteSpace(note) ? null : note.Trim()
         });
     }
 

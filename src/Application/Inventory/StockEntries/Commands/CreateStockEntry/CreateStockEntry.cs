@@ -104,7 +104,7 @@ public class CreateStockEntryCommandHandler : IRequestHandler<CreateStockEntryCo
         foreach (var line in request.Lines)
         {
             var unitCost = line.UnitCost > 0 ? line.UnitCost : purchasePrices.GetValueOrDefault(line.StockCardId);
-            document.AddLine(line.StockCardId, line.Quantity, unitCost);
+            document.AddLine(line.StockCardId, line.Quantity, unitCost, note: line.Note);
         }
 
         _context.StockDocuments.Add(document);
