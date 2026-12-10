@@ -13,5 +13,8 @@ public enum SalesChannelGroup
 
     B2C = 3,
 
-    B2B = 4
+    B2B = 4,
+
+    /// <summary>Mağaza satış fişi (Sprint 6).</summary>
+    Store = 5
 }

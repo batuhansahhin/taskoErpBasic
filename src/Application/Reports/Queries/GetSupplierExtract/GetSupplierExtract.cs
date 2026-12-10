@@ -84,7 +84,9 @@ public class GetSupplierExtractQueryHandler : IRequestHandler<GetSupplierExtract
                 entry.TransactionDate,
                 entry.DocumentNo,
                 entry.EntryType,
-                entry.Amount
+                entry.Amount,
+                StockType = entry.StockDocument != null ? (StockDocumentType?)entry.StockDocument.DocumentType : null,
+                FinanceType = entry.FinanceDocument != null ? (FinanceDocumentType?)entry.FinanceDocument.DocumentType : null
             })
             .ToListAsync(cancellationToken);
 
@@ -105,7 +107,7 @@ public class GetSupplierExtractQueryHandler : IRequestHandler<GetSupplierExtract
                 TransactionDate = entry.TransactionDate,
                 DocumentNo = entry.DocumentNo ?? string.Empty,
                 EntryType = entry.EntryType,
-                EntryTitle = Title(entry.EntryType),
+                EntryTitle = LedgerEntryTitles.For(entry.StockType, entry.FinanceType, Title(entry.EntryType)),
                 Debit = entry.Amount > 0 ? entry.Amount : 0m,
                 Credit = entry.Amount < 0 ? -entry.Amount : 0m,
                 Balance = balance

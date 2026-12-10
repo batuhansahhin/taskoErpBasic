@@ -6,6 +6,7 @@ using Tasko.Domain.Entities;
 using Tasko.Domain.Enums;
 using Tasko.Domain.Exceptions;
 using Tasko.Domain.Finance;
+using Tasko.Domain.Sales;
 using FluentValidation.Results;
 using ValidationException = Tasko.Application.Common.Exceptions.ValidationException;
 
@@ -37,6 +38,7 @@ internal static class StoreSalePosting
         }
 
         await StoreSaleCosts.RefreshAsync(context, sale, cancellationToken);
+        StoreSaleCosts.SnapshotProfit(sale);
         try
         {
             await stockPosting.PostAsync(sale, cancellationToken);
@@ -107,6 +109,26 @@ internal static class StoreSaleCosts
         {
             var average = averages.FirstOrDefault(item => item.StockCardId == line.StockCardId)?.AverageUnitCost ?? 0;
             line.UnitCost = average > 0 ? average : purchase.FirstOrDefault(item => item.Id == line.StockCardId)?.PurchasePrice ?? 0;
+        }
+    }
+
+    /// <summary>
+    /// Satır net kârı, pazaryeriyle aynı formülle ve kanal kesintisi sıfırken: satış − maliyet − ödenecek net KDV.
+    /// Satış raporu bu anlık kopyayı okur; sonradan değişen maliyet geçmiş satışı değiştirmez.
+    /// </summary>
+    public static void SnapshotProfit(StockDocument sale)
+    {
+        foreach (var line in sale.Lines)
+        {
+            var unit = NetProfitCalculator.Calculate(new NetProfitRequest(
+                SalePrice: line.UnitPrice,
+                UnitCost: line.IsService ? 0 : line.UnitCost,
+                VatRate: line.VatRate,
+                CommissionRate: 0, OutgoingShippingCost: 0, ReturnShippingCost: 0, ExtraLogisticsFee: 0,
+                PackagingCost: 0, PlatformServiceFee: 0, WithholdingTaxRate: 0, AdCostRate: 0,
+                EstimatedReturnRate: 0, DamageLossRate: 0));
+            line.ChannelDeductionSnapshot = 0;
+            line.NetProfitSnapshot = unit.ForQuantity(line.Quantity).NetProfit;
         }
     }
 }
