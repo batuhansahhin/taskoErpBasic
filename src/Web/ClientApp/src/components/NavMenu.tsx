@@ -14,7 +14,7 @@ import {
   CHeaderNav,
   CHeaderToggler,
 } from '@coreui/react';
-import { Bell, Building2, ChevronDown, LogOut, Maximize2, PanelLeftClose, PanelLeftOpen, PanelRight, User } from 'lucide-react';
+import { Bell, Building2, ChevronDown, LogOut, Maximize2, Palette, PanelLeftClose, PanelLeftOpen, PanelRight, User } from 'lucide-react';
 import { useAuth } from './api-authorization/AuthContext';
 import { ThemeToggle } from './ThemeToggle';
 import { useUiPreferences } from './UiPreferencesContext';
@@ -135,12 +135,17 @@ export function NavMenu({ collapsed = false, onToggleCollapse }: NavMenuProps = 
                   <small className="text-body-secondary">{email || 'Oturum açık'}</small>
                 </CDropdownHeader>
                 {isAdmin && (
-                  <CDropdownItem as={Link} to={panelPath('/firma')}>
+                  <CDropdownItem as={Link} to={panelPath('/firma/sirket')}>
                     <span className="d-inline-flex align-items-center gap-2">
-                      <Building2 size={15} aria-hidden="true" /> Firma Tanımları
+                      <Building2 size={15} aria-hidden="true" /> Şirket Bilgileri
                     </span>
                   </CDropdownItem>
                 )}
+                <CDropdownItem as={Link} to={panelPath('/ayarlar/gorunum')}>
+                  <span className="d-inline-flex align-items-center gap-2">
+                    <Palette size={15} aria-hidden="true" /> Görünüm ve Erişilebilirlik
+                  </span>
+                </CDropdownItem>
                 {isAdmin && (
                   <CDropdownItem as={Link} to={panelPath('/ayarlar/kullanicilar')}>
                     <span className="d-inline-flex align-items-center gap-2">

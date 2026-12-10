@@ -4,7 +4,9 @@ import { LoginPage } from '../components/api-authorization/LoginPage';
 import { ChangePasswordPage } from '../components/api-authorization/ChangePasswordPage';
 import { ProtectedRoute } from '../components/api-authorization/ProtectedRoute';
 import { DashboardPage } from '../features/dashboard/DashboardPage';
-import { CompanyProfilePage } from '../features/company/CompanyProfilePage';
+import { AppearancePage } from '../features/company/AppearancePage';
+import { CompanyInfoPage } from '../features/company/CompanyInfoPage';
+import { CompanySeriesPage } from '../features/company/CompanySeriesPage';
 import { PartyCardsPage } from '../features/finance/PartyCardsPage';
 import { PartyTransactionsPage } from '../features/finance/PartyTransactionsPage';
 import { CategoriesPage } from '../features/inventory/CategoriesPage';
@@ -89,7 +91,10 @@ export function AppRouter() {
 
       {/* ERP and sales channel screens under /panel */}
       <Route path={panelPath()} element={guard(<DashboardPage />)} />
-      <Route path={panelPath('/firma')} element={guard(<CompanyProfilePage />)} />
+      <Route path={panelPath('/firma')} element={<Navigate to={panelPath('/firma/sirket')} replace />} />
+      <Route path={panelPath('/firma/sirket')} element={guard(<CompanyInfoPage />)} />
+      <Route path={panelPath('/firma/kaliplar')} element={guard(<CompanySeriesPage />)} />
+      <Route path={panelPath('/ayarlar/gorunum')} element={guard(<AppearancePage />)} />
       <Route path={panelPath('/ayarlar/kullanicilar')} element={guard(<StaffUsersPage />)} />
       <Route path={panelPath('/stok/kategoriler')} element={guard(<CategoriesPage />)} />
       <Route path={panelPath('/stok/kartlar')} element={guard(<StockCardsPage />)} />

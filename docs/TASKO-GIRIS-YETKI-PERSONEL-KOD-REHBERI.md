@@ -240,7 +240,9 @@ public abstract class Roles
 | **Raporlar → Stok** | Stok Hareket Listesi | `/panel/stok/defter` | `Administrator`, `StockClerk` |
 | **Raporlar → Stok** | Stok Envanter ve Maliyet, Ürün Ekstresi | `/panel/raporlar/envanter`, `/ekstre` | `Administrator`, `StockClerk`, `Finance` |
 | **Raporlar → Finans** | Cari Hareket Listesi, Cari Bakiye ve Ekstre, Satış ve Kârlılık | `/panel/finans/cari-hareketler`, `/raporlar/cari`, `/karlilik` | `Administrator`, `Finance` |
-| **Temel Veriler & Ayarlar** | Firma Tanımları | `/panel/firma` | `Administrator` |
+| **Temel Veriler & Ayarlar** | Şirket Bilgileri *(eski `/panel/firma` buraya yönlenir)* | `/panel/firma/sirket` | `Administrator` |
+| **Temel Veriler & Ayarlar** | Kart Açma ve Fiş Kalıpları | `/panel/firma/kaliplar` | `Administrator` |
+| **Temel Veriler & Ayarlar** | Görünüm ve Erişilebilirlik *(kişisel tercih, API çağırmaz)* | `/panel/ayarlar/gorunum` | Tüm personel |
 | **Temel Veriler & Ayarlar** | **Personel & Yetkiler** | `/panel/ayarlar/kullanicilar` | `Administrator` |
 | **Temel Veriler & Ayarlar** | Banka Tanımları | `/panel/finans/banka-kartlari` | `Administrator`, `Finance` |
 

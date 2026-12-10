@@ -55,7 +55,10 @@ public partial class MenuRoleAlignmentTests
         ["/finans/cari-hareketler"] = "GetPartyTransactionsQuery",
         ["/raporlar/cari"] = "GetCustomerBalancesQuery",
         ["/raporlar/karlilik"] = "GetSalesProfitQuery",
-        ["/firma"] = "GetCompanyProfileQuery",
+        ["/firma/sirket"] = "GetCompanyProfileQuery",
+        ["/firma/kaliplar"] = "GetCompanyProfileQuery",
+        // Kişisel tercih sayfası; API çağırmaz.
+        ["/ayarlar/gorunum"] = "roles:" + RoleSets.AllStaff,
         ["/ayarlar/kullanicilar"] = "roles:" + RoleSets.Admin,
         ["/finans/banka-kartlari"] = "GetBanksQuery",
     };
