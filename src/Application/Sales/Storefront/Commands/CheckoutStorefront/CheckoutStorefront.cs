@@ -1,6 +1,7 @@
 using Tasko.Application.Common;
 using Tasko.Application.Common.Interfaces;
 using Tasko.Application.Sales.Campaigns;
+using Tasko.Application.Sales.ChannelSales;
 using Tasko.Application.Sales.Marketplace.Commands.IngestMarketplaceOrder;
 using Tasko.Application.Sales.Storefront;
 using Tasko.Domain.Entities;
@@ -117,10 +118,26 @@ public class CheckoutStorefrontCommandHandler : IRequestHandler<CheckoutStorefro
         _timeProvider = timeProvider;
     }
 
+    /// <summary>
+    /// Sipariş, satış belgesi (stok), kupon kullanımı ve ödeme oturumu tek transaction'da yazılır; biri başarısızsa
+    /// hiçbiri kalmaz (yarım sipariş oluşmaz).
+    /// </summary>
     public async Task<MarketplaceOrderResultDto> Handle(CheckoutStorefrontCommand request, CancellationToken cancellationToken)
     {
-        var now = _timeProvider.GetUtcNow().UtcDateTime;
         var companyId = await CompanyScope.RequireIdAsync(_context, cancellationToken);
+        if (ChannelSalePosting.CollectsToBank(request.PaymentMethod?.Trim()))
+        {
+            await ChannelSalePosting.RequireCollectionBankAsync(_context, companyId, cancellationToken);
+        }
+
+        MarketplaceOrderResultDto? result = null;
+        await _context.ExecuteInTransactionAsync(async token => result = await PlaceAsync(request, companyId, token), cancellationToken);
+        return result!;
+    }
+
+    private async Task<MarketplaceOrderResultDto> PlaceAsync(CheckoutStorefrontCommand request, int companyId, CancellationToken cancellationToken)
+    {
+        var now = _timeProvider.GetUtcNow().UtcDateTime;
         var customerName = request.CustomerName.Trim();
         var phone = request.Phone;
         var city = request.City;

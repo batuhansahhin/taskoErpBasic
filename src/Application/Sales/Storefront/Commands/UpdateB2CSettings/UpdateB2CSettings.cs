@@ -1,6 +1,8 @@
 using Tasko.Application.Common;
 using Tasko.Application.Common.Interfaces;
 using Tasko.Application.Common.Security;
+using FluentValidation.Results;
+using ValidationException = Tasko.Application.Common.Exceptions.ValidationException;
 
 namespace Tasko.Application.Sales.Storefront.Commands.UpdateB2CSettings;
 
@@ -44,6 +46,9 @@ public record UpdateB2CSettingsCommand : IRequest<B2CSettingsDto>
     public decimal B2CFreeShippingThreshold { get; init; }
 
     public string? B2CBankAccountInfo { get; init; }
+
+    /// <summary>Vitrin kart ve havale tahsilatlarının işlendiği aktif banka hesabı.</summary>
+    public int? B2CCollectionBankAccountId { get; init; }
 }
 
 public class UpdateB2CSettingsCommandValidator : AbstractValidator<UpdateB2CSettingsCommand>
@@ -112,7 +117,14 @@ public class B2CSettingsDto
     public decimal B2CFreeShippingThreshold { get; init; }
 
     public string? B2CBankAccountInfo { get; init; }
+
+    public int? B2CCollectionBankAccountId { get; init; }
+
+    /// <summary>Seçilebilir aktif banka hesapları (B2C yöneticisi finans ekranına erişmeden seçer).</summary>
+    public IReadOnlyList<B2CBankOptionDto> BankAccountOptions { get; init; } = [];
 }
+
+public record B2CBankOptionDto(int Id, string Code, string Name);
 
 public class UpdateB2CSettingsCommandHandler : IRequestHandler<UpdateB2CSettingsCommand, B2CSettingsDto>
 {
@@ -150,8 +162,15 @@ public class UpdateB2CSettingsCommandHandler : IRequestHandler<UpdateB2CSettings
         company.B2CShippingFee = request.B2CShippingFee;
         company.B2CFreeShippingThreshold = request.B2CFreeShippingThreshold;
         company.B2CBankAccountInfo = Blank(request.B2CBankAccountInfo);
+        if (request.B2CCollectionBankAccountId is int bankId
+            && !await _context.BankAccounts.AnyAsync(bank => bank.Id == bankId && bank.CompanyId == companyId && bank.IsActive, cancellationToken))
+        {
+            throw new ValidationException([new ValidationFailure(nameof(request.B2CCollectionBankAccountId), "Tahsilat banka hesabı bulunamadı veya pasif.")]);
+        }
+
+        company.B2CCollectionBankAccountId = request.B2CCollectionBankAccountId;
         await _context.SaveChangesAsync(cancellationToken);
-        return B2CSettings.From(company);
+        return await B2CSettings.FromAsync(_context, company, cancellationToken);
     }
 
     private static string? Blank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
@@ -173,14 +192,19 @@ public class GetB2CSettingsQueryHandler : IRequestHandler<GetB2CSettingsQuery, B
     {
         var companyId = await CompanyScope.RequireIdAsync(_context, cancellationToken);
         var company = await _context.Companies.AsNoTracking().SingleAsync(item => item.Id == companyId, cancellationToken);
-        return B2CSettings.From(company);
+        return await B2CSettings.FromAsync(_context, company, cancellationToken);
     }
 }
 
 internal static class B2CSettings
 {
-    public static B2CSettingsDto From(Domain.Entities.Company company)
+    public static async Task<B2CSettingsDto> FromAsync(IApplicationDbContext context, Domain.Entities.Company company, CancellationToken cancellationToken)
     {
+        var banks = await context.BankAccounts.AsNoTracking()
+            .Where(bank => bank.CompanyId == company.Id && (bank.IsActive || bank.Id == company.B2CCollectionBankAccountId))
+            .OrderBy(bank => bank.Code)
+            .Select(bank => new B2CBankOptionDto(bank.Id, bank.Code, bank.Name))
+            .ToListAsync(cancellationToken);
         return new B2CSettingsDto
         {
             HideUncategorizedProducts = company.HideUncategorizedProducts,
@@ -201,7 +225,9 @@ internal static class B2CSettings
             KvkkText = company.KvkkText,
             B2CShippingFee = company.B2CShippingFee,
             B2CFreeShippingThreshold = company.B2CFreeShippingThreshold,
-            B2CBankAccountInfo = company.B2CBankAccountInfo
+            B2CBankAccountInfo = company.B2CBankAccountInfo,
+            B2CCollectionBankAccountId = company.B2CCollectionBankAccountId,
+            BankAccountOptions = banks
         };
     }
 }

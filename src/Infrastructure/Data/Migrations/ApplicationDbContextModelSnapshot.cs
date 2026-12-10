@@ -864,6 +864,9 @@ namespace Tasko.Infrastructure.Data.Migrations
                         .HasMaxLength(300)
                         .HasColumnType("nvarchar(300)");
 
+                    b.Property<int?>("B2CCollectionBankAccountId")
+                        .HasColumnType("int");
+
                     b.Property<decimal>("B2CFreeShippingThreshold")
                         .HasPrecision(18, 4)
                         .HasColumnType("decimal(18,4)");
@@ -967,6 +970,8 @@ namespace Tasko.Infrastructure.Data.Migrations
                         .HasColumnType("nvarchar(120)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("B2CCollectionBankAccountId");
 
                     b.HasIndex("Code")
                         .IsUnique();
@@ -1627,6 +1632,9 @@ namespace Tasko.Infrastructure.Data.Migrations
                         .HasColumnType("bit");
 
                     b.Property<DateTimeOffset?>("ReturnRequestedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset?>("SaleRecordedAt")
                         .HasColumnType("datetimeoffset");
 
                     b.Property<decimal>("ShippingFee")
@@ -3169,6 +3177,16 @@ namespace Tasko.Infrastructure.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Company");
+                });
+
+            modelBuilder.Entity("Tasko.Domain.Entities.Company", b =>
+                {
+                    b.HasOne("Tasko.Domain.Entities.BankAccount", "B2CCollectionBankAccount")
+                        .WithMany()
+                        .HasForeignKey("B2CCollectionBankAccountId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("B2CCollectionBankAccount");
                 });
 
             modelBuilder.Entity("Tasko.Domain.Entities.Customer", b =>

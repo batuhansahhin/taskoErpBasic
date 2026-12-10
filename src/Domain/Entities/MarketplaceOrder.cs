@@ -34,6 +34,9 @@ public class MarketplaceOrder : BaseAuditableEntity
 
     public bool TransferReceived { get; set; }
 
+    /// <summary>Satış ERP'ye (cari borç, varsa tahsilat) işlendiği an; boşsa henüz işlenmedi. Tekrar işlemeyi engeller.</summary>
+    public DateTimeOffset? SaleRecordedAt { get; set; }
+
     public bool WantGiftPackage { get; set; }
 
     public string? GiftNote { get; set; }

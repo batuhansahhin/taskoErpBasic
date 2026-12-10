@@ -110,6 +110,12 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
     /// </summary>
     public Task ExecuteInTransactionAsync(Func<CancellationToken, Task> action, CancellationToken cancellationToken)
     {
+        // İç içe çağrı (ör. ödeme onayı içinden sipariş iptali) dıştaki transaction'a katılır.
+        if (Database.CurrentTransaction is not null)
+        {
+            return action(cancellationToken);
+        }
+
         var strategy = Database.CreateExecutionStrategy();
         return strategy.ExecuteAsync(async token =>
         {

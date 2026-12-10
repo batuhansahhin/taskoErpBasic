@@ -14,6 +14,10 @@ public class CompanyConfiguration : IEntityTypeConfiguration<Company>
         builder.Property(c => c.B2CShippingFee).HasPrecision(18, 4);
         builder.Property(c => c.B2CFreeShippingThreshold).HasPrecision(18, 4);
         builder.Property(c => c.B2CBankAccountInfo).HasMaxLength(300);
+        builder.HasOne(c => c.B2CCollectionBankAccount)
+            .WithMany()
+            .HasForeignKey(c => c.B2CCollectionBankAccountId)
+            .OnDelete(DeleteBehavior.Restrict);
         builder.Property(c => c.HideUncategorizedProducts).HasDefaultValue(true);
         builder.Property(c => c.HideOutOfStockProducts).HasDefaultValue(true);
         builder.Property(c => c.SafetyStockBuffer).HasDefaultValue(0);

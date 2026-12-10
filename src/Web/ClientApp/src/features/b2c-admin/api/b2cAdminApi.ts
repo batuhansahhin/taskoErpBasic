@@ -20,7 +20,12 @@ export type B2CSettings = {
   b2CShippingFee: number;
   b2CFreeShippingThreshold: number;
   b2CBankAccountInfo?: string | null;
+  /** Vitrin kart ve havale tahsilatlarının yazıldığı banka hesabı; seçilmezse kart/havale siparişi alınmaz. */
+  b2CCollectionBankAccountId?: number | null;
+  bankAccountOptions?: B2CBankOption[];
 };
+
+export type B2CBankOption = { id: number; code: string; name: string };
 
 export type B2CCatalogItem = {
   stockCardId: number;
