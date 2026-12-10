@@ -25,6 +25,13 @@ else
     app.UseHsts();
 }
 
+// Sprint 7.14: her ortamda roller, boş çekirdek ve (ayar verilmişse) ilk Yönetici; geliştirmede seed sonrası no-op.
+// Derleme sırasındaki OpenAPI üretimi (GetDocument.Insider) veritabanına bağlanmaz.
+if (System.Reflection.Assembly.GetEntryAssembly()?.GetName().Name != "GetDocument.Insider")
+{
+    await app.BootstrapAsync();
+}
+
 app.UseHttpsRedirection();
 app.UseCors(WebCors.PolicyName);
 

@@ -92,7 +92,18 @@ Tasko'da kimlik doğrulama **yüzey bazında tamamen izoledir**. ERP yönetim pa
 
 ---
 
-### 1.6. İlk Kurulum ve Varsayılan Seed Verileri (`ApplicationDbContextInitialiser.cs`)
+### 1.6. İlk Kurulum ve Varsayılan Seed Verileri
+
+**Canlı ilk kurulum (Sprint 7.14, `src/Infrastructure/Data/ProductionBootstrap.cs`).** `Program.cs` her ortamda açılışta `BootstrapAsync()` çağırır. Şema hazır olmalıdır; canlıda migration'lar uygulama dışında uygulanır.
+
+- Rolleri (`Roles.All`) eksikse oluşturur.
+- Firma yoksa boş çekirdeği kurar: `001 — Firmam`, `MRK — Merkez Depo`, `000 — Kategorisiz Kartlar`. Demo kart, cari veya hediye dükkânı verisi üretmez.
+- `Administrator` rolünde kimse yoksa `Bootstrap:AdminEmail` ve `Bootstrap:AdminPassword` ayarıyla bir Yönetici açar (`MustChangePassword = true`). İlk girişte parola değiştirilmeden panel API'si açılmaz.
+- Ayar boşsa hesap açmaz ve uyarı loglar. Yönetici zaten varsa ayarı yok sayar; mevcut hesaplara ve parolalara dokunmaz.
+- Ayar değerleri `appsettings.json` içinde boştur; canlıda ortam değişkeni (`Bootstrap__AdminEmail`, `Bootstrap__AdminPassword`) veya Key Vault ile verilir, ilk girişten sonra kaldırılabilir.
+- Geliştirmede seed önce çalıştığı için bu adım hiçbir şey yapmaz.
+
+**Geliştirme seed'i (`ApplicationDbContextInitialiser.cs`).**
 
 `Program.cs` `InitialiseDatabaseAsync()` çağrısını **yalnız Development ortamında** yapar; canlıda seed çalışmaz, dolayısıyla demo cari ve demo stok oluşmaz. Geliştirmede (SQLite'ta `EnsureDeleted + EnsureCreated`, SQL Server'da `MigrateAsync`) ardından `TrySeedAsync()` şunları garanti eder:
 

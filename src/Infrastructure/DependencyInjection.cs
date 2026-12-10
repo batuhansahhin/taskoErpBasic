@@ -81,6 +81,7 @@ public static class DependencyInjection
         builder.Services.AddHttpClient<ICardPaymentGateway, PayTrPaymentGateway>(client => client.Timeout = TimeSpan.FromSeconds(20));
 
         builder.Services.AddScoped<ApplicationDbContextInitialiser>();
+        builder.Services.AddScoped<ProductionBootstrap>();
 
         builder.Services.AddAuthentication(options =>
             {
