@@ -84,10 +84,10 @@ Kapsam kilidi: yalnız TL. B2B bayi portalı, bayi fiyatı ve bayi sipariş/limi
 |---|---|---|---|---|
 | [x] | 4.1 | Tek `FinanceDocument` + `FinanceDocumentLine` + `FinancePostingRules` (stok fişi kalıbı); taslak → `Post` | Backend | Tablo fiş tipi başına açılmaz; dengesiz fiş reddedilir |
 | [x] | 4.2 | Fiş tipleri: Tahsilat, Tediye, Gelen Havale, Gönderilen Havale, Virman, Cari Devir, Masraf Fişi (detayda KDV) | Backend | Her tip için yön testli |
-| [ ] | 4.3 | Masraf kartı (`770`): kod/ad, gider çalışır, alış KDV | Fullstack | Yalnız masraf fişinde seçilir |
+| [x] | 4.3 | Masraf kartı (`770`): kod/ad, gider çalışır, alış KDV | Fullstack | Yalnız masraf fişinde seçilir |
 | [x] | 4.4 | Mevcut tahsilat, ödeme ve açılış komutları fiş motoruna taşınır | Backend | Doğrudan cari yazan kod kalmaz; bakiyeler değişmez |
 | [x] | 4.5 | Kasa ve banka hareket kilidi (gerçek hareketle): tip, IBAN ve silme engeli | Backend | Hareket görmüş kart değiştirilemez / silinemez |
-| [ ] | 4.6 | Finans fişleri ekranı (liste, tip filtresi, İşle, cari kısayolları); kasa ve banka bakiye listesi | Frontend | İşlenmiş fiş değiştirilemez; bakiye = hareket toplamı |
+| [x] | 4.6 | Finans fişleri ekranı (liste, tip filtresi, İşle, cari kısayolları); kasa ve banka bakiye listesi | Frontend | İşlenmiş fiş değiştirilemez; bakiye = hareket toplamı |
 
 ## Sprint 5 — Mağaza satışı
 

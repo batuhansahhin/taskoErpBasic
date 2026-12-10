@@ -36,6 +36,7 @@ const entryLabels: Record<CustomerLedgerEntryType | SupplierLedgerEntryType, str
   OpeningBalance: 'Devir borç',
   PurchasePayable: 'Alım borcu',
   Payment: 'Ödeme',
+  FinanceDocument: 'Finans fişi',
 };
 
 const methodLabels: Partial<Record<PaymentMethod, string>> = {

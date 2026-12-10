@@ -55,12 +55,13 @@ internal static class FinanceDocumentBuilder
             failures.AddRange(ids.Except(found).Select(id => new ValidationFailure("Lines", $"{missing} (#{id}).")));
         }
 
+        // Pasif cari kartın açık bakiyesi tahsil edilebilir / ödenebilir; kasa, banka ve masraf kartı aktif olmalı.
         await CheckAsync(FinanceAccountKind.Customer, ids => context.Customers
-            .Where(card => card.CompanyId == companyId && card.IsActive && ids.Contains(card.Id)).Select(card => card.Id).ToListAsync(cancellationToken),
-            "Müşteri bulunamadı veya pasif");
+            .Where(card => card.CompanyId == companyId && ids.Contains(card.Id)).Select(card => card.Id).ToListAsync(cancellationToken),
+            "Müşteri bulunamadı");
         await CheckAsync(FinanceAccountKind.Supplier, ids => context.Suppliers
-            .Where(card => card.CompanyId == companyId && card.IsActive && ids.Contains(card.Id)).Select(card => card.Id).ToListAsync(cancellationToken),
-            "Tedarikçi bulunamadı veya pasif");
+            .Where(card => card.CompanyId == companyId && ids.Contains(card.Id)).Select(card => card.Id).ToListAsync(cancellationToken),
+            "Tedarikçi bulunamadı");
         await CheckAsync(FinanceAccountKind.Cash, ids => context.CashAccounts
             .Where(card => card.CompanyId == companyId && card.IsActive && ids.Contains(card.Id)).Select(card => card.Id).ToListAsync(cancellationToken),
             "Kasa bulunamadı veya pasif");

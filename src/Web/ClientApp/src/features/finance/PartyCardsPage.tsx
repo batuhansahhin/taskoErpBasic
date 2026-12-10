@@ -1,12 +1,13 @@
 import { type FormEvent, useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   CButton,
   CFormInput,
   CFormLabel,
   CFormSelect,
 } from '@coreui/react';
-import { Banknote, BarChart3, Contact, Eye, FileSpreadsheet, FileText, HandCoins, MapPin, Pencil, Plus, Trash2, Truck, Users, WalletCards } from 'lucide-react';
+import { Banknote, BarChart3, Contact, Eye, FilePlus2, FileSpreadsheet, FileText, HandCoins, MapPin, Pencil, Plus, Trash2, Truck, Users, WalletCards } from 'lucide-react';
+import { panelPath } from '../../app/surfaces';
 import { useUiPreferences } from '../../components/UiPreferencesContext';
 import { errorText } from '../../shared/api/httpClient';
 import type { CustomerLedgerEntryType, PaymentMethod, SupplierLedgerEntryType } from '../../shared/api/enums';
@@ -40,12 +41,16 @@ import {
   type PartyListItem,
   type PartyResource,
   type SupplierDetail,
+  type BankAccount,
+  type CashAccount,
   collectFromCustomer,
   deleteCustomer,
   deleteSupplier,
   getCustomer,
   getPartyForm,
   getSupplier,
+  listBankAccounts,
+  listCashAccounts,
   listParties,
   paySupplier,
   recordOpeningBalance,
@@ -188,6 +193,10 @@ export function PartyCardsPage({ title, resource }: { title: string; resource: P
   const [amount, setAmount] = useState('');
   const [method, setMethod] = useState<PaymentMethod>('Cash');
   const [dialogNote, setDialogNote] = useState('');
+  /** Tahsilat/ödemenin kasası veya bankası: "cash:3" ya da "bank:5". */
+  const [accountKey, setAccountKey] = useState('');
+  const [moneyAccounts, setMoneyAccounts] = useState<{ cash: CashAccount[]; bank: BankAccount[] }>({ cash: [], bank: [] });
+  const navigate = useNavigate();
   const [dialogError, setDialogError] = useState('');
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
@@ -318,12 +327,43 @@ export function PartyCardsPage({ title, resource }: { title: string; resource: P
     }
   };
 
-  const openDialog = (kind: MoneyDialog['kind'], party: MoneyDialog['party']) => {
+  const defaultAccountKey = (nextMethod: PaymentMethod, accounts: { cash: CashAccount[]; bank: BankAccount[] }) => {
+    // Müşteri kartla öderse para bankaya girer; tedarikçiye kartla ödeme şirket kredi kartı kasasından veya bankadan çıkar.
+    if (nextMethod === 'Card') {
+      const companyCard = accounts.cash.find(item => item.accountType === 'CompanyCreditCard');
+      if (!isCustomer && companyCard) return `cash:${companyCard.id}`;
+      if (accounts.bank[0]) return `bank:${accounts.bank[0].id}`;
+    }
+    const cash = accounts.cash.find(item => item.accountType === 'Cash') ?? accounts.cash[0];
+    return cash ? `cash:${cash.id}` : accounts.bank[0] ? `bank:${accounts.bank[0].id}` : '';
+  };
+
+  const openDialog = async (kind: MoneyDialog['kind'], party: MoneyDialog['party']) => {
     setAmount('');
     setMethod('Cash');
     setDialogNote('');
     setDialogError('');
+    setAccountKey('');
     setDialog({ kind, party });
+    if (kind !== 'collect') return;
+    try {
+      const [cash, bank] = await Promise.all([listCashAccounts(), listBankAccounts()]);
+      const accounts = { cash: cash.filter(item => item.isActive), bank: bank.filter(item => item.isActive) };
+      setMoneyAccounts(accounts);
+      setAccountKey(defaultAccountKey('Cash', accounts));
+    } catch (reason) {
+      setDialogError(errorText(reason));
+    }
+  };
+
+  const changeMethod = (nextMethod: PaymentMethod) => {
+    setMethod(nextMethod);
+    setAccountKey(defaultAccountKey(nextMethod, moneyAccounts));
+  };
+
+  const openFinanceDocument = (partyId: number) => {
+    const type = isCustomer ? 'Collection' : 'Payment';
+    navigate(`${panelPath('/finans/fisler')}?yeni=${type}&${isCustomer ? 'musteri' : 'tedarikci'}=${partyId}`);
   };
 
   const submitDialog = async (event: FormEvent<HTMLFormElement>) => {
@@ -336,7 +376,18 @@ export function PartyCardsPage({ title, resource }: { title: string; resource: P
     try {
       let result;
       if (dialog.kind === 'collect') {
-        const body = { amount: Number(amount), paymentMethod: method, note: dialogNote };
+        const [accountKind, accountId] = accountKey.split(':');
+        if (!accountId) {
+          setDialogError('Kasa veya banka hesabı seçin.');
+          return;
+        }
+        const body = {
+          amount: Number(amount),
+          paymentMethod: method,
+          note: dialogNote,
+          cashAccountId: accountKind === 'cash' ? Number(accountId) : null,
+          bankAccountId: accountKind === 'bank' ? Number(accountId) : null,
+        };
         result = isCustomer ? await collectFromCustomer(id, body) : await paySupplier(id, body);
         setMessage(`${isCustomer ? 'Tahsilat' : 'Ödeme'} kaydedildi. Güncel borç ${money(result.balance)} TL.`);
       } else {
@@ -599,6 +650,7 @@ export function PartyCardsPage({ title, resource }: { title: string; resource: P
             { key: 'edit', label: 'Değiştir', icon: <Pencil size={14} aria-hidden="true" />, onClick: () => openDetail(row.id) },
             { type: 'divider', key: 'div-1' },
             { key: 'pay', label: payLabel, icon: <HandCoins size={14} aria-hidden="true" />, onClick: () => openDialog('collect', row) },
+            { key: 'finance-document', label: isCustomer ? 'Tahsilat Fişi Aç' : 'Tediye Fişi Aç', icon: <FilePlus2 size={14} aria-hidden="true" />, onClick: () => openFinanceDocument(row.id) },
             { key: 'opening', label: 'Devir Borç Ekle', icon: <WalletCards size={14} aria-hidden="true" />, onClick: () => openDialog('opening', row) },
             { type: 'divider', key: 'div-2' },
             { key: 'delete', label: 'Sil', icon: <Trash2 size={14} aria-hidden="true" />, danger: true, onClick: () => remove(row) },
@@ -658,9 +710,26 @@ export function PartyCardsPage({ title, resource }: { title: string; resource: P
           </Field>
           {dialog?.kind === 'collect' && (
             <Field id="party-money-method" label="Ödeme">
-              <CFormSelect id="party-money-method" size="sm" value={method} onChange={event => setMethod(event.target.value === 'Card' ? 'Card' : 'Cash')}>
+              <CFormSelect id="party-money-method" size="sm" value={method} onChange={event => changeMethod(event.target.value === 'Card' ? 'Card' : 'Cash')}>
                 <option value="Cash">Nakit</option>
                 <option value="Card">Kart</option>
+              </CFormSelect>
+            </Field>
+          )}
+          {dialog?.kind === 'collect' && (
+            <Field id="party-money-account" label={isCustomer ? 'Paranın Girdiği Kasa / Banka' : 'Paranın Çıktığı Kasa / Banka'}>
+              <CFormSelect id="party-money-account" size="sm" required value={accountKey} onChange={event => setAccountKey(event.target.value)}>
+                <option value="">Seçiniz</option>
+                {moneyAccounts.cash.length > 0 && (
+                  <optgroup label="Kasalar">
+                    {moneyAccounts.cash.map(item => <option key={`cash-${item.id}`} value={`cash:${item.id}`}>{item.code} — {item.name}</option>)}
+                  </optgroup>
+                )}
+                {moneyAccounts.bank.length > 0 && (
+                  <optgroup label="Banka Hesapları">
+                    {moneyAccounts.bank.map(item => <option key={`bank-${item.id}`} value={`bank:${item.id}`}>{item.code} — {item.name}</option>)}
+                  </optgroup>
+                )}
               </CFormSelect>
             </Field>
           )}

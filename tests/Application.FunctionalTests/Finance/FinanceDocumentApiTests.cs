@@ -153,6 +153,41 @@ public class FinanceDocumentApiTests
     }
 
     [Test]
+    public async Task PassiveCustomerDebtCanStillBeCollectedButPassiveCashCannotBeUsed()
+    {
+        using var client = await _factory.LoginAsAsync("Finance");
+        var cash = await CreateCashAsync(client);
+        var customerId = await CreateCustomerAsync(client);
+        await PostAsync(client, await SaveAsync(client, FinanceDocumentType.Opening, Line(FinanceAccountKind.Customer, customerId, FinanceSide.Debit, 125m)));
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            db.Customers.Single(card => card.Id == customerId).IsActive = false;
+            await db.SaveChangesAsync();
+        }
+
+        var collection = await client.PostAsJsonAsync($"/api/Customers/{customerId}/collections", new RecordCustomerCollectionCommand
+        {
+            CustomerId = customerId, Amount = 50m, PaymentMethod = PaymentMethod.Cash, CashAccountId = cash.Id
+        });
+        collection.StatusCode.ShouldBe(HttpStatusCode.OK, await collection.Content.ReadAsStringAsync());
+        (await collection.Content.ReadFromJsonAsync<CustomerBalanceDto>())!.Balance.ShouldBe(75m);
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            db.CashAccounts.Single(card => card.Id == cash.Id).IsActive = false;
+            await db.SaveChangesAsync();
+        }
+
+        var passiveCash = await client.PostAsJsonAsync("/api/FinanceDocuments", Command(FinanceDocumentType.Collection,
+            Line(FinanceAccountKind.Cash, cash.Id, FinanceSide.Debit, 10m, isHeader: true),
+            Line(FinanceAccountKind.Customer, customerId, FinanceSide.Credit, 10m)));
+        passiveCash.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await passiveCash.Content.ReadAsStringAsync()).ShouldContain("Kasa bulunamadı veya pasif");
+    }
+
+    [Test]
     public async Task UnknownOrForeignAccountIsRejected()
     {
         using var client = await _factory.LoginAsAsync("Finance");

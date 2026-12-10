@@ -29,6 +29,8 @@ import { CustomerReportPage, InventoryReportPage, SalesProfitPage, StockExtractP
 import { BankAccountsPage } from '../features/finance/BankAccountsPage';
 import { BanksPage } from '../features/finance/BanksPage';
 import { CashAccountsPage } from '../features/finance/CashAccountsPage';
+import { ExpenseCardsPage } from '../features/finance/ExpenseCardsPage';
+import { FinanceDocumentsPage } from '../features/finance/FinanceDocumentsPage';
 import { EArchivePoolPage } from '../features/finance/EArchivePoolPage';
 import { CampaignsPage } from '../features/campaigns/CampaignsPage';
 import { ChannelPricesPage } from '../features/inventory/ChannelPricesPage';
@@ -101,6 +103,8 @@ export function AppRouter() {
       <Route path={panelPath('/finans/tedarikciler')} element={guard(<PartyCardsPage title="Tedarikçi Kartları" resource="Suppliers" />)} />
       <Route path={panelPath('/finans/cari-hareketler')} element={guard(<PartyTransactionsPage />)} />
       <Route path={panelPath('/finans/kasalar')} element={guard(<CashAccountsPage />)} />
+      <Route path={panelPath('/finans/masraf-kartlari')} element={guard(<ExpenseCardsPage />)} />
+      <Route path={panelPath('/finans/fisler')} element={guard(<FinanceDocumentsPage />)} />
       <Route path={panelPath('/finans/banka-kartlari')} element={guard(<BanksPage />)} />
       <Route path={panelPath('/finans/bankalar')} element={guard(<BankAccountsPage />)} />
       <Route path={panelPath('/raporlar/ekstre')} element={guard(<StockExtractPage />)} />

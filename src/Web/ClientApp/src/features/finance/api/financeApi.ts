@@ -3,7 +3,11 @@ import type {
   BankAccountType,
   CashAccountType,
   CustomerLedgerEntryType,
+  DocumentStatus,
   EArchiveProvider,
+  FinanceAccountKind,
+  FinanceDocumentType,
+  FinanceSide,
   PartyAddressType,
   PartyContactType,
   PartyKind,
@@ -357,6 +361,8 @@ export type CashAccount = {
   isActive: boolean;
   /** Hareket görmüş kasa: tip değişmez, kart silinmez. */
   isLocked: boolean;
+  /** İşlenmiş finans fişi satırlarının borç − alacak toplamı. */
+  balance: number;
 };
 
 export type CashAccountForm = { nextCode: string; accountCategory: string };
@@ -464,6 +470,8 @@ export type BankAccount = {
   isActive: boolean;
   /** Hareket görmüş hesap: tip, IBAN ve banka değişmez, hesap silinmez. */
   isLocked: boolean;
+  /** İşlenmiş finans fişi satırlarının borç − alacak toplamı. */
+  balance: number;
 };
 
 export type BankOption = {
@@ -518,4 +526,128 @@ export function updateBankAccount(id: number, input: BankAccountInput) {
 
 export function deleteBankAccount(id: number) {
   return http<void>(`/api/BankAccounts/${id}`, { method: 'DELETE' });
+}
+
+/** Masraf kartı (gider, kategori 770): yalnız masraf fişinde seçilir; alış KDV oranı satıra ön değer gelir. */
+export type ExpenseCard = {
+  id: number;
+  code: string;
+  name: string;
+  accountCategory: string;
+  purchaseVatRate: number;
+  description: string | null;
+  isActive: boolean;
+  /** Masraf fişinde kullanılmış kart silinmez. */
+  isLocked: boolean;
+};
+
+export type ExpenseCardForm = { nextCode: string; accountCategory: string; vatRates: number[] };
+
+export type ExpenseCardInput = {
+  /** Yeni kartta boş; kod masraf kartı serisinden gelir. */
+  code: string | null;
+  name: string;
+  purchaseVatRate: number;
+  description: string | null;
+  isActive: boolean;
+};
+
+export function listExpenseCards() {
+  return http<ExpenseCard[]>('/api/ExpenseCards');
+}
+
+export function getExpenseCardForm() {
+  return http<ExpenseCardForm>('/api/ExpenseCards/form');
+}
+
+export function createExpenseCard(body: ExpenseCardInput) {
+  return http<ExpenseCard>('/api/ExpenseCards', { method: 'POST', body: JSON.stringify(body) });
+}
+
+export function updateExpenseCard(id: number, body: ExpenseCardInput) {
+  return http<ExpenseCard>(`/api/ExpenseCards/${id}`, { method: 'PUT', body: JSON.stringify(body) });
+}
+
+export function deleteExpenseCard(id: number) {
+  return http<void>(`/api/ExpenseCards/${id}`, { method: 'DELETE' });
+}
+
+/** Finans fişi listesi satırı: tahsilat, tediye, havale, virman, cari devir, masraf. */
+export type FinanceDocumentListItem = {
+  id: number;
+  documentType: FinanceDocumentType;
+  documentNo: string;
+  documentDate: string;
+  description: string | null;
+  status: DocumentStatus;
+  headerAccountName: string | null;
+  lineCount: number;
+  totalDebit: number;
+  totalCredit: number;
+};
+
+export type FinanceDocumentLine = {
+  accountKind: FinanceAccountKind;
+  accountId: number;
+  accountCode: string;
+  accountName: string;
+  isHeader: boolean;
+  debit: number;
+  credit: number;
+  vatRate: number | null;
+  vatAmount: number | null;
+  note: string | null;
+};
+
+export type FinanceDocumentDetail = {
+  id: number;
+  documentType: FinanceDocumentType;
+  documentNo: string;
+  documentDate: string;
+  description: string | null;
+  status: DocumentStatus;
+  lines: FinanceDocumentLine[];
+};
+
+export type FinanceDocumentLineInput = {
+  accountKind: FinanceAccountKind;
+  accountId: number;
+  side: FinanceSide;
+  amount: number;
+  isHeader: boolean;
+  note: string | null;
+  /** Yalnız masraf satırında; boşsa kartın alış KDV'si gelir. */
+  vatRate: number | null;
+};
+
+export type FinanceDocumentInput = {
+  documentType: FinanceDocumentType;
+  documentDate: string;
+  description: string | null;
+  lines: FinanceDocumentLineInput[];
+};
+
+export function listFinanceDocuments(documentType?: FinanceDocumentType) {
+  const query = documentType ? `?documentType=${documentType}` : '';
+  return http<FinanceDocumentListItem[]>(`/api/FinanceDocuments${query}`);
+}
+
+export function getFinanceDocument(id: number) {
+  return http<FinanceDocumentDetail>(`/api/FinanceDocuments/${id}`);
+}
+
+export function createFinanceDocument(body: FinanceDocumentInput) {
+  return http<number>('/api/FinanceDocuments', { method: 'POST', body: JSON.stringify(body) });
+}
+
+export function updateFinanceDocument(id: number, body: FinanceDocumentInput) {
+  return http<number>(`/api/FinanceDocuments/${id}`, { method: 'PUT', body: JSON.stringify(body) });
+}
+
+export function postFinanceDocument(id: number) {
+  return http<void>(`/api/FinanceDocuments/${id}/post`, { method: 'POST' });
+}
+
+export function deleteFinanceDocument(id: number) {
+  return http<void>(`/api/FinanceDocuments/${id}`, { method: 'DELETE' });
 }
