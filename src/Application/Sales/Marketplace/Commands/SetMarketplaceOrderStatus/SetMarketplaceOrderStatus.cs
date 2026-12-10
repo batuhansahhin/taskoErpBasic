@@ -2,6 +2,7 @@ using Tasko.Application.Inventory;
 using Tasko.Application.Common;
 using Tasko.Application.Common.Interfaces;
 using Tasko.Application.Common.Security;
+using Tasko.Application.Parties;
 using Tasko.Application.Sales.Marketplace;
 using Tasko.Application.Sales.ChannelSales;
 using Tasko.Domain.Enums;
@@ -34,20 +35,20 @@ public class SetMarketplaceOrderStatusCommandValidator : AbstractValidator<SetMa
 public class SetMarketplaceOrderStatusCommandHandler : IRequestHandler<SetMarketplaceOrderStatusCommand>
 {
     private readonly IApplicationDbContext _context;
-    private readonly IMarketplaceStockQueue _marketplace;
     private readonly TimeProvider _timeProvider;
     private readonly IStockPostingService _stockPosting;
+    private readonly IPartyLedgerService _ledger;
 
     public SetMarketplaceOrderStatusCommandHandler(
         IApplicationDbContext context,
-        IMarketplaceStockQueue marketplace,
         TimeProvider timeProvider,
-        IStockPostingService stockPosting)
+        IStockPostingService stockPosting,
+        IPartyLedgerService ledger)
     {
         _context = context;
-        _marketplace = marketplace;
         _timeProvider = timeProvider;
         _stockPosting = stockPosting;
+        _ledger = ledger;
     }
 
     public async Task Handle(SetMarketplaceOrderStatusCommand request, CancellationToken cancellationToken)
@@ -72,13 +73,9 @@ public class SetMarketplaceOrderStatusCommandHandler : IRequestHandler<SetMarket
 
         if (request.Status == MarketplaceOrderStatus.Shipped && order.StockDocument is { Status: DocumentStatus.Draft })
         {
-            var barcodes = order.Lines.Select(line => line.ExternalBarcode).Distinct().ToList();
-            var mappings = await _context.MarketplaceProductMappings
-                .Where(item => item.CompanyId == companyId && item.Channel == order.Channel && barcodes.Contains(item.ExternalBarcode))
-                .ToListAsync(cancellationToken);
             try
             {
-                await MarketplaceFulfillment.PostAsync(_context, _marketplace, _stockPosting, companyId, order.StockDocument, mappings, cancellationToken);
+                await MarketplaceFulfillment.PostAsync(_context, _stockPosting, _ledger, order, order.StockDocument, _timeProvider.GetUtcNow(), cancellationToken);
             }
             catch (DocumentPostingException ex)
             {
