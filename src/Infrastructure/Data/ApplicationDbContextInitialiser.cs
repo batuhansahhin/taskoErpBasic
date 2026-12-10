@@ -120,13 +120,7 @@ public class ApplicationDbContextInitialiser
     {
         await ProtectLegacySecretsAsync();
 
-        foreach (var roleName in Roles.All)
-        {
-            if (_roleManager.Roles.All(role => role.Name != roleName))
-            {
-                await _roleManager.CreateAsync(new IdentityRole(roleName));
-            }
-        }
+        await ProductionBootstrap.EnsureRolesAsync(_roleManager);
 
         // Emekli edilen eski "Cashier" rolünü mevcut veritabanlarında güvenle temizle.
         var retiredCashierRole = await _roleManager.FindByNameAsync("Cashier");

@@ -133,6 +133,7 @@ Kapsam kilidi: yalnız TL. B2B bayi portalı, bayi fiyatı ve bayi sipariş/limi
 | [x] | 7.11 | Varsayılan yönetici parolası ilk girişte değiştirilmek zorunda (migration: parola değişmeli bayrağı); demo müşteri/tedarikçi yalnız geliştirmede oluşur | Fullstack | Parola değişene kadar panel açılmaz; canlıda demo cari yok |
 | [x] | 7.12 | Giriş hata mesajı Türkçe: "E-posta veya parola hatalı." | Frontend | Giriş ekranında İngilizce metin kalmaz |
 | [x] | 7.13 | `docs/TASKO-GIRIS-YETKI-PERSONEL-KOD-REHBERI.md` koda uyar: Basic (Lite değil), düzeltilmiş menü rolleri, kapalı kayıt, ilk giriş parola değişimi | Doküman | Rehber ile kod arasında fark yok |
+| [x] | 7.14 | Canlı kurulum: Yönetici hesabı yoksa açılışta `Bootstrap:AdminEmail` / `Bootstrap:AdminPassword` ayarından bir kez oluşur (ilk girişte parola değişir); roller ve boş çekirdek (firma, Merkez Depo, `000` kategorisi) demo veri olmadan kurulur | Backend | Boş canlı veritabanında Yönetici girip parolasını değiştirir; ayar yoksa hesap açılmaz, uyarı loglanır; demo cari/stok oluşmaz |
 
 ## Sprint 8 — Pazaryeri
 
