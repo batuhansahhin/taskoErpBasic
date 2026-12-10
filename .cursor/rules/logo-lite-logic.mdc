@@ -81,6 +81,7 @@ Masraf kartı miktar takibi yapmaz. Alanlar: kod/ad, gider çalışır, alış K
 | Gelen havale | Banka borç | Alacak |
 | Gönderilen havale | Banka alacak | Borç |
 | Masraf fişi (detayda KDV) | Alacak | Borç |
+| Masraf iadesi (ör. pazaryerinin geri verdiği komisyon) | Borç | Alacak |
 | Virman | Borç | Alacak |
 | Cari devir fişi | Müşteri, tedarikçi, kasa, banka açılış bakiyesi borç/alacak | — |
 

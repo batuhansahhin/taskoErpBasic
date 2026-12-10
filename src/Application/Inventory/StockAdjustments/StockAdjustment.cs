@@ -160,33 +160,6 @@ internal static class StockAdjustment
         };
     }
 
-    public static async Task<Customer?> CreditCustomerAsync(
-        IApplicationDbContext context,
-        int companyId,
-        int? customerId,
-        decimal unitPrice,
-        CancellationToken cancellationToken)
-    {
-        if (customerId is not > 0)
-        {
-            return null;
-        }
-
-        var customer = await context.Customers
-            .SingleOrDefaultAsync(item => item.Id == customerId && item.CompanyId == companyId, cancellationToken);
-        if (customer is null)
-        {
-            throw new ValidationException([new ValidationFailure(nameof(customerId), "Müşteri bulunamadı.")]);
-        }
-
-        if (unitPrice <= 0)
-        {
-            throw new ValidationException([new ValidationFailure(nameof(unitPrice), "Veresiye iadesi için satış fiyatı girin.")]);
-        }
-
-        return customer;
-    }
-
     public static async Task<StockMovementResultDto> CurrentAsync(
         IApplicationDbContext context,
         int companyId,

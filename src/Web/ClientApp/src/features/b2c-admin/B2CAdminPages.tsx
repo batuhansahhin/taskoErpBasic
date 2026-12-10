@@ -1,6 +1,9 @@
 import { type FormEvent, useEffect, useState } from 'react';
 import { CBadge, CButton, CFormCheck, CFormInput, CFormLabel, CFormSelect } from '@coreui/react';
-import { BadgeCheck, MessageCircle, PackageCheck, Plus, Power, ShoppingCart, TicketPercent, Truck, Undo2 } from 'lucide-react';
+import { BadgeCheck, MessageCircle, PackageCheck, Plus, Power, RotateCcw, ShoppingCart, TicketPercent, Truck, Undo2 } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { panelPath } from '../../app/surfaces';
+import { useAuth } from '../../components/api-authorization/AuthContext';
 import { useUiPreferences } from '../../components/UiPreferencesContext';
 import { errorText } from '../../shared/api/httpClient';
 import {
@@ -111,6 +114,10 @@ function orderMatches(order: B2COrder, filter: OrderFilter, term: string) {
 }
 
 export function B2COrdersPage() {
+  const navigate = useNavigate();
+  const { canAccess } = useAuth();
+  // İade fişi stok yetkisi ister (İade İşlemleri); vitrin yöneticisi talebi yalnız kapatır.
+  const canTakeReturn = canAccess(['Administrator', 'StockClerk']);
   const [filter, setFilter, resetFilter] = usePreference<OrderFilter>('filters.b2cOrders.state', 'all', isOrderFilter);
   const [orders, setOrders] = useState<B2COrder[]>([]);
   const [search, setSearch] = useState('');
@@ -292,6 +299,14 @@ export function B2COrdersPage() {
             : []),
           ...(order.phone
             ? [{ key: 'whatsapp', label: 'WhatsApp Takip Gönder', icon: <MessageCircle size={14} aria-hidden="true" />, onClick: () => notifyTracking(order) }]
+            : []),
+          ...(order.returnRequested && canTakeReturn && order.status !== 'New'
+            ? [{
+                key: 'take-return',
+                label: 'İadeyi Al',
+                icon: <RotateCcw size={14} aria-hidden="true" />,
+                onClick: () => navigate(`${panelPath('/stok/iade')}?satis=${encodeURIComponent(order.documentNo)}`),
+              }]
             : []),
           ...(order.returnRequested
             ? [{

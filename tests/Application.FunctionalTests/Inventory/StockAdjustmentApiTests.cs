@@ -1,7 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
 using Tasko.Application.Inventory.StockAdjustments;
-using Tasko.Application.Inventory.StockAdjustments.Commands.RecordReturn;
 using Tasko.Application.Inventory.StockAdjustments.Commands.RecordStockCount;
 using Tasko.Application.Inventory.StockAdjustments.Commands.RecordStockCountBatch;
 using Tasko.Application.Inventory.StockAdjustments.Commands.RecordWaste;
@@ -10,7 +9,6 @@ using Tasko.Application.Inventory.StockEntries.Commands.CreateStockEntry;
 using Tasko.Application.Inventory.StockEntries.Queries.GetStockEntries;
 using Tasko.Application.Inventory.StockEntries.Queries.GetStockEntry;
 using Tasko.Application.Inventory.StockEntries.Queries.GetStockEntryLookups;
-using Tasko.Application.Parties.Customers.Commands.CreateCustomer;
 using Tasko.Domain.Enums;
 using Tasko.Infrastructure.Data;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -29,7 +27,7 @@ public class StockAdjustmentApiTests
     public async Task TearDown() => await _factory.DisposeAsync();
 
     [Test]
-    public async Task HealthyReturnIncreasesStockDamagedReturnDoesNotAndCountMatchesBalance()
+    public async Task WasteDecreasesStockUnlinkedReturnIsRejectedAndCountMatchesBalance()
     {
         using var client = await LoginAsync();
         var lookups = await client.GetFromJsonAsync<StockEntryLookupsDto>("/api/StockEntries/lookups");
@@ -46,7 +44,7 @@ public class StockAdjustmentApiTests
                 new Tasko.Application.Inventory.StockEntries.StockEntryLineInput
                 {
                     StockCardId = stockCardId,
-                    Quantity = 5m,
+                    Quantity = 7m,
                     UnitCost = 10m
                 }
             ]
@@ -55,51 +53,17 @@ public class StockAdjustmentApiTests
         var receiptId = await received.Content.ReadFromJsonAsync<int>();
         (await client.PostAsync($"/api/StockEntries/{receiptId}/post", content: null)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
 
-        var customerId = await client.PostAsJsonAsync("/api/Customers", new CreateCustomerCommand { Name = "İade Müşterisi", TaxNumber = "1234567890" });
-        customerId.StatusCode.ShouldBe(HttpStatusCode.Created);
-        var customer = await customerId.Content.ReadFromJsonAsync<int>();
-
-        var healthy = await client.PostAsJsonAsync("/api/StockAdjustments/returns", new RecordReturnCommand
+        // Sprint 9.1: iade fişi yalnız satış belgesine bağlı açılır (İade İşlemleri → /api/SaleReturns).
+        var unlinkedReturn = await client.PostAsJsonAsync("/api/StockEntries", new CreateStockEntryCommand
         {
+            DocumentType = StockDocumentType.ReturnIn,
+            DocumentDate = new DateOnly(2026, 11, 15),
             WarehouseId = warehouseId,
-            Barcode = "8690000000001",
-            Quantity = 2m,
-            CustomerId = customer,
-            UnitPrice = 80m
+            Lines = [new Tasko.Application.Inventory.StockEntries.StockEntryLineInput { StockCardId = stockCardId, Quantity = 2m, UnitCost = 10m }]
         });
-        healthy.StatusCode.ShouldBe(HttpStatusCode.OK);
-        var healthyResult = await healthy.Content.ReadFromJsonAsync<StockMovementResultDto>();
-        healthyResult!.DocumentNo.ShouldStartWith("IG-");
-        healthyResult.AvailableQuantity.ShouldBe(5m);
-        Balance(stockCardId, warehouseId).Quantity.ShouldBe(5m);
-        (await client.PostAsync($"/api/StockEntries/{healthyResult.DocumentId}/post", content: null)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        unlinkedReturn.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         Balance(stockCardId, warehouseId).Quantity.ShouldBe(7m);
-        Balance(stockCardId, warehouseId).AverageUnitCost.ShouldBe(10m);
-
-        using (var scope = _factory.Services.CreateScope())
-        {
-            var credit = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().CustomerLedgerEntries
-                .Single(entry => entry.CustomerId == customer);
-            credit.EntryType.ShouldBe(CustomerLedgerEntryType.ReturnCredit);
-            credit.Amount.ShouldBe(-160m);
-        }
-
         var beforeDamaged = Balance(stockCardId, warehouseId).RowVersion;
-        var damaged = await client.PostAsJsonAsync("/api/StockAdjustments/returns", new RecordReturnCommand
-        {
-            WarehouseId = warehouseId,
-            StockCardId = stockCardId,
-            Quantity = 2m,
-            IsDamaged = true
-        });
-        damaged.StatusCode.ShouldBe(HttpStatusCode.OK);
-        var damagedResult = await damaged.Content.ReadFromJsonAsync<StockMovementResultDto>();
-        damagedResult!.DocumentType.ShouldBe(StockDocumentType.WasteOut);
-        damagedResult.DocumentNo.ShouldStartWith("FR-");
-        damagedResult.AvailableQuantity.ShouldBe(7m);
-        (await client.PostAsync($"/api/StockEntries/{damagedResult.DocumentId}/post", content: null)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
-        Balance(stockCardId, warehouseId).Quantity.ShouldBe(7m);
-        Balance(stockCardId, warehouseId).RowVersion.ShouldBe(beforeDamaged);
 
         var waste = await client.PostAsJsonAsync("/api/StockAdjustments/waste", new RecordWasteCommand
         {

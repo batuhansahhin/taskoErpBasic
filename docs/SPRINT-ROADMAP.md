@@ -148,8 +148,8 @@ Kapsam kilidi: yalnız TL. B2B bayi portalı, bayi fiyatı ve bayi sipariş/limi
 
 | | No | Görev | Katman | Kabul kriteri |
 |---|---|---|---|---|
-| [ ] | 9.1 | İade fişi (mağaza, vitrin, pazaryeri): stok girişi ve müşteri carisine alacak | Fullstack | Satış belgesine bağlı |
-| [ ] | 9.2 | e-Arşiv fatura havuzu: satış ve iadelerden fatura üretimi | Fullstack | Tek fatura, iptal yolu testli |
+| [x] | 9.1 | İade fişi (mağaza, vitrin, pazaryeri): stok girişi ve müşteri carisine alacak. Tek `ReturnIn` fişi `SourceDocumentId` ile satışa bağlı; miktar satılan − önceki iadeler ile sınırlı; tutar cariye yazılan satıştan (kargo, indirim oransal); hasarlı iade fireye çıkar; pazaryeri kesintisi oransal Masraf İadesi (`ExpenseRefund`) ile geri döner; kargodan sonra iptal aynı yolu kullanır; serbest iade (`RecordReturn`, stok fişinden `ReturnIn`) kaldırıldı. Ekran: İade İşlemleri, vitrin siparişinde İadeyi Al | Fullstack | Satış belgesine bağlı |
+| [x] | 9.2 | e-Arşiv fatura havuzu: satış ve iadelerden fatura üretimi. Havuz: mağaza satışı, kargolanmış pazaryeri/vitrin satışı, faturalı satışın iadesi (satış faturasına atıfla). Tek fatura: faturalı belge yeniden kesilmez, numara firmada tekil (indeks), her kesilen fatura hemen kaydedilir. İptal: sağlayıcıda iptal, numara `CancelledInvoiceNo`'da saklanır, belge havuza döner; faturalı iadesi olan satış önce iade iptal edilmeden iptal edilmez. Sağlayıcı iptal adresi genel kalıp, gerçek sözleşme doğrulanmadı | Fullstack | Tek fatura, iptal yolu testli |
 
 ## Sprint 10 — Canlıya geçiş (v1.0)
 

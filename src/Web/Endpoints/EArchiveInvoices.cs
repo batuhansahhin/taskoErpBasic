@@ -1,3 +1,4 @@
+using Tasko.Application.Finance.EArchive.Commands.CancelEArchiveInvoice;
 using Tasko.Application.Finance.EArchive.Commands.IssueEArchiveInvoices;
 using Tasko.Application.Finance.EArchive.Commands.SaveEArchiveCredential;
 using Tasko.Application.Finance.EArchive.Queries.GetEArchiveCredentials;
@@ -15,6 +16,7 @@ public class EArchiveInvoices : IEndpointGroup
         groupBuilder.RequireAuthorization(nameof(RoleSets.Finance));
         groupBuilder.MapGet(GetEArchivePool);
         groupBuilder.MapPost(IssueEArchiveInvoices);
+        groupBuilder.MapPost(CancelEArchiveInvoice, "{documentId}/cancel");
         groupBuilder.MapGet(GetEArchiveCredentials, "credentials");
         groupBuilder.MapPut(SaveEArchiveCredential, "credentials");
     }
@@ -29,6 +31,12 @@ public class EArchiveInvoices : IEndpointGroup
         return TypedResults.Ok(await sender.Send(command));
     }
 
+    public static async Task<NoContent> CancelEArchiveInvoice(ISender sender, int documentId, CancelEArchiveInvoiceBody? body)
+    {
+        await sender.Send(new CancelEArchiveInvoiceCommand { DocumentId = documentId, Reason = body?.Reason });
+        return TypedResults.NoContent();
+    }
+
     public static async Task<Ok<IReadOnlyList<EArchiveCredentialDto>>> GetEArchiveCredentials(ISender sender)
     {
         return TypedResults.Ok(await sender.Send(new GetEArchiveCredentialsQuery()));
@@ -40,3 +48,5 @@ public class EArchiveInvoices : IEndpointGroup
         return TypedResults.NoContent();
     }
 }
+
+public record CancelEArchiveInvoiceBody(string? Reason);

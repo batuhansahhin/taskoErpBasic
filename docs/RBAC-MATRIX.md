@@ -36,7 +36,7 @@ Mimari test: `tests/Application.UnitTests/Common/Security/RequestAuthorizationTe
 | B2CAdmin, Campaigns, ChannelPrices, IntegrationLogs, MarketplaceCredentials, MarketplaceMappings | Channels | Orders, MarketplaceOrders, PackingLabels | OrdersRead |
 | Storefront | Anonim grup; kimlik `[PortalAuthorize]` + `IPortalUser` (Sprint 1.5) | B2CIntegration | Anonim + `X-B2C-Api-Key` (Sprint 1.6) |
 | StoreSales | StoreSales | MockMarketplaces | Yalnızca Development |
-| MarketplaceSettlements | Settlements | | |
+| MarketplaceSettlements | Settlements | SaleReturns | StockMovements |
 
 ## Request bazında matris
 
@@ -49,6 +49,7 @@ Mimari test: `tests/Application.UnitTests/Common/Security/RequestAuthorizationTe
 | Finance/CashCloses | `CloseCashDayCommand` | `Finance` |
 | Finance/CashCloses | `GetCashCloseHistoryQuery` | `Finance` |
 | Finance/CashCloses | `GetCashCloseQuery` | `Finance` |
+| Finance/EArchive | `CancelEArchiveInvoiceCommand` | `Finance` |
 | Finance/EArchive | `GetEArchiveCredentialsQuery` | `Finance` |
 | Finance/EArchive | `GetEArchivePoolQuery` | `Finance` |
 | Finance/EArchive | `IssueEArchiveInvoicesCommand` | `Finance` |
@@ -79,7 +80,6 @@ Mimari test: `tests/Application.UnitTests/Common/Security/RequestAuthorizationTe
 | Inventory/Products | `LookupProductsQuery` | `InventoryRead` |
 | Inventory/Products | `SetProductCoverImageCommand` | `InventoryWrite` |
 | Inventory/StockAdjustments | `GetStockLedgerQuery` | `StockReports` |
-| Inventory/StockAdjustments | `RecordReturnCommand` | `StockMovements` |
 | Inventory/StockAdjustments | `RecordStockCountBatchCommand` | `StockMovements` |
 | Inventory/StockAdjustments | `RecordStockCountCommand` | `StockMovements` |
 | Inventory/StockAdjustments | `RecordWasteCommand` | `StockMovements` |
@@ -150,6 +150,9 @@ Mimari test: `tests/Application.UnitTests/Common/Security/RequestAuthorizationTe
 | Sales/Marketplace | `GetMarketplaceSettlementsQuery` | `Settlements` |
 | Sales/Marketplace | `GetMarketplaceSyncQueueQuery` | `Channels` |
 | Sales/Marketplace | `GetPackingLabelsQuery` | `OrdersRead` |
+| Sales/Returns | `CreateSaleReturnCommand` | `StockMovements` |
+| Sales/Returns | `GetReturnableSalesQuery` | `StockMovements` |
+| Sales/Returns | `GetSaleReturnSourceQuery` | `StockMovements` |
 | Sales/Marketplace | `IngestMarketplaceOrderCommand` | `Channels` |
 | Sales/Marketplace | `SetMarketplaceOrderStatusCommand` | `Channels` |
 | Sales/Marketplace | `SyncMarketplaceChannelCommand` | `Channels` |

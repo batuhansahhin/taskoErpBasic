@@ -32,7 +32,8 @@ internal static class FinanceImportLabels
         [FinanceDocumentType.OutgoingTransfer] = "Gönderilen Havale",
         [FinanceDocumentType.Virement] = "Virman",
         [FinanceDocumentType.Opening] = "Cari Devir",
-        [FinanceDocumentType.Expense] = "Masraf Fişi"
+        [FinanceDocumentType.Expense] = "Masraf Fişi",
+        [FinanceDocumentType.ExpenseRefund] = "Masraf İadesi"
     };
 
     public static readonly IReadOnlyDictionary<FinanceAccountKind, string> Kinds = new Dictionary<FinanceAccountKind, string>

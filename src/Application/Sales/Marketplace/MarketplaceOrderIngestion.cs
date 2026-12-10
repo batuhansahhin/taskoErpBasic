@@ -8,6 +8,7 @@ using Tasko.Application.Finance.FinanceDocuments;
 using Tasko.Application.Parties;
 using Tasko.Application.Parties.Customers;
 using Tasko.Application.Sales.ChannelSales;
+using Tasko.Application.Sales.Returns;
 using Tasko.Domain.Entities;
 using Tasko.Domain.Enums;
 using Tasko.Domain.Exceptions;
@@ -404,48 +405,39 @@ public class MarketplaceOrderIngestion : IMarketplaceOrderIngestion
         }
     }
 
+    /// <summary>
+    /// Kargodan sonra gelen iptal (Sprint 9.1): satışın iade edilmemiş kalanı satış belgesine bağlı tek iade fişiyle
+    /// stoğa döner, müşteriye iade alacağı yazılır ve pazaryeri kesintisi geri döner.
+    /// </summary>
     private async Task RestoreStockAsync(MarketplaceOrder existing, int companyId, int warehouseId, CancellationToken cancellationToken)
     {
-        if (existing.StockDocumentId is null)
+        if (existing.StockDocumentId is not int saleId)
         {
             existing.Status = MarketplaceOrderStatus.Cancelled;
             return;
         }
 
-        var sourceLines = await _context.StockDocumentLines
-            .Where(line => line.StockDocumentId == existing.StockDocumentId)
-            .ToListAsync(cancellationToken);
-        if (sourceLines.Count == 0)
-        {
-            existing.Status = MarketplaceOrderStatus.Cancelled;
-            return;
-        }
-
-        var documentNo = await DocumentNumbers.NextAsync(_context, companyId, StockDocumentType.ReturnIn, cancellationToken);
-        var today = DateOnly.FromDateTime(_timeProvider.GetUtcNow().UtcDateTime);
-        var document = StockDocument.CreateDraft(
-            companyId,
-            StockDocumentType.ReturnIn,
-            documentNo,
-            today,
-            warehouseId,
-            $"Pazaryeri iptal {existing.Channel} {existing.OrderNumber}");
-        foreach (var line in sourceLines)
-        {
-            document.AddLine(line.StockCardId, line.Quantity, line.UnitCost);
-        }
-
-        _context.StockDocuments.Add(document);
         try
         {
             await _context.ExecuteInTransactionAsync(async ct =>
             {
-            existing.Status = MarketplaceOrderStatus.Cancelled;
-            await _context.SaveChangesAsync(ct);
-            // Kuyruk ve eşleme durumu StockPostingService içinde güncellenir (Sprint 8.2).
-            await _stockPosting.PostAsync(document, ct);
-            await ChannelSalePosting.ReverseMarketplaceSaleAsync(_context, _ledger, existing, _timeProvider.GetUtcNow(), ct);
-            await _context.SaveChangesAsync(ct);
+                existing.Status = MarketplaceOrderStatus.Cancelled;
+                await _context.SaveChangesAsync(ct);
+                var source = await SaleReturnPosting.LoadAsync(_context, companyId, saleId, ct);
+                var remaining = source.Lines
+                    .Where(line => line.Remaining > 0)
+                    .Select(line => new SaleReturnLineInput { StockCardId = line.StockCardId, Quantity = line.Remaining })
+                    .ToList();
+                if (remaining.Count > 0)
+                {
+                    // Kuyruk ve eşleme durumu StockPostingService içinde güncellenir (Sprint 8.2).
+                    await SaleReturnPosting.PostAsync(
+                        _context, _stockPosting, _ledger, _financePosting, source, remaining, warehouseId, isDamaged: false,
+                        DateOnly.FromDateTime(_timeProvider.GetUtcNow().UtcDateTime),
+                        $"Pazaryeri iptal {existing.Channel} {existing.OrderNumber}", ct);
+                }
+
+                await _context.SaveChangesAsync(ct);
             }, cancellationToken);
         }
         catch (DocumentPostingException ex)

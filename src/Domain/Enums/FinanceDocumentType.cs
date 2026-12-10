@@ -27,5 +27,11 @@ public enum FinanceDocumentType
     Opening = 6,
 
     /// <summary>Masraf fişi: kasa, banka veya tedarikçi alacak; masraf kartı borç (detayda KDV, bilgi amaçlı).</summary>
-    Expense = 7
+    Expense = 7,
+
+    /// <summary>
+    /// Masraf iadesi: kasa, banka, tedarikçi veya müşteri borç; masraf kartı alacak. Ör. iade edilen pazaryeri siparişinde
+    /// pazaryerinin geri verdiği komisyon (Sprint 9.1).
+    /// </summary>
+    ExpenseRefund = 8
 }

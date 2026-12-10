@@ -139,38 +139,10 @@ internal static class ChannelSalePosting
             : Task.CompletedTask;
     }
 
-    /// <summary>
-    /// Sprint 8.1: cariye yazılmış pazaryeri satışı kargodan sonra iptal edilirse aynı tutar iade alacağı olarak geri
-    /// yazılır. Satış hiç yazılmadıysa veya kanal pazaryeri değilse hiçbir şey yapmaz.
-    /// </summary>
-    public static async Task ReverseMarketplaceSaleAsync(
-        IApplicationDbContext context,
-        IPartyLedgerService ledger,
-        MarketplaceOrder order,
-        DateTimeOffset now,
-        CancellationToken cancellationToken)
-    {
-        if (!MarketplaceCustomer.IsMarketplace(order.Channel) || order.SaleRecordedAt is null)
-        {
-            return;
-        }
-
-        var total = Total(order);
-        if (total <= 0)
-        {
-            return;
-        }
-
-        var customer = await SaleCustomerAsync(context, order, cancellationToken);
-        var documentNo = await DocumentNoAsync(context, order, cancellationToken);
-        ledger.RecordCustomer(order.CompanyId, customer.Id, CustomerLedgerEntryType.ReturnCredit, DateOnly.FromDateTime(now.LocalDateTime), total,
-            new PartyLedgerReference(documentNo, order.StockDocumentId, Note: $"{ChannelTitle(order.Channel)} siparişi iptal {order.OrderNumber}"));
-    }
-
     private static string ChannelTitle(SalesChannel channel) =>
         MarketplaceCustomer.IsMarketplace(channel) ? MarketplaceCustomer.NameFor(channel) : "Vitrin";
 
-    private static async Task<Customer> SaleCustomerAsync(IApplicationDbContext context, MarketplaceOrder order, CancellationToken cancellationToken)
+    public static async Task<Customer> SaleCustomerAsync(IApplicationDbContext context, MarketplaceOrder order, CancellationToken cancellationToken)
     {
         var customer = MarketplaceCustomer.IsMarketplace(order.Channel)
             ? await MarketplaceCustomer.EnsureAsync(context, order.CompanyId, order.Channel, cancellationToken)

@@ -2,6 +2,10 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text;
 using Tasko.Application.Finance.EArchive.Queries.GetEArchivePool;
+using Tasko.Application.Parties.Customers.Commands.CreateCustomer;
+using Tasko.Application.Sales.Returns;
+using Tasko.Application.Sales.StoreSales;
+using Tasko.Domain.Constants;
 using Tasko.Application.Inventory.StockEntries.Commands.CreateStockEntry;
 using Tasko.Application.Inventory.StockEntries.Queries.GetStockEntryLookups;
 using Tasko.Application.Sales.ChannelPrices.Commands.SaveChannelPrices;
@@ -127,6 +131,87 @@ public class ShopOperationsApiTests
         done!.Single().InvoiceNo.ShouldBe("EAR0009");
     }
 
+    [Test]
+    public async Task StoreSaleAndItsReturnAreInvoicedOnceAndCancelLetsThemBeInvoicedAgain()
+    {
+        using var admin = await _factory.LoginAsAsync(Roles.Administrator);
+        var lookups = await admin.GetFromJsonAsync<StockEntryLookupsDto>("/api/StockEntries/lookups");
+        var warehouseId = lookups!.Warehouses[0].Id;
+        var card = lookups.StockCards[0];
+        await Receive(admin, warehouseId, card.Id);
+        var customer = await admin.PostAsJsonAsync("/api/Customers", new CreateCustomerCommand { Name = "Fatura Müşterisi", TaxNumber = "1234567890" });
+        customer.StatusCode.ShouldBe(HttpStatusCode.Created);
+        var sold = await admin.PostAsJsonAsync("/api/StoreSales", new SaveStoreSaleCommand
+        {
+            DocumentDate = DateOnly.FromDateTime(DateTime.UtcNow),
+            WarehouseId = warehouseId,
+            CustomerId = await customer.Content.ReadFromJsonAsync<int>(),
+            Lines = [new StoreSaleLineInput { StockCardId = card.Id, Quantity = 3m, UnitPrice = 100m }],
+            Payments = [new StoreSalePaymentInput { Method = PaymentMethod.Credit, Amount = 300m }],
+            Complete = true
+        });
+        sold.StatusCode.ShouldBe(HttpStatusCode.Created, await sold.Content.ReadAsStringAsync());
+        var sale = (await sold.Content.ReadFromJsonAsync<StoreSaleSavedDto>())!;
+        var returned = await admin.PostAsJsonAsync("/api/SaleReturns", new CreateSaleReturnCommand
+        {
+            SaleDocumentId = sale.Id,
+            Lines = [new SaleReturnLineInput { StockCardId = card.Id, Quantity = 1m }]
+        });
+        returned.StatusCode.ShouldBe(HttpStatusCode.OK, await returned.Content.ReadAsStringAsync());
+        var returnId = (await returned.Content.ReadFromJsonAsync<SaleReturnResultDto>())!.DocumentId;
+
+        // Satış faturalanmadan iade havuza girmez ve faturalanmaz.
+        var pool = await Pool(admin, invoiced: false);
+        var saleRow = pool.ShouldHaveSingleItem();
+        saleRow.Id.ShouldBe(sale.Id);
+        saleRow.Channel.ShouldBe("Mağaza");
+        saleRow.CustomerName.ShouldBe("Fatura Müşterisi");
+        saleRow.Total.ShouldBe(300m);
+        (await Issue(admin, returnId)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+
+        (await Issue(admin, sale.Id)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        var returnRow = (await Pool(admin, invoiced: false)).ShouldHaveSingleItem();
+        returnRow.Id.ShouldBe(returnId);
+        returnRow.Channel.ShouldBe("İade");
+        returnRow.SourceDocumentNo.ShouldBe(sale.DocumentNo);
+        returnRow.SourceInvoiceNo.ShouldBe("EAR0009");
+        returnRow.Total.ShouldBe(100m);
+
+        var returnInvoice = await Issue(admin, returnId);
+        returnInvoice.StatusCode.ShouldBe(HttpStatusCode.OK, await returnInvoice.Content.ReadAsStringAsync());
+        _factory.Stub.Calls.Last().Body.ShouldNotBeNull().ShouldContain("\"referenceInvoiceNo\":\"EAR0009\"");
+        (await Issue(admin, sale.Id)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+
+        // Tek fatura ve iptal yolu: satış faturası, iade faturası iptal edilmeden iptal edilmez.
+        using var clerk = await _factory.LoginAsAsync(Roles.StockClerk);
+        (await clerk.PostAsJsonAsync($"/api/e-archive-invoices/{sale.Id}/cancel", new { })).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        var blocked = await Cancel(admin, sale.Id);
+        blocked.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await blocked.Content.ReadAsStringAsync()).ShouldContain("Önce iade faturalarını iptal edin");
+
+        (await Cancel(admin, returnId)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        _factory.Stub.Calls.Last().Uri.ShouldEndWith("/earchive/EAR0010/cancel");
+        (await Cancel(admin, returnId)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await Cancel(admin, sale.Id)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        // İptal edilen satış havuza döner; faturasız satışın iadesi havuzdan çıkar.
+        var again = (await Pool(admin, invoiced: false)).ShouldHaveSingleItem();
+        again.Id.ShouldBe(sale.Id);
+        again.CancelledInvoiceNo.ShouldBe("EAR0009");
+        (await Pool(admin, invoiced: true)).ShouldBeEmpty();
+        (await Issue(admin, sale.Id)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await Pool(admin, invoiced: true)).ShouldHaveSingleItem().InvoiceNo.ShouldBe("EAR0011");
+    }
+
+    private static async Task<List<EArchivePoolItemDto>> Pool(HttpClient client, bool invoiced) =>
+        (await client.GetFromJsonAsync<List<EArchivePoolItemDto>>($"/api/e-archive-invoices?invoiced={invoiced.ToString().ToLowerInvariant()}"))!;
+
+    private static Task<HttpResponseMessage> Issue(HttpClient client, int documentId) =>
+        client.PostAsJsonAsync("/api/e-archive-invoices", new { provider = "TrendyolEFaturam", documentIds = new[] { documentId } });
+
+    private static Task<HttpResponseMessage> Cancel(HttpClient client, int documentId) =>
+        client.PostAsJsonAsync($"/api/e-archive-invoices/{documentId}/cancel", new { reason = "Hatalı fatura" });
+
     private static SaveChannelPricesCommand Prices(SalesChannel channel)
     {
         return new SaveChannelPricesCommand
@@ -186,17 +271,23 @@ public sealed class EArchiveStub : HttpMessageHandler
 {
     public List<EArchiveCall> Calls { get; } = [];
 
+    private int _next = 9;
+
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         var body = request.Content is null ? null : await request.Content.ReadAsStringAsync(cancellationToken);
+        var uri = request.RequestUri?.ToString() ?? string.Empty;
+        string number;
         lock (Calls)
         {
-            Calls.Add(new EArchiveCall(request.RequestUri?.ToString() ?? string.Empty, body));
+            Calls.Add(new EArchiveCall(uri, body));
+            // Her kesilen fatura yeni numara alır (EAR0009, EAR0010...); iptal çağrısı numara tüketmez.
+            number = uri.EndsWith("/cancel", StringComparison.Ordinal) ? string.Empty : $"EAR{_next++:0000}";
         }
 
         return new HttpResponseMessage(HttpStatusCode.OK)
         {
-            Content = new StringContent("{\"invoiceNumber\":\"EAR0009\"}", Encoding.UTF8, "application/json")
+            Content = new StringContent(number.Length == 0 ? "{}" : $"{{\"invoiceNumber\":\"{number}\"}}", Encoding.UTF8, "application/json")
         };
     }
 

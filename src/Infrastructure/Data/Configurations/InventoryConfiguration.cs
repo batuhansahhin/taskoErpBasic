@@ -217,11 +217,16 @@ public class StockDocumentConfiguration : IEntityTypeConfiguration<StockDocument
         builder.Property(d => d.Description).HasMaxLength(500);
         builder.Property(d => d.PartyAddressText).HasMaxLength(600);
         builder.Property(d => d.InvoiceNo).HasMaxLength(32);
+        builder.Property(d => d.CancelledInvoiceNo).HasMaxLength(32);
+        // Tek fatura (Sprint 9.2): bir fatura numarası firmada yalnız bir belgeye bağlanır.
+        builder.HasIndex(d => new { d.CompanyId, d.InvoiceNo }).IsUnique().HasFilter("[InvoiceNo] IS NOT NULL");
         builder.Ignore(d => d.SalesTotal);
         builder.HasIndex(d => new { d.CompanyId, d.DocumentType, d.DocumentNo }).IsUnique();
         builder.HasOne(d => d.Company).WithMany().HasForeignKey(d => d.CompanyId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Customer>().WithMany().HasForeignKey(d => d.CustomerId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Supplier>().WithMany().HasForeignKey(d => d.SupplierId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<StockDocument>().WithMany().HasForeignKey(d => d.SourceDocumentId).IsRequired(false).OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(d => d.SourceDocumentId);
         builder.HasOne(d => d.Warehouse).WithMany().HasForeignKey(d => d.WarehouseId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne(d => d.TargetWarehouse).WithMany().HasForeignKey(d => d.TargetWarehouseId).IsRequired(false).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(d => d.TargetWarehouseId);

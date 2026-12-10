@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   CBadge,
   CButton,
@@ -15,12 +16,9 @@ import {
   CTableHeaderCell,
   CTableRow,
 } from '@coreui/react';
-import { CheckCircle2, Eye, Plus, RotateCcw, Trash2 } from 'lucide-react';
-import { useAuth } from '../../components/api-authorization/AuthContext';
+import { CheckCircle2, Eye, Plus, RotateCcw, Search } from 'lucide-react';
 import { useUiPreferences } from '../../components/UiPreferencesContext';
-import { AdornedSelect } from '../../shared/components/AdornedSelect';
-import { BarcodeScannerInput } from '../../shared/components/BarcodeScannerInput';
-import { EntityLookupModal, partyLookupColumns } from '../../shared/components/EntityLookupModal';
+import { EntityLookupModal, type LookupColumn } from '../../shared/components/EntityLookupModal';
 import {
   type ErpActiveFilterChip,
   ErpFormShell,
@@ -32,20 +30,31 @@ import {
 } from '../../shared/components/coreui';
 import { errorText } from '../../shared/api/httpClient';
 import { money, todayInput } from '../../shared/utils/formatters';
-import { listCustomers } from '../finance/api/financeApi';
 import {
-  createStockEntry,
   getStockEntry,
   type LookupItem,
-  type StockEntryCardLookup,
   type StockEntryDetail,
   type StockEntryLine,
   getStockEntryLookups,
   listStockEntries,
   postStockEntry,
 } from './api/inventoryApi';
+import {
+  createSaleReturn,
+  getSaleReturnSource,
+  listReturnableSales,
+  type ReturnableSale,
+  type SaleReturnSource,
+} from './api/saleReturnApi';
 
-type Line = { key: string; stockCardId: number; code: string; name: string; quantity: string };
+const saleLookupColumns: LookupColumn<ReturnableSale>[] = [
+  { key: 'documentNo', title: 'Satış Belgesi', value: row => row.documentNo },
+  { key: 'documentDate', title: 'Tarih', value: row => String(row.documentDate).slice(0, 10) },
+  { key: 'channel', title: 'Kanal', value: row => row.channel },
+  { key: 'orderNumber', title: 'Sipariş No', value: row => row.orderNumber ?? '' },
+  { key: 'customerName', title: 'Müşteri', value: row => row.customerName },
+  { key: 'total', title: 'Tutar', align: 'end', value: row => Number(row.total), render: row => money(row.total) },
+];
 
 type ReturnDocRow = {
   id: number;
@@ -59,25 +68,11 @@ type ReturnDocRow = {
   returnKind: 'ReturnIn' | 'WasteOut';
 };
 
-type CustomerModalRow = {
-  id: number;
-  code: string;
-  name: string;
-  phone: string | null;
-  balance: number | null;
-};
-
 export function ReturnProcessingPage() {
   const { formDisplayMode } = useUiPreferences();
-  const { canAccess } = useAuth();
-  // Cari listesi PartiesRead ister; stok sorumlusu iadeyi müşterisiz kaydeder.
-  const canPickCustomer = canAccess(['Administrator', 'Finance', 'B2CManager']);
-  const barcodeRef = useRef<HTMLInputElement>(null);
   const [viewMode, setViewMode] = useState<'list' | 'form'>('list');
 
   const [warehouses, setWarehouses] = useState<LookupItem[]>([]);
-  const [cards, setCards] = useState<StockEntryCardLookup[]>([]);
-  const [customers, setCustomers] = useState<CustomerModalRow[]>([]);
   const [rows, setRows] = useState<ReturnDocRow[]>([]);
   const [detail, setDetail] = useState<StockEntryDetail | null>(null);
 
@@ -89,37 +84,28 @@ export function ReturnProcessingPage() {
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
 
-  // Form state
+  // Form state: iade bir satış belgesine bağlanır (Sprint 9.1).
   const [warehouseId, setWarehouseId] = useState('');
   const [date, setDate] = useState(todayInput);
-  const [barcode, setBarcode] = useState('');
-  const [selectedCardId, setSelectedCardId] = useState<number | null>(null);
-  const [lines, setLines] = useState<Line[]>([]);
+  const [saleSearch, setSaleSearch] = useState('');
+  const [sales, setSales] = useState<ReturnableSale[]>([]);
+  const [saleLookup, setSaleLookup] = useState(false);
+  const [source, setSource] = useState<SaleReturnSource | null>(null);
+  const [quantities, setQuantities] = useState<Record<number, string>>({});
   const [damaged, setDamaged] = useState(false);
-  const [customerId, setCustomerId] = useState('');
-  const [customerLookup, setCustomerLookup] = useState(false);
+  const [note, setNote] = useState('');
 
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
   const load = async () => {
-    const [lookups, customerRows, returnInDocs, wasteDocs] = await Promise.all([
+    const [lookups, returnInDocs, wasteDocs] = await Promise.all([
       getStockEntryLookups(),
-      canPickCustomer ? listCustomers() : Promise.resolve([]),
       listStockEntries('ReturnIn'),
       listStockEntries('WasteOut'),
     ]);
     setWarehouses(lookups.warehouses ?? []);
-    setCards(lookups.stockCards ?? []);
-    setWarehouseId(current => current || String(lookups.warehouses?.[0]?.id ?? ''));
-    setCustomers((customerRows ?? []).map(row => ({
-      id: row.id,
-      code: row.code,
-      name: row.name,
-      phone: row.phone ?? null,
-      balance: row.balance ?? null,
-    })));
     const combined: ReturnDocRow[] = [
       ...(returnInDocs ?? []).map(doc => ({ ...doc, returnKind: 'ReturnIn' as const })),
       ...(wasteDocs ?? []).map(doc => ({ ...doc, returnKind: 'WasteOut' as const })),
@@ -131,70 +117,98 @@ export function ReturnProcessingPage() {
     load().catch(reason => setError(errorText(reason)));
   }, []);
 
+  // Vitrin siparişindeki "İadeyi Al" satış belgesi numarasıyla gelir: form o satışla açılır.
+  const [searchParams, setSearchParams] = useSearchParams();
+  useEffect(() => {
+    const saleNo = searchParams.get('satis');
+    if (!saleNo) return;
+    setSearchParams({}, { replace: true });
+    openNewForm();
+    setSaleSearch(saleNo);
+    listReturnableSales(saleNo)
+      .then(found => {
+        const exact = found.find(sale => sale.documentNo === saleNo);
+        if (exact) return pickSale(exact.id);
+        setSales(found);
+        setSaleLookup(true);
+        return undefined;
+      })
+      .catch(reason => setError(errorText(reason)));
+  }, [searchParams]);
+
   const openNewForm = () => {
     setError('');
     setMessage('');
     setDate(todayInput());
     setDamaged(false);
-    setCustomerId('');
-    setLines([]);
-    setBarcode('');
-    setSelectedCardId(null);
+    setNote('');
+    setSaleSearch('');
+    setSource(null);
+    setQuantities({});
     setViewMode('form');
-    requestAnimationFrame(() => barcodeRef.current?.focus());
   };
 
-  const resolveCard = () => {
-    if (selectedCardId) return cards.find(card => card.id === selectedCardId);
-    const needle = barcode.trim().toLocaleLowerCase('tr-TR');
-    return cards.find(card =>
-      String(card.barcode || '').toLocaleLowerCase('tr-TR') === needle
-      || String(card.code || '').toLocaleLowerCase('tr-TR') === needle
-      || (card.barcodes || []).some((item: string) => item.toLocaleLowerCase('tr-TR') === needle));
-  };
-
-  const addLine = () => {
-    const card = resolveCard();
-    if (!card) {
-      setError('Ürün bulunamadı.');
-      return;
-    }
+  const pickSale = async (saleId: number) => {
     setError('');
-    setLines(current => {
-      const existing = current.find(line => line.stockCardId === card.id);
-      if (existing) {
-        return current.map(line => (line.key === existing.key
-          ? { ...line, quantity: String(Number(line.quantity || 0) + 1) }
-          : line));
-      }
-      return [...current, { key: `${card.id}-${Date.now()}`, stockCardId: card.id, code: card.code, name: card.name, quantity: '1' }];
-    });
-    setBarcode('');
-    setSelectedCardId(null);
-    barcodeRef.current?.focus();
+    setSaleLookup(false);
+    try {
+      const loaded = await getSaleReturnSource(saleId);
+      setSource(loaded);
+      setWarehouseId(String(loaded.warehouseId));
+      setQuantities({});
+    } catch (reason) {
+      setError(errorText(reason));
+    }
   };
+
+  const findSale = async () => {
+    setError('');
+    try {
+      const found = await listReturnableSales(saleSearch);
+      if (found.length === 1) {
+        await pickSale(found[0].id);
+        return;
+      }
+      setSales(found);
+      setSaleLookup(true);
+    } catch (reason) {
+      setError(errorText(reason));
+    }
+  };
+
+  const returnLines = (source?.lines ?? [])
+    .map(line => ({ stockCardId: line.stockCardId, quantity: Number(quantities[line.stockCardId] || 0) }))
+    .filter(line => line.quantity > 0);
+  const returnTotal = (source?.lines ?? [])
+    .reduce((sum, line) => sum + Number(quantities[line.stockCardId] || 0) * line.unitPrice, 0);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (!lines.length) {
-      setError('En az bir satır girin.');
+    if (!source) {
+      setError('Önce iade alınacak satış belgesini seçin.');
+      return;
+    }
+    if (!returnLines.length) {
+      setError('En az bir satırda iade miktarı girin.');
       return;
     }
     setSaving(true);
     setError('');
     setMessage('');
     try {
-      const id = await createStockEntry({
-        documentType: damaged ? 'WasteOut' : 'ReturnIn',
+      const result = await createSaleReturn({
+        saleDocumentId: source.saleDocumentId,
+        warehouseId: warehouseId ? Number(warehouseId) : null,
         documentDate: date,
-        warehouseId: Number(warehouseId),
-        customerId: customerId ? Number(customerId) : null,
-        movementSign: damaged ? 0 : undefined,
-        description: damaged ? 'Hasarlı iade' : 'İade',
-        lines: lines.map(line => ({ stockCardId: line.stockCardId, quantity: Number(line.quantity), unitCost: 0 })),
+        isDamaged: damaged,
+        note: note.trim() || null,
+        lines: returnLines,
       });
-      setMessage(`Taslak #${id} kaydedildi. Stok henüz değişmedi.`);
-      setLines([]);
+      const parts = [`${result.documentNo} işlendi; stok güncellendi.`];
+      if (result.credit > 0) parts.push(`Müşteriye ${money(result.credit)} iade alacağı yazıldı.`);
+      if (result.commissionRefund > 0) parts.push(`Pazaryeri kesintisinden ${money(result.commissionRefund)} geri döndü.`);
+      setMessage(parts.join(' '));
+      setSource(null);
       await load();
       setViewMode('list');
     } catch (reason) {
@@ -471,18 +485,46 @@ export function ReturnProcessingPage() {
         visible={viewMode === 'form'}
         icon={<RotateCcw size={18} />}
         breadcrumb={['Stok Yönetimi', 'İade İşlemleri']}
-        title="Yeni İade Kaydı"
-        subtitle="İade alınan ürünleri okutun; hasarlı ürünler stoğa alınmadan kayıt altına alınır."
-        statusBadge={{ tone: 'warning', label: 'Taslak' }}
+        title="Satıştan İade"
+        subtitle="İade bir satış belgesine bağlanır; satılandan fazlası iade alınamaz. Tutar satışın müşterisine iade alacağı olarak yazılır."
+        statusBadge={{ tone: 'info', label: 'Yeni' }}
         error={viewMode === 'form' ? error : ''}
         formId="return-form"
         saveButtonId="return-save"
-        saveLabel="Kaydet"
+        saveLabel="İadeyi İşle"
         saving={saving}
         onClose={() => setViewMode('list')}
         onSubmit={submit}
         generalTab={(
           <div className="d-flex flex-column gap-3">
+            <div className="d-flex align-items-end gap-2">
+              <div className="flex-grow-1">
+                <CFormLabel htmlFor="return-sale-search">Satış belgesi</CFormLabel>
+                <CFormInput
+                  id="return-sale-search"
+                  size="sm"
+                  value={saleSearch}
+                  placeholder="Belge no, sipariş no veya müşteri; boş bırakıp Bul ile son satışları listeleyin"
+                  onChange={event => setSaleSearch(event.target.value)}
+                  onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); void findSale(); } }}
+                />
+              </div>
+              <CButton id="return-sale-find" type="button" size="sm" color="primary" className="text-nowrap" onClick={() => void findSale()}>
+                <Search size={14} className="me-1" aria-hidden="true" />
+                Bul
+              </CButton>
+            </div>
+
+            {source && (
+              <div className="small d-flex flex-wrap gap-3" id="return-sale-info">
+                <span><strong>{source.documentNo}</strong> · {String(source.documentDate).slice(0, 10)}</span>
+                {source.orderNumber && <span>Sipariş: {source.orderNumber}</span>}
+                <span>Müşteri: {source.customerName ?? 'Cariye yazılmamış satış'}</span>
+                <span>Satış: {money(source.chargedTotal)}</span>
+                {source.creditedSoFar > 0 && <span>Önceki iadeler: {money(source.creditedSoFar)}</span>}
+              </div>
+            )}
+
             <CRow className="g-3 align-items-end">
               <CCol md={4}>
                 <CFormLabel htmlFor="return-date">Tarih</CFormLabel>
@@ -497,114 +539,86 @@ export function ReturnProcessingPage() {
               <CCol md={3} className="pb-1">
                 <CFormCheck
                   id="return-damaged"
-                  label="Hasarlı (stok girmez)"
+                  label="Hasarlı (fireye çıkar)"
                   checked={damaged}
                   onChange={event => setDamaged(event.target.checked)}
                 />
               </CCol>
             </CRow>
 
-            <div className="d-flex align-items-end gap-2">
-              <div className="flex-grow-1">
-                <BarcodeScannerInput
-                  id="return-barcode"
-                  inputRef={barcodeRef}
-                  value={barcode}
-                  selectedId={selectedCardId}
-                  onChange={value => { setBarcode(value); setSelectedCardId(null); }}
-                  onCreated={card => { setBarcode(card.barcode || card.code); setSelectedCardId(card.id); }}
-                />
-              </div>
-              <CButton type="button" size="sm" color="primary" className="text-nowrap" onClick={addLine}>
-                <Plus size={14} className="me-1" />
-                Satıra Ekle
-              </CButton>
-            </div>
-
-            <CTable hover responsive className="tasko-cui-table mb-0">
+            <CTable hover responsive className="tasko-cui-table mb-0" id="return-lines">
               <CTableHead>
                 <CTableRow>
-                  <CTableHeaderCell style={{ width: '150px' }}>Kod</CTableHeaderCell>
+                  <CTableHeaderCell style={{ width: '130px' }}>Kod</CTableHeaderCell>
                   <CTableHeaderCell>Ürün</CTableHeaderCell>
-                  <CTableHeaderCell style={{ width: '150px' }}>Miktar</CTableHeaderCell>
-                  <CTableHeaderCell className="text-end" style={{ width: '48px' }}></CTableHeaderCell>
+                  <CTableHeaderCell className="text-end">Satılan</CTableHeaderCell>
+                  <CTableHeaderCell className="text-end">İade Edilen</CTableHeaderCell>
+                  <CTableHeaderCell className="text-end">Kalan</CTableHeaderCell>
+                  <CTableHeaderCell className="text-end">Birim Tutar</CTableHeaderCell>
+                  <CTableHeaderCell style={{ width: '130px' }}>İade Miktarı</CTableHeaderCell>
                 </CTableRow>
               </CTableHead>
               <CTableBody>
-                {lines.length === 0 && (
+                {!source && (
                   <CTableRow>
-                    <CTableDataCell colSpan={4} className="text-center text-body-secondary py-4">
-                      İade satırı eklemek için ürün seçin veya barkod okutun.
+                    <CTableDataCell colSpan={7} className="text-center text-body-secondary py-4">
+                      İade satırları için satış belgesini bulun.
                     </CTableDataCell>
                   </CTableRow>
                 )}
-                {lines.map(line => (
-                  <CTableRow key={line.key}>
+                {source?.lines.map(line => (
+                  <CTableRow key={line.stockCardId}>
                     <CTableDataCell className="font-monospace">{line.code}</CTableDataCell>
-                    <CTableDataCell className="fw-semibold">{line.name}</CTableDataCell>
+                    <CTableDataCell className="fw-semibold">
+                      {line.name}
+                      {line.isService && <CBadge color="secondary" className="ms-2">Hizmet</CBadge>}
+                    </CTableDataCell>
+                    <CTableDataCell className="text-end font-monospace">{line.sold}</CTableDataCell>
+                    <CTableDataCell className="text-end font-monospace">{line.returned}</CTableDataCell>
+                    <CTableDataCell className="text-end font-monospace">{line.remaining}</CTableDataCell>
+                    <CTableDataCell className="text-end font-monospace">{money(line.unitPrice)}</CTableDataCell>
                     <CTableDataCell>
                       <CFormInput
-                        aria-label="Miktar"
+                        aria-label={`${line.code} iade miktarı`}
                         type="number"
                         size="sm"
-                        min="0.0001"
+                        min="0"
+                        max={line.remaining}
                         step="any"
-                        value={line.quantity}
-                        onChange={event => setLines(current => current.map(item => (item.key === line.key ? { ...item, quantity: event.target.value } : item)))}
+                        disabled={line.remaining <= 0}
+                        value={quantities[line.stockCardId] ?? ''}
+                        onChange={event => setQuantities(current => ({ ...current, [line.stockCardId]: event.target.value }))}
                       />
-                    </CTableDataCell>
-                    <CTableDataCell className="text-end">
-                      <CButton
-                        type="button"
-                        size="sm"
-                        color="light"
-                        className="tasko-btn-ghost text-danger"
-                        aria-label="Satırı çıkar"
-                        onClick={() => setLines(current => current.filter(item => item.key !== line.key))}
-                      >
-                        <Trash2 size={14} />
-                      </CButton>
                     </CTableDataCell>
                   </CTableRow>
                 ))}
               </CTableBody>
             </CTable>
+            {source && (
+              <div className="text-end small">İade tutarı (yaklaşık): <strong>{money(returnTotal)}</strong></div>
+            )}
           </div>
         )}
         detailTab={(
           <CRow className="g-3">
-            {canPickCustomer ? (
-            <CCol md={8}>
-              <CFormLabel htmlFor="return-customer">Veresiye Müşterisi</CFormLabel>
-              <AdornedSelect
-                id="return-customer"
-                value={customerId}
-                onChange={setCustomerId}
-                onBrowse={() => setCustomerLookup(true)}
-                browseLabel="Cari Kart Seç"
-              >
-                <option value="">Yok</option>
-                {customers.map(customer => (
-                  <option key={customer.id} value={customer.id}>{customer.name}</option>
-                ))}
-              </AdornedSelect>
+            <CCol md={12}>
+              <CFormLabel htmlFor="return-note">Açıklama</CFormLabel>
+              <CFormInput id="return-note" size="sm" maxLength={200} value={note} onChange={event => setNote(event.target.value)} />
+              <small className="text-body-secondary">Para iadesi (kasa veya banka çıkışı) Finans Fişleri'nden yapılır.</small>
             </CCol>
-            ) : (
-              <CCol md={12}><small className="text-body-secondary">İade müşterisiz kaydedilir; müşteriye alacak işlemek için Finans yetkisi gerekir.</small></CCol>
-            )}
           </CRow>
         )}
       />
 
-      {customerLookup && (
-        <EntityLookupModal
-          title="Müşteri Seçiniz"
-          columns={partyLookupColumns}
-          rows={customers}
+      {saleLookup && (
+        <EntityLookupModal<ReturnableSale>
+          title="Satış Belgesi Seçiniz"
+          columns={saleLookupColumns}
+          rows={sales}
           rowKey={row => row.id}
-          searchText={row => [row.code, row.name].filter(Boolean).join(' ')}
-          onClose={() => setCustomerLookup(false)}
-          onConfirm={row => { setCustomerId(String(row.id)); setCustomerLookup(false); }}
+          searchText={row => [row.documentNo, row.orderNumber, row.customerName, row.channel].filter(Boolean).join(' ')}
+          onClose={() => setSaleLookup(false)}
+          onConfirm={row => void pickSale(row.id)}
         />
       )}
 
