@@ -4,15 +4,15 @@ import * as authApi from '../../features/auth/api/authApi';
 export type AuthContextValue = {
   isAuthenticated: boolean;
   isLoading: boolean;
-  login: (email: string, password: string) => Promise<void>;
-  register: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string) => Promise<boolean>;
+  mustChangePassword: boolean;
   logout: () => Promise<void>;
   roles: string[];
   email: string;
   hasRole: (role: string) => boolean;
   isAdmin: boolean;
   canAccess: (allowed?: string[]) => boolean;
-  refreshMe: () => Promise<void>;
+  refreshMe: () => Promise<authApi.StaffMe>;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -22,11 +22,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
   const [roles, setRoles] = useState<string[]>([]);
   const [email, setEmail] = useState('');
+  const [mustChangePassword, setMustChangePassword] = useState(false);
 
   const refreshMe = useCallback(async () => {
     const me = await authApi.getStaffMe();
     setRoles(me.roles);
     setEmail(me.email);
+    setMustChangePassword(me.mustChangePassword);
+    return me;
   }, []);
 
   useEffect(() => {
@@ -43,14 +46,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .finally(() => setIsLoading(false));
   }, [refreshMe]);
 
+  /** Girer; parola değiştirilmesi gerekiyorsa true döner. */
   const login = async (userEmail: string, password: string) => {
     await authApi.login(userEmail, password);
     setIsAuthenticated(true);
-    await refreshMe();
-  };
-
-  const register = async (userEmail: string, password: string) => {
-    await authApi.register(userEmail, password);
+    const me = await refreshMe();
+    return me.mustChangePassword;
   };
 
   const logout = async () => {
@@ -58,6 +59,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setIsAuthenticated(false);
     setRoles([]);
     setEmail('');
+    setMustChangePassword(false);
   };
 
   const isAdmin = roles.includes('Administrator');
@@ -69,7 +71,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ isAuthenticated, isLoading, login, register, logout, roles, email, hasRole, isAdmin, canAccess, refreshMe }}>
+    <AuthContext.Provider value={{ isAuthenticated, isLoading, login, mustChangePassword, logout, roles, email, hasRole, isAdmin, canAccess, refreshMe }}>
       {children}
     </AuthContext.Provider>
   );

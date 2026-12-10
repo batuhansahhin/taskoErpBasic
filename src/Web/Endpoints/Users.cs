@@ -9,7 +9,12 @@ public class Users : IEndpointGroup
 {
     public static void Map(RouteGroupBuilder groupBuilder)
     {
-        groupBuilder.MapIdentityApi<ApplicationUser>();
+        // Sprint 7.10: panelde açık kayıt yok; personeli Yönetici /api/Staff üzerinden ekler.
+        groupBuilder.MapIdentityApi<ApplicationUser>()
+            .AddEndpointFilter(async (context, next) =>
+                context.HttpContext.Request.Path.Value?.EndsWith("/register", StringComparison.OrdinalIgnoreCase) == true
+                    ? Results.NotFound()
+                    : await next(context));
 
         groupBuilder.MapPost(Logout, "logout").RequireAuthorization(AuthorizationPolicies.Authenticated);
     }

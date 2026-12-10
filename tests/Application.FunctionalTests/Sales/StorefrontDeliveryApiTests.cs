@@ -4,6 +4,7 @@ using Tasko.Application.Sales.Marketplace.Commands.IngestMarketplaceOrder;
 using Tasko.Application.Sales.Marketplace.Commands.SetMarketplaceOrderStatus;
 using Tasko.Application.Sales.Marketplace.Queries.GetPackingLabels;
 using Tasko.Application.Sales.Storefront.Carriers;
+using Tasko.Application.Sales.Storefront.Commands.CompleteCardPayment;
 using Tasko.Application.Sales.Storefront.Commands.SaveStorefrontPrice;
 using Tasko.Application.Sales.Storefront.Queries.GetB2COrders;
 using Tasko.Application.Sales.Storefront.Queries.GetStorefrontCatalog;
@@ -20,6 +21,21 @@ namespace Tasko.ApiTests;
 public partial class StorefrontApiTests
 {
     private const string CarrierUrl = "/api/B2CAdmin/carriers";
+
+    [Test]
+    public async Task UnpaidCardOrderStaysOffPackingLabelsUntilPaid()
+    {
+        using var anon = _factory.CreateClient();
+        var (orderId, token) = await PendingCardOrderAsync(anon);
+        using var client = await LoginAsync();
+
+        (await client.GetFromJsonAsync<List<PackingLabelDto>>("/api/packing-labels"))!.ShouldNotContain(label => label.Id == orderId);
+
+        var paid = await anon.PostAsJsonAsync("/api/storefront/payments/complete", new CompleteCardPaymentCommand { Token = token, OrderId = orderId, Status = "success" });
+        paid.StatusCode.ShouldBe(HttpStatusCode.OK, await paid.Content.ReadAsStringAsync());
+
+        (await client.GetFromJsonAsync<List<PackingLabelDto>>("/api/packing-labels"))!.ShouldContain(label => label.Id == orderId);
+    }
 
     [Test]
     public async Task CarriersAreChannelOnlyAndTheDefaultGoesOnCargoOrders()

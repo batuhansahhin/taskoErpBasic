@@ -3,6 +3,7 @@ import { http } from '../../../shared/api/httpClient';
 export type StaffMe = {
   email: string;
   roles: string[];
+  mustChangePassword: boolean;
 };
 
 export type UserInfo = {
@@ -20,8 +21,8 @@ export function login(email: string, password: string) {
   return http<null>('/api/Users/login?useCookies=true', { method: 'POST', body: credentials(email, password) });
 }
 
-export function register(email: string, password: string) {
-  return http<null>('/api/Users/register', { method: 'POST', body: credentials(email, password) });
+export function changeOwnPassword(currentPassword: string, newPassword: string) {
+  return http<null>('/api/Staff/me/password', { method: 'POST', body: JSON.stringify({ currentPassword, newPassword }) });
 }
 
 export function logout() {
@@ -31,8 +32,8 @@ export function logout() {
 export async function getStaffMe(): Promise<StaffMe> {
   try {
     const me = await http<Partial<StaffMe> | null>('/api/Staff/me');
-    return { email: me?.email ?? '', roles: Array.isArray(me?.roles) ? me.roles : [] };
+    return { email: me?.email ?? '', roles: Array.isArray(me?.roles) ? me.roles : [], mustChangePassword: me?.mustChangePassword === true };
   } catch {
-    return { email: '', roles: [] };
+    return { email: '', roles: [], mustChangePassword: false };
   }
 }

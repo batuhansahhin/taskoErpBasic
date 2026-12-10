@@ -14,7 +14,9 @@ public class Staff : IEndpointGroup
     {
         groupBuilder.RequireAuthorization(AuthorizationPolicies.Authenticated);
         groupBuilder.MapGet(Me, "me");
+        groupBuilder.MapPost(ChangeOwnPassword, "me/password");
         groupBuilder.MapGet(ListUsers).RequireAuthorization(nameof(RoleSets.Admin));
+        groupBuilder.MapPost(CreateUser).RequireAuthorization(nameof(RoleSets.Admin));
         groupBuilder.MapPut(SetRoles, "{userId}/roles").RequireAuthorization(nameof(RoleSets.Admin));
     }
 
@@ -29,6 +31,7 @@ public class Staff : IEndpointGroup
         return TypedResults.Ok(new StaffMeDto
         {
             Email = current.Email ?? current.UserName ?? string.Empty,
+            MustChangePassword = current.MustChangePassword,
             Roles = (await users.GetRolesAsync(current))
                 .Where(role => Domain.Constants.Roles.All.Contains(role))
                 .OrderBy(role => role)
@@ -55,6 +58,90 @@ public class Staff : IEndpointGroup
 
         return TypedResults.Ok<IReadOnlyList<StaffUserDto>>(list);
     }
+
+    /// <summary>Sprint 7.10: personeli yalnız Yönetici ekler; geçici parola ilk girişte değiştirilir.</summary>
+    public static async Task<Results<Created<StaffUserDto>, BadRequest<string>>> CreateUser(
+        UserManager<ApplicationUser> users,
+        CreateStaffUserRequest body)
+    {
+        var email = (body.Email ?? string.Empty).Trim();
+        if (email.Length == 0 || !email.Contains('@'))
+        {
+            return TypedResults.BadRequest("Geçerli bir e-posta girin.");
+        }
+
+        var roles = (body.Roles ?? []).Distinct(StringComparer.Ordinal).ToList();
+        if (roles.Count == 0)
+        {
+            return TypedResults.BadRequest("En az bir rol seçin.");
+        }
+
+        if (roles.Any(role => !Roles.All.Contains(role)))
+        {
+            return TypedResults.BadRequest("Geçersiz rol.");
+        }
+
+        if (await users.FindByEmailAsync(email) is not null)
+        {
+            return TypedResults.BadRequest("Bu e-posta ile kayıtlı personel var.");
+        }
+
+        var user = new ApplicationUser { UserName = email, Email = email, MustChangePassword = true };
+        var created = await users.CreateAsync(user, body.TemporaryPassword ?? string.Empty);
+        if (!created.Succeeded)
+        {
+            return TypedResults.BadRequest(IdentityErrorText(created));
+        }
+
+        await users.AddToRolesAsync(user, roles);
+        var dto = new StaffUserDto { Id = user.Id, Email = email, Roles = roles.OrderBy(role => role).ToList() };
+        return TypedResults.Created($"/api/Staff/{user.Id}", dto);
+    }
+
+    /// <summary>Sprint 7.11: giriş yapan personel kendi parolasını değiştirir; zorunlu değişim bayrağı kalkar.</summary>
+    public static async Task<Results<NoContent, UnauthorizedHttpResult, BadRequest<string>>> ChangeOwnPassword(
+        UserManager<ApplicationUser> users,
+        SignInManager<ApplicationUser> signIn,
+        ClaimsPrincipal principal,
+        ChangeOwnPasswordRequest body)
+    {
+        var user = await users.GetUserAsync(principal);
+        if (user is null)
+        {
+            return TypedResults.Unauthorized();
+        }
+
+        if (string.Equals(body.CurrentPassword, body.NewPassword, StringComparison.Ordinal))
+        {
+            return TypedResults.BadRequest("Yeni parola mevcut paroladan farklı olmalı.");
+        }
+
+        var changed = await users.ChangePasswordAsync(user, body.CurrentPassword ?? string.Empty, body.NewPassword ?? string.Empty);
+        if (!changed.Succeeded)
+        {
+            return TypedResults.BadRequest(IdentityErrorText(changed));
+        }
+
+        user.MustChangePassword = false;
+        await users.UpdateAsync(user);
+        await signIn.RefreshSignInAsync(user);
+        return TypedResults.NoContent();
+    }
+
+    private static string IdentityErrorText(IdentityResult result) =>
+        string.Join(" ", result.Errors.Select(error => error.Code switch
+        {
+            nameof(IdentityErrorDescriber.PasswordMismatch) => "Mevcut parola hatalı.",
+            nameof(IdentityErrorDescriber.PasswordTooShort) => "Parola en az 6 karakter olmalı.",
+            nameof(IdentityErrorDescriber.PasswordRequiresDigit) => "Parola en az bir rakam içermeli.",
+            nameof(IdentityErrorDescriber.PasswordRequiresLower) => "Parola en az bir küçük harf içermeli.",
+            nameof(IdentityErrorDescriber.PasswordRequiresUpper) => "Parola en az bir büyük harf içermeli.",
+            nameof(IdentityErrorDescriber.PasswordRequiresNonAlphanumeric) => "Parola en az bir sembol içermeli (ör. !).",
+            nameof(IdentityErrorDescriber.PasswordRequiresUniqueChars) => "Parola daha fazla farklı karakter içermeli.",
+            nameof(IdentityErrorDescriber.DuplicateUserName) or nameof(IdentityErrorDescriber.DuplicateEmail) => "Bu e-posta ile kayıtlı personel var.",
+            nameof(IdentityErrorDescriber.InvalidEmail) => "Geçerli bir e-posta girin.",
+            _ => error.Description
+        }).Distinct());
 
     public static async Task<Results<NoContent, NotFound, BadRequest<string>>> SetRoles(
         UserManager<ApplicationUser> users,
@@ -97,6 +184,8 @@ public class StaffMeDto
 {
     public string Email { get; init; } = string.Empty;
 
+    public bool MustChangePassword { get; init; }
+
     public IReadOnlyList<string> Roles { get; init; } = [];
 }
 
@@ -112,4 +201,20 @@ public class StaffUserDto
 public class SetStaffRolesRequest
 {
     public List<string> Roles { get; init; } = [];
+}
+
+public class CreateStaffUserRequest
+{
+    public string? Email { get; init; }
+
+    public string? TemporaryPassword { get; init; }
+
+    public List<string> Roles { get; init; } = [];
+}
+
+public class ChangeOwnPasswordRequest
+{
+    public string? CurrentPassword { get; init; }
+
+    public string? NewPassword { get; init; }
 }

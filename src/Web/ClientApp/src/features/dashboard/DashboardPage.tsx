@@ -126,23 +126,32 @@ function RevenueDonut({ slices, total }: { slices: DonutSlice[]; total: number }
 }
 
 export function DashboardPage() {
-  const auth = useAuth() as { email?: string } | null;
-  const email = auth?.email;
+  const auth = useAuth();
+  const email = auth.email;
+  const canSeeDashboard = auth.canAccess(['Administrator', 'Finance']);
   const [page, setPage] = useState<OwnerDashboardDto | null>(null);
   const [error, setError] = useState('');
   const [now, setNow] = useState(() => new Date());
 
   useEffect(() => {
+    if (!canSeeDashboard) return;
     getOwnerDashboard()
       .then(setPage)
       .catch(reason => setError(errorText(reason)));
-  }, []);
+  }, [canSeeDashboard]);
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 30000);
     return () => window.clearInterval(timer);
   }, []);
 
+  if (!canSeeDashboard) {
+    return (
+      <CAlert color="light" className="border">
+        Hoş geldiniz{email ? `, ${displayNameFromEmail(email)}` : ''}. Çalışmak istediğiniz ekranı soldaki menüden seçin.
+      </CAlert>
+    );
+  }
   if (error) return <CAlert color="danger">{error}</CAlert>;
   if (!page) {
     return (

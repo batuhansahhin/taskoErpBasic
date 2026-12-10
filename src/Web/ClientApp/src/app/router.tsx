@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { LoginPage } from '../components/api-authorization/LoginPage';
-import { RegisterPage } from '../components/api-authorization/RegisterPage';
+import { ChangePasswordPage } from '../components/api-authorization/ChangePasswordPage';
 import { ProtectedRoute } from '../components/api-authorization/ProtectedRoute';
 import { DashboardPage } from '../features/dashboard/DashboardPage';
 import { CompanyProfilePage } from '../features/company/CompanyProfilePage';
@@ -136,7 +136,8 @@ export function AppRouter() {
       <Route path={panelPath('/b2c/kuponlar')} element={guard(<B2CCouponsPage />)} />
       <Route path={panelPath('/b2c/tasiyicilar')} element={guard(<B2CCarriersPage />)} />
       <Route path={panelPath('/login')} element={<LoginPage />} />
-      <Route path={panelPath('/register')} element={<RegisterPage />} />
+      <Route path={panelPath('/parola-degistir')} element={<ChangePasswordPage />} />
+      <Route path={panelPath('/register')} element={<Navigate to={panelPath('/login')} replace />} />
 
       {/* Panel-internal aliases & fallback */}
       <Route path={panelPath('/stok/manuel-giris')} element={<Navigate to={panelPath('/stok/mal-kabul')} replace />} />
@@ -156,7 +157,7 @@ export function AppRouter() {
       <Route path="/magaza" element={<MagazaLegacyRedirect />} />
       <Route path="/magaza/*" element={<MagazaLegacyRedirect />} />
       <Route path="/login" element={<Navigate to={panelPath('/login')} replace />} />
-      <Route path="/register" element={<Navigate to={panelPath('/register')} replace />} />
+      <Route path="/register" element={<Navigate to={panelPath('/login')} replace />} />
       <Route path="/firma" element={<LegacyPanelRedirect />} />
       <Route path="/firma/*" element={<LegacyPanelRedirect />} />
       <Route path="/stok/*" element={<LegacyPanelRedirect />} />

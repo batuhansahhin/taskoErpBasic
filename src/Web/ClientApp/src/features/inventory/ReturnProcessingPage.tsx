@@ -16,6 +16,7 @@ import {
   CTableRow,
 } from '@coreui/react';
 import { CheckCircle2, Eye, Plus, RotateCcw, Trash2 } from 'lucide-react';
+import { useAuth } from '../../components/api-authorization/AuthContext';
 import { useUiPreferences } from '../../components/UiPreferencesContext';
 import { AdornedSelect } from '../../shared/components/AdornedSelect';
 import { BarcodeScannerInput } from '../../shared/components/BarcodeScannerInput';
@@ -68,6 +69,9 @@ type CustomerModalRow = {
 
 export function ReturnProcessingPage() {
   const { formDisplayMode } = useUiPreferences();
+  const { canAccess } = useAuth();
+  // Cari listesi PartiesRead ister; stok sorumlusu iadeyi müşterisiz kaydeder.
+  const canPickCustomer = canAccess(['Administrator', 'Finance', 'B2CManager']);
   const barcodeRef = useRef<HTMLInputElement>(null);
   const [viewMode, setViewMode] = useState<'list' | 'form'>('list');
 
@@ -102,7 +106,7 @@ export function ReturnProcessingPage() {
   const load = async () => {
     const [lookups, customerRows, returnInDocs, wasteDocs] = await Promise.all([
       getStockEntryLookups(),
-      listCustomers(),
+      canPickCustomer ? listCustomers() : Promise.resolve([]),
       listStockEntries('ReturnIn'),
       listStockEntries('WasteOut'),
     ]);
@@ -569,6 +573,7 @@ export function ReturnProcessingPage() {
         )}
         detailTab={(
           <CRow className="g-3">
+            {canPickCustomer ? (
             <CCol md={8}>
               <CFormLabel htmlFor="return-customer">Veresiye Müşterisi</CFormLabel>
               <AdornedSelect
@@ -584,6 +589,9 @@ export function ReturnProcessingPage() {
                 ))}
               </AdornedSelect>
             </CCol>
+            ) : (
+              <CCol md={12}><small className="text-body-secondary">İade müşterisiz kaydedilir; müşteriye alacak işlemek için Finans yetkisi gerekir.</small></CCol>
+            )}
           </CRow>
         )}
       />

@@ -128,11 +128,11 @@ Kapsam kilidi: yalnız TL. B2B bayi portalı, bayi fiyatı ve bayi sipariş/limi
 | [x] | 7.6 | Havale/EFT ile sipariş: onay → banka tahsilatı | Fullstack | Onaysız sipariş sevke düşmez |
 | [x] | 7.7 | Teslimat şekli ve taşıyıcı tanımı; müşteriye varsayılan | Fullstack | Sipariş ekranında seçilir |
 | [x] | 7.8 | Katalog beslemesi: resim, barkod, kategori ağacı, stok ve satış fiyatı | Fullstack | Vitrin katalogu karttan okunur |
-| [ ] | 7.9 | Menü rolü API yetkisine uyar; tek kaynak `docs/RBAC-MATRIX.md`. Fiyatlar ve Kâr, Ürünü Pazaryerine Bağla → Yönetici + B2C; E-Faturalar → Yönetici + Finans | Frontend | Rolün menüde gördüğü ekran 403 almaz; menü ile rol kümelerini karşılaştıran test var |
-| [ ] | 7.10 | Panelde herkese açık kayıt kapanır (`/api/Users/register`, `/panel/register`); personeli yalnız Yönetici Personel & Yetkiler ekranından ekler | Fullstack | Girişsiz kayıt 404/403; Yönetici personel ekler |
-| [ ] | 7.11 | Varsayılan yönetici parolası ilk girişte değiştirilmek zorunda (migration: parola değişmeli bayrağı); demo müşteri/tedarikçi yalnız geliştirmede oluşur | Fullstack | Parola değişene kadar panel açılmaz; canlıda demo cari yok |
-| [ ] | 7.12 | Giriş hata mesajı Türkçe: "E-posta veya parola hatalı." | Frontend | Giriş ekranında İngilizce metin kalmaz |
-| [ ] | 7.13 | `docs/TASKO-GIRIS-YETKI-PERSONEL-KOD-REHBERI.md` koda uyar: Basic (Lite değil), düzeltilmiş menü rolleri, kapalı kayıt, ilk giriş parola değişimi | Doküman | Rehber ile kod arasında fark yok |
+| [x] | 7.9 | Menü rolü API yetkisine uyar; tek kaynak `docs/RBAC-MATRIX.md`. Fiyatlar ve Kâr, Ürünü Pazaryerine Bağla → Yönetici + B2C; E-Faturalar → Yönetici + Finans | Frontend | Rolün menüde gördüğü ekran 403 almaz; menü ile rol kümelerini karşılaştıran test var |
+| [x] | 7.10 | Panelde herkese açık kayıt kapanır (`/api/Users/register`, `/panel/register`); personeli yalnız Yönetici Personel & Yetkiler ekranından ekler | Fullstack | Girişsiz kayıt 404/403; Yönetici personel ekler |
+| [x] | 7.11 | Varsayılan yönetici parolası ilk girişte değiştirilmek zorunda (migration: parola değişmeli bayrağı); demo müşteri/tedarikçi yalnız geliştirmede oluşur | Fullstack | Parola değişene kadar panel açılmaz; canlıda demo cari yok |
+| [x] | 7.12 | Giriş hata mesajı Türkçe: "E-posta veya parola hatalı." | Frontend | Giriş ekranında İngilizce metin kalmaz |
+| [x] | 7.13 | `docs/TASKO-GIRIS-YETKI-PERSONEL-KOD-REHBERI.md` koda uyar: Basic (Lite değil), düzeltilmiş menü rolleri, kapalı kayıt, ilk giriş parola değişimi | Doküman | Rehber ile kod arasında fark yok |
 
 ## Sprint 8 — Pazaryeri
 

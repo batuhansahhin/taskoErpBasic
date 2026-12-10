@@ -17,10 +17,11 @@ export function navigation(isDev: boolean): NavItem[] {
   const channels = ['Administrator', 'B2CManager'];
   const orders = ['Administrator', 'StockClerk', 'B2CManager'];
   const admin = ['Administrator'];
+  const dashboard = ['Administrator', 'Finance'];
 
   const marketplace: NavItem[] = [
     { id: 'magazalar', title: 'Mağaza Bağlantıları', to: panelPath('/pazaryeri/magazalar'), roles: channels },
-    { id: 'eslestirme', title: 'Ürünü Pazaryerine Bağla', to: panelPath('/pazaryeri/esleme'), roles: ['Administrator', 'StockClerk', 'B2CManager'] },
+    { id: 'eslestirme', title: 'Ürünü Pazaryerine Bağla', to: panelPath('/pazaryeri/esleme'), roles: channels },
     { id: 'loglar', title: 'İşlem Kayıtları', to: panelPath('/pazaryeri/servis-loglari'), roles: admin },
   ];
   if (isDev) {
@@ -33,7 +34,7 @@ export function navigation(isDev: boolean): NavItem[] {
       title: 'Ana Sayfa',
       icon: 'LayoutDashboard',
       children: [
-        { id: 'ozet', title: 'Genel Bakış', to: panelPath() },
+        { id: 'ozet', title: 'Genel Bakış', to: panelPath(), roles: dashboard },
       ],
     },
     {
@@ -86,15 +87,15 @@ export function navigation(isDev: boolean): NavItem[] {
             { id: 'siparisler', title: 'Gelen Siparişler', to: panelPath('/pazaryeri/siparisler'), roles: orders },
             { id: 'paketleme', title: 'Paketle ve Etiket Bas', to: panelPath('/pazaryeri/paketleme'), roles: orders },
             { id: 'iade', title: 'İade İşlemleri', to: panelPath('/stok/iade'), roles: stock },
-            { id: 'earsiv', title: 'E-Faturalar', to: panelPath('/finans/earsiv'), roles: ['Administrator', 'Finance', 'B2CManager'] },
+            { id: 'earsiv', title: 'E-Faturalar', to: panelPath('/finans/earsiv'), roles: finance },
           ],
         },
         {
           id: 'kanal-fiyat-grubu',
           title: 'Fiyat ve Kampanya',
-          roles: ['Administrator', 'StockClerk', 'Finance', 'B2CManager'],
+          roles: channels,
           children: [
-            { id: 'fiyat', title: 'Fiyatlar ve Kâr', to: panelPath('/stok/kanal-fiyatlari'), roles: stockAndFinance },
+            { id: 'fiyat', title: 'Fiyatlar ve Kâr', to: panelPath('/stok/kanal-fiyatlari'), roles: channels },
             { id: 'kampanyalar', title: 'Kampanyalar', to: panelPath('/stok/kampanyalar'), roles: channels },
           ],
         },
@@ -118,7 +119,7 @@ export function navigation(isDev: boolean): NavItem[] {
         {
           id: 'pazaryeri',
           title: 'Pazaryeri',
-          roles: ['Administrator', 'StockClerk', 'B2CManager'],
+          roles: channels,
           children: marketplace,
         },
       ],

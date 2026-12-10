@@ -26,7 +26,10 @@ export async function http<T = unknown>(path: string, options: RequestInit = {})
   });
 
   if (!response.ok) {
-    const body = await response.json().catch(() => ({})) as ApiBody;
+    const parsed: unknown = await response.json().catch(() => ({}));
+    // Bazı uçlar (ör. personel) hata metnini düz JSON string olarak döner.
+    if (typeof parsed === 'string' && parsed.trim()) throw new ApiError(parsed);
+    const body = (parsed ?? {}) as ApiBody;
     throw new ApiError(body.title || 'İstek başarısız.', body);
   }
 
