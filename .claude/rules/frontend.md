@@ -13,7 +13,7 @@ paths:
 | API | Tüm çağrılar `src/features/<modül>/api/*Api.ts` içinde `shared/api/httpClient.ts` ile; sayfada `fetch` yok |
 | Üretilen | `web-api-client.ts` ve `wwwroot/openapi/v1.json` elle düzenlenmez, import edilmez |
 | Rota / menü | Rota `app/router.tsx`, menü `app/navigation.ts`; panel yolu `panelPath()` → `/panel/...` |
-| Temel Veriler & Ayarlar | Kurulum ve referans tanımları bu grupta, her biri ayrı sayfa: `Şirket Bilgileri`, `Kart Açma ve Fiş Kalıpları` (Yönetici), `Personel & Yetkiler`, `Banka Tanımları`, `Görünüm ve Erişilebilirlik` (tüm personel; kişisel tercih, tarayıcıda saklanır). Breadcrumb `Temel Veriler & Ayarlar / ...`. Yeni tanım ekranı (örn. hareket serileri) yalnız teslim edildiğinde eklenir |
+| Temel Veriler & Ayarlar | Kurulum ve referans tanımları bu grupta, her biri ayrı sayfa: `Kurulum` (Yönetici; adım listesi, Ana Sayfa'da tamamlanmamışsa uyarı kartı), `Şirket Bilgileri`, `Kart Açma ve Fiş Kalıpları` (Yönetici), `Personel & Yetkiler`, `Banka Tanımları`, `Göç Doğrulama` (Yönetici, Finans), `Görünüm ve Erişilebilirlik` (tüm personel; kişisel tercih, tarayıcıda saklanır). Breadcrumb `Temel Veriler & Ayarlar / ...`. Yeni tanım ekranı (örn. hareket serileri) yalnız teslim edildiğinde eklenir |
 | Yüzey izolasyonu | Vitrin `/`, müşteri hesabı `/hesabim/...`, panel `/panel` kimlikleri ayrıdır |
 
 ## Sabit sayfa şablonu (istisnasız)

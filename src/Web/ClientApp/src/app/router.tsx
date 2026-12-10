@@ -6,6 +6,8 @@ import { ProtectedRoute } from '../components/api-authorization/ProtectedRoute';
 import { DashboardPage } from '../features/dashboard/DashboardPage';
 import { AppearancePage } from '../features/company/AppearancePage';
 import { CompanyInfoPage } from '../features/company/CompanyInfoPage';
+import { MigrationCheckPage } from '../features/setup/MigrationCheckPage';
+import { SetupPage } from '../features/setup/SetupPage';
 import { CompanySeriesPage } from '../features/company/CompanySeriesPage';
 import { PartyCardsPage } from '../features/finance/PartyCardsPage';
 import { PartyTransactionsPage } from '../features/finance/PartyTransactionsPage';
@@ -94,6 +96,8 @@ export function AppRouter() {
       <Route path={panelPath()} element={guard(<DashboardPage />)} />
       <Route path={panelPath('/firma')} element={<Navigate to={panelPath('/firma/sirket')} replace />} />
       <Route path={panelPath('/firma/sirket')} element={guard(<CompanyInfoPage />)} />
+      <Route path={panelPath('/ayarlar/kurulum')} element={guard(<SetupPage />)} />
+      <Route path={panelPath('/ayarlar/goc-dogrulama')} element={guard(<MigrationCheckPage />)} />
       <Route path={panelPath('/firma/kaliplar')} element={guard(<CompanySeriesPage />)} />
       <Route path={panelPath('/ayarlar/gorunum')} element={guard(<AppearancePage />)} />
       <Route path={panelPath('/ayarlar/kullanicilar')} element={guard(<StaffUsersPage />)} />

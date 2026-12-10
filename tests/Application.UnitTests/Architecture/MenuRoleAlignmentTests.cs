@@ -57,6 +57,8 @@ public partial class MenuRoleAlignmentTests
         ["/raporlar/cari"] = "GetCustomerBalancesQuery",
         ["/raporlar/karlilik"] = "GetSalesProfitQuery",
         ["/firma/sirket"] = "GetCompanyProfileQuery",
+        ["/ayarlar/kurulum"] = "GetSetupProgressQuery",
+        ["/ayarlar/goc-dogrulama"] = "GetMigrationChecksQuery",
         ["/firma/kaliplar"] = "GetCompanyProfileQuery",
         // Kişisel tercih sayfası; API çağırmaz.
         ["/ayarlar/gorunum"] = "roles:" + RoleSets.AllStaff,

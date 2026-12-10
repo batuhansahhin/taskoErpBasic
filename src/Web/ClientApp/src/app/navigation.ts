@@ -189,10 +189,12 @@ export function navigation(isDev: boolean): NavItem[] {
       icon: 'Building2',
       roles: allStaff,
       children: [
+        { id: 'kurulum', title: 'Kurulum', to: panelPath('/ayarlar/kurulum'), roles: admin },
         { id: 'firma-sirket', title: 'Şirket Bilgileri', to: panelPath('/firma/sirket'), roles: admin },
         { id: 'firma-kaliplar', title: 'Kart Açma ve Fiş Kalıpları', to: panelPath('/firma/kaliplar'), roles: admin },
         { id: 'kullanicilar', title: 'Personel & Yetkiler', to: panelPath('/ayarlar/kullanicilar'), roles: admin },
         { id: 'banka-tanimlari', title: 'Banka Tanımları', to: panelPath('/finans/banka-kartlari'), roles: finance },
+        { id: 'goc-dogrulama', title: 'Göç Doğrulama', to: panelPath('/ayarlar/goc-dogrulama'), roles: finance },
         { id: 'gorunum', title: 'Görünüm ve Erişilebilirlik', to: panelPath('/ayarlar/gorunum'), roles: allStaff },
       ],
     },

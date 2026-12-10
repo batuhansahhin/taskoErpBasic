@@ -18,6 +18,8 @@ Kapsam dışı (kurala alınmaz): çek/senet, döviz/kur ve kur farkı dekontlar
 | Konu | Kural |
 |---|---|
 | Kurulum sırası | Firma → kullanıcı/yetki → stok kartı → depo ve devir → müşteri/tedarikçi ve bakiyeleri → kasa/banka → ilk alım → ilk satış → e-belge |
+| Kurulum sihirbazı | `Kurulum` ekranı (Yönetici) adımları bu sırayla kayıtlardan okur; personel isteğe bağlıdır. Önceki zorunlu adım eksikken sonraki yapılmışsa uyarı verir, engellemez |
+| Göç doğrulama | Canlıya geçmeden: depo bakiyesi = stok hareketleri, eksi stok yok, finans fişi = cari defter, taslak yok. Eski sistem bakiyeleri (stok, müşteri, tedarikçi, kasa, banka) Excel ile karşılaştırılır; kabul sıfır farktır. Rapor veri değiştirmez |
 | Hassasiyet | Miktar ve birim fiyat ondalık hanesi firma ayarıdır (0–5; ön değer miktar 0, fiyat 2); `Şirket Bilgileri` sayfasında Yönetici değiştirir |
 | KDV | KDV dahil/hariç; sipariş ve belge ön değeri |
 | Negatif stok | Kapalıysa stoğu eksiye düşüren çıkış reddedilir |
