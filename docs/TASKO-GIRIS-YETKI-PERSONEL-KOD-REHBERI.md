@@ -40,6 +40,7 @@ Tasko'da kimlik doğrulama **yüzey bazında tamamen izoledir**. ERP yönetim pa
   3. `AuthContext`, hemen ardından `GET /api/Staff/me` ucunu çağırarak oturumdaki kullanıcının `email`, geçerli `roles` listesini (`Roles.All` içindekiler) ve `mustChangePassword` bayrağını state'e yükler.
   4. Yönlendirme: `mustChangePassword` ise `/panel/parola-degistir`; değilse `location.state.returnUrl` doluysa oraya, yoksa `/panel` (Genel Bakış) rotasına `replace: true` ile yönlendirilir.
   5. Hatalı kimlik bilgisinde form `aria-invalid` durumuna geçer ve `"E-posta veya parola hatalı."` mesajı gösterilir. Ekranda kayıt linki yoktur; hesabı olmayan kullanıcı yöneticisinden personel kaydı ister.
+  6. **Şifremi unuttum** linki form içinde açıklama açar: parola e-postayla sıfırlanmaz; Yönetici Personel & Yetkiler ekranından geçici parola verir (bkz. 3.1).
 - **Sayfa Yenileme / Oturum Koruma (`AuthProvider` + `ProtectedRoute`):**
   - Uygulama açılışında `AuthProvider` önce `GET /api/Users/manage/info` ile oturumun geçerliliğini doğrular; geçerliyse `isAuthenticated = true` yapar ve `GET /api/Staff/me` ile rolleri çeker.
   - `ProtectedRoute`, `isLoading === true` iken ekranı render etmez (`null` döner). `isAuthenticated === false` ise mevcut `location.pathname` değerini `state={{ returnUrl }}` olarak taşıyıp `/panel/login` rotasına yönlendirir. `mustChangePassword === true` ise `/panel/parola-degistir` rotasına yönlendirir.
@@ -109,11 +110,16 @@ Tasko'da kimlik doğrulama **yüzey bazında tamamen izoledir**. ERP yönetim pa
 
 - **Eski Sırların Şifrelenmesi:** `ProtectLegacySecretsAsync()` düz metin kalmış `MarketplaceCredentials` ve `EArchiveCredentials` kayıtlarını `ISecretProtector` ile idempotent şekilde şifreler.
 - **Sistem Rolleri:** `Roles.All` içindeki 4 rol (`Administrator`, `StockClerk`, `Finance`, `B2CManager`) oluşturulur. Emekli edilen eski `Cashier` rolü varsa kullanıcılardan sökülüp veritabanından silinir.
-- **Varsayılan Yönetici Hesabı:**
-  - **Kullanıcı Adı / E-posta:** `administrator@localhost`
-  - **Şifre:** `Administrator1!`
+- **Geliştirme Yönetici Hesabı:**
+  - E-posta ve parola User Secrets'tan okunur: `Seed:AdminEmail`, `Seed:AdminPassword`. Repoda gerçek hesap ve parola tutulmaz.
+    ```powershell
+    dotnet user-secrets set "Seed:AdminEmail" "<e-posta>" --project src/Web
+    dotnet user-secrets set "Seed:AdminPassword" "<parola>" --project src/Web
+    ```
+  - Ayarlı hesap parolası geliştirici tarafından seçildiği için ilk girişte parola değişimi istenmez.
+  - Ayar ilk kez verildiğinde eski `administrator@localhost` hesabı bu e-postaya **taşınır** (aynı kullanıcı, rol ve kayıtlar; parola ayardaki olur). Ayarlı hesap zaten varsa parolasına dokunulmaz.
+  - Ayar yoksa (ör. testler) varsayılan `administrator@localhost` / `Administrator1!` açılır ve `MustChangePassword = true` olur. Test fabrikaları `Seed:AdminEmail` ve `Seed:AdminPassword` değerlerini boşaltır; geliştiricinin User Secrets hesabı testlere sızmaz.
   - **Rol:** `Administrator`
-  - **İlk giriş:** `MustChangePassword = true`; parola değiştirilmeden panel API'si açılmaz.
 - **Varsayılan Çekirdek Kayıtlar:**
   - Firma: `001 — Varsayılan Firma`
   - Depo: `MRK — Merkez Depo`
@@ -257,6 +263,7 @@ public abstract class Roles
 | `POST /api/Staff/me/password` | `Authenticated` | Gövde: `ChangeOwnPasswordRequest { CurrentPassword, NewPassword }` → `204` / `400` | Kendi parolasını değiştirir; `MustChangePassword` kalkar, çerez yenilenir. |
 | `POST /api/Staff` | `RoleSets.Admin` | Gövde: `CreateStaffUserRequest { Email, TemporaryPassword, Roles }` → `201 StaffUserDto` / `400` | Personel açar (`MustChangePassword = true`). E-posta geçerli ve tekil, en az bir geçerli rol zorunlu. |
 | `GET /api/Staff` | `RoleSets.Admin` | Yanıt: `StaffUserDto[] { Id, Email, Roles }` | Tüm `ApplicationUser` kayıtlarını e-posta sırasıyla (`OrderBy(Email)`) ve geçerli rolleriyle listeler. |
+| `POST /api/Staff/{userId}/password` | `RoleSets.Admin` | Gövde: `ResetStaffPasswordRequest { TemporaryPassword }` → `204` / `404` / `400` | Şifremi unuttum akışı: geçici parola verir, `MustChangePassword = true` yapar ve güvenlik damgasını yeniler (açık oturumlar damga doğrulamasında düşer). Yönetici kendi hesabını sıfırlayamaz (`400`). |
 | `PUT /api/Staff/{userId}/roles` | `RoleSets.Admin` | Gövde: `SetStaffRolesRequest { Roles: string[] }` → `204 NoContent` / `404 NotFound` / `400 BadRequest` | Kullanıcının rollerini günceller. |
 
 ### 3.2. Ekran Davranışı ve İş Kuralları (`StaffUsersPage.tsx`)
@@ -268,6 +275,7 @@ public abstract class Roles
     - `Yetki Rolleri` (CoreUI `CBadge color="primary" shape="rounded-pill"`; rol yoksa `"Rol atanmamış"` metni).
   - Üst arama çubuğu Türkçe büyük/küçük harf duyarsız (`toLocaleLowerCase('tr-TR')`) şekilde hem e-posta hem de Türkçe rol etiketleri (`Yönetici`, `Stok`, `Finans`, `B2C`) içinde arama yapar.
   - Satıra tıklama kapalıdır; düzenleme yalnızca satır sonundaki `...` menüsündeki **Yetkileri Değiştir** aksiyonundan açılır.
+  - Satır menüsünde **Parolayı Sıfırla** (giriş yapan Yönetici'nin kendi satırında yoktur): geçici parola girilir; personel ilk girişte yeni parolasını belirler.
   - Üst barda **+ Yeni Personel**: e-posta, geçici parola ve roller girilir; personel ilk girişte parolasını değiştirir. API çağrıları `features/staff/api/staffApi.ts` içindedir.
 - **Yetki Düzenleme Formu (`ErpFormShell`):**
   - Kullanıcının `UiPreferencesContext.formDisplayMode` ayarına göre **Tam Sayfa (`page`)** veya **Yandan Panel (`drawer`)** olarak açılır.

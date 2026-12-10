@@ -56,11 +56,62 @@ public class StaffAccessApiTests
     }
 
     [Test]
+    public async Task AdministratorResetsAForgottenPassword()
+    {
+        using var admin = await LoginAsync(_factory, "administrator@localhost", AdminPassword);
+        var created = await admin.PostAsJsonAsync("/api/Staff", new { email = "kasa@local", temporaryPassword = "Gecici-1234", roles = new[] { Roles.Finance } });
+        var staffId = (await created.Content.ReadFromJsonAsync<StaffResponse>())!.Id;
+        using (var staff = await LoginAsync(_factory, "kasa@local", "Gecici-1234"))
+        {
+            (await staff.PostAsJsonAsync("/api/Staff/me/password", new { currentPassword = "Gecici-1234", newPassword = "Unutulan-5678" }))
+                .StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        }
+
+        var reset = await admin.PostAsJsonAsync($"/api/Staff/{staffId}/password", new { temporaryPassword = "Sifirlama-9012" });
+        reset.StatusCode.ShouldBe(HttpStatusCode.NoContent, await reset.Content.ReadAsStringAsync());
+
+        using var anon = _factory.CreateClient();
+        (await anon.PostAsJsonAsync("/api/Users/login?useCookies=true", new { email = "kasa@local", password = "Unutulan-5678" }))
+            .StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        using var again = await LoginAsync(_factory, "kasa@local", "Sifirlama-9012");
+        (await again.GetFromJsonAsync<MeResponse>("/api/Staff/me"))!.MustChangePassword.ShouldBeTrue();
+        (await again.GetAsync("/api/Customers")).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+
+        var adminId = (await admin.GetFromJsonAsync<List<StaffResponse>>("/api/Staff"))!.Single(item => item.Email == "administrator@localhost").Id;
+        (await admin.PostAsJsonAsync($"/api/Staff/{adminId}/password", new { temporaryPassword = "Kendi-1234" }))
+            .StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    }
+
+    [Test]
+    public async Task OnlyAdministratorResetsPasswords()
+    {
+        using var finance = await _factory.LoginAsAsync(Roles.Finance);
+        var reset = await finance.PostAsJsonAsync("/api/Staff/herhangi/password", new { temporaryPassword = "Gecici-1234" });
+        reset.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+    }
+
+    [Test]
     public async Task OnlyAdministratorAddsStaff()
     {
         using var finance = await _factory.LoginAsAsync(Roles.Finance);
         var created = await finance.PostAsJsonAsync("/api/Staff", new { email = "kasa@local", temporaryPassword = "Gecici-1234", roles = new[] { Roles.Finance } });
         created.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+    }
+
+    [Test]
+    public async Task DevelopmentAdministratorCanComeFromSettings()
+    {
+        await using var configured = _factory.WithWebHostBuilder(builder =>
+        {
+            builder.UseSetting("Seed:AdminEmail", "yonetici@firma.test");
+            builder.UseSetting("Seed:AdminPassword", "Ayardan-Gelen-1");
+        });
+        using var admin = await LoginAsync(configured, "yonetici@firma.test", "Ayardan-Gelen-1");
+
+        (await admin.GetFromJsonAsync<MeResponse>("/api/Staff/me"))!.MustChangePassword.ShouldBeFalse();
+        var staff = (await admin.GetFromJsonAsync<List<StaffResponse>>("/api/Staff"))!;
+        staff.ShouldContain(item => item.Email == "yonetici@firma.test");
+        staff.ShouldNotContain(item => item.Email == "administrator@localhost");
     }
 
     [Test]
@@ -83,6 +134,13 @@ public class StaffAccessApiTests
         var login = await client.PostAsJsonAsync("/api/Users/login?useCookies=true", new { email, password });
         login.StatusCode.ShouldBe(HttpStatusCode.OK, await login.Content.ReadAsStringAsync());
         return client;
+    }
+
+    private sealed class StaffResponse
+    {
+        public string Id { get; init; } = string.Empty;
+
+        public string Email { get; init; } = string.Empty;
     }
 
     private sealed class MeResponse

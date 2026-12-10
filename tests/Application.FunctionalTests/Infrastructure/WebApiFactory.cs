@@ -13,7 +13,9 @@ public class WebApiFactory(string connectionString) : WebApplicationFactory<Prog
     {
         builder
             .UseSetting("ConnectionStrings:TaskoDb", connectionString)
-            .UseSetting("Seed:RequireAdminPasswordChange", "false");
+            .UseSetting("Seed:RequireAdminPasswordChange", "false")
+            .UseSetting("Seed:AdminEmail", "")
+            .UseSetting("Seed:AdminPassword", "");
 
         builder.ConfigureTestServices(services =>
         {

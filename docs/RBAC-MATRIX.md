@@ -27,7 +27,7 @@ Mimari test: `tests/Application.UnitTests/Common/Security/RequestAuthorizationTe
 
 | Grup | Politika | Grup | Politika |
 |---|---|---|---|
-| CompanyProfile | Admin | Staff (liste, personel ekleme, rol atama) | Admin |
+| CompanyProfile | Admin | Staff (liste, personel ekleme, rol atama, parola sıfırlama) | Admin |
 | Staff/me, Users/logout | Authenticated | Dashboard | Dashboard |
 | StockCards, StockCategories, Categories, Products, Warehouses | InventoryRead | StockEntries, StockAdjustments | StockMovements |
 | StockLedger, Reports | StockReports | PriceLists | PriceLists |

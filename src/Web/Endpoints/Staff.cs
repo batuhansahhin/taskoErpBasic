@@ -18,6 +18,7 @@ public class Staff : IEndpointGroup
         groupBuilder.MapGet(ListUsers).RequireAuthorization(nameof(RoleSets.Admin));
         groupBuilder.MapPost(CreateUser).RequireAuthorization(nameof(RoleSets.Admin));
         groupBuilder.MapPut(SetRoles, "{userId}/roles").RequireAuthorization(nameof(RoleSets.Admin));
+        groupBuilder.MapPost(ResetPassword, "{userId}/password").RequireAuthorization(nameof(RoleSets.Admin));
     }
 
     public static async Task<Ok<StaffMeDto>> Me(UserManager<ApplicationUser> users, ClaimsPrincipal principal)
@@ -128,6 +129,40 @@ public class Staff : IEndpointGroup
         return TypedResults.NoContent();
     }
 
+    /// <summary>
+    /// Şifremi unuttum: Yönetici personele geçici parola verir; personel ilk girişte değiştirir.
+    /// Güvenlik damgası yenilenir, açık oturumlar düşer.
+    /// </summary>
+    public static async Task<Results<NoContent, NotFound, BadRequest<string>>> ResetPassword(
+        UserManager<ApplicationUser> users,
+        ClaimsPrincipal principal,
+        string userId,
+        ResetStaffPasswordRequest body)
+    {
+        var user = await users.FindByIdAsync(userId);
+        if (user is null)
+        {
+            return TypedResults.NotFound();
+        }
+
+        if (string.Equals(users.GetUserId(principal), user.Id, StringComparison.Ordinal))
+        {
+            return TypedResults.BadRequest("Kendi parolanızı parola değiştirme ekranından değiştirin.");
+        }
+
+        var token = await users.GeneratePasswordResetTokenAsync(user);
+        var reset = await users.ResetPasswordAsync(user, token, body.TemporaryPassword ?? string.Empty);
+        if (!reset.Succeeded)
+        {
+            return TypedResults.BadRequest(IdentityErrorText(reset));
+        }
+
+        user.MustChangePassword = true;
+        await users.UpdateAsync(user);
+        await users.UpdateSecurityStampAsync(user);
+        return TypedResults.NoContent();
+    }
+
     private static string IdentityErrorText(IdentityResult result) =>
         string.Join(" ", result.Errors.Select(error => error.Code switch
         {
@@ -217,4 +252,9 @@ public class ChangeOwnPasswordRequest
     public string? CurrentPassword { get; init; }
 
     public string? NewPassword { get; init; }
+}
+
+public class ResetStaffPasswordRequest
+{
+    public string? TemporaryPassword { get; init; }
 }

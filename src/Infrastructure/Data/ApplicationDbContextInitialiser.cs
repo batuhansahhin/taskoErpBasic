@@ -135,28 +135,7 @@ public class ApplicationDbContextInitialiser
             await _roleManager.DeleteAsync(retiredCashierRole);
         }
 
-        // Default users
-        // Varsayılan parola herkesçe bilinir; ilk girişte değiştirilir (Seed:RequireAdminPasswordChange=false yalnız testlerde).
-        var administrator = new ApplicationUser
-        {
-            UserName = "administrator@localhost",
-            Email = "administrator@localhost",
-            MustChangePassword = _configuration.GetValue("Seed:RequireAdminPasswordChange", true)
-        };
-
-        if (_userManager.Users.All(u => u.UserName != administrator.UserName))
-        {
-            await _userManager.CreateAsync(administrator, "Administrator1!");
-            await _userManager.AddToRolesAsync(administrator, [Roles.Administrator]);
-        }
-        else
-        {
-            var existing = await _userManager.FindByNameAsync(administrator.UserName);
-            if (existing is not null && !await _userManager.IsInRoleAsync(existing, Roles.Administrator))
-            {
-                await _userManager.AddToRoleAsync(existing, Roles.Administrator);
-            }
-        }
+        await EnsureDevelopmentAdministratorAsync();
 
         if (!_context.Companies.Any())
         {
@@ -286,6 +265,69 @@ public class ApplicationDbContextInitialiser
             {
                 await Tasko.Application.Sales.Storefront.B2CIsolatedStore.EnsureSeededAsync(_context, companyId, CancellationToken.None);
             }
+        }
+    }
+
+    private const string DefaultAdminEmail = "administrator@localhost";
+    private const string DefaultAdminPassword = "Administrator1!";
+
+    /// <summary>
+    /// Geliştirme yöneticisi. E-posta ve parola User Secrets'tan (<c>Seed:AdminEmail</c>, <c>Seed:AdminPassword</c>)
+    /// okunur; repoda gerçek hesap tutulmaz. Ayar yoksa (testler) bilinen varsayılan kullanılır ve ilk girişte değişir.
+    /// Ayarlı e-posta ilk kez verildiğinde eski varsayılan hesap bu e-postaya taşınır (rol ve kayıtlar korunur).
+    /// </summary>
+    private async Task EnsureDevelopmentAdministratorAsync()
+    {
+        var configuredEmail = _configuration["Seed:AdminEmail"]?.Trim();
+        var configuredPassword = _configuration["Seed:AdminPassword"];
+        var useConfigured = !string.IsNullOrEmpty(configuredEmail) && !string.IsNullOrEmpty(configuredPassword);
+        var email = useConfigured ? configuredEmail! : DefaultAdminEmail;
+
+        var administrator = await _userManager.FindByNameAsync(email);
+        if (administrator is null && useConfigured)
+        {
+            var legacy = await _userManager.FindByNameAsync(DefaultAdminEmail);
+            if (legacy is not null)
+            {
+                legacy.UserName = email;
+                legacy.Email = email;
+                legacy.EmailConfirmed = true;
+                legacy.MustChangePassword = false;
+                await RequireSucceededAsync(_userManager.UpdateAsync(legacy), "Yönetici e-postası taşınamadı");
+                var token = await _userManager.GeneratePasswordResetTokenAsync(legacy);
+                await RequireSucceededAsync(_userManager.ResetPasswordAsync(legacy, token, configuredPassword!), "Yönetici parolası ayarlanamadı");
+                _logger.LogInformation("Geliştirme yöneticisi {Email} adresine taşındı.", email);
+                administrator = legacy;
+            }
+        }
+
+        if (administrator is null)
+        {
+            administrator = new ApplicationUser
+            {
+                UserName = email,
+                Email = email,
+                EmailConfirmed = useConfigured,
+                // Bilinen varsayılan parola ilk girişte değişir (Seed:RequireAdminPasswordChange=false yalnız testlerde).
+                MustChangePassword = !useConfigured && _configuration.GetValue("Seed:RequireAdminPasswordChange", true)
+            };
+            await RequireSucceededAsync(
+                _userManager.CreateAsync(administrator, useConfigured ? configuredPassword! : DefaultAdminPassword),
+                "Yönetici oluşturulamadı");
+        }
+
+        if (!await _userManager.IsInRoleAsync(administrator, Roles.Administrator))
+        {
+            await _userManager.AddToRoleAsync(administrator, Roles.Administrator);
+        }
+    }
+
+    private static async Task RequireSucceededAsync(Task<IdentityResult> operation, string message)
+    {
+        var result = await operation;
+        if (!result.Succeeded)
+        {
+            throw new InvalidOperationException($"{message}: {string.Join(", ", result.Errors.Select(error => error.Code))}");
         }
     }
 

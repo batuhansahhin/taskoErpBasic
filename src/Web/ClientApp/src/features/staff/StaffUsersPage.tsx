@@ -1,15 +1,17 @@
 import { type FormEvent, useEffect, useMemo, useState } from 'react';
 import { CBadge, CButton, CFormCheck, CFormInput, CFormLabel } from '@coreui/react';
-import { Pencil, Plus, ShieldCheck, Users } from 'lucide-react';
+import { KeyRound, Pencil, Plus, ShieldCheck, Users } from 'lucide-react';
+import { useAuth } from '../../components/api-authorization/AuthContext';
 import { useUiPreferences } from '../../components/UiPreferencesContext';
 import {
   ErpFormShell,
   type ErpListColumn,
   ErpListView,
+  ErpQuickModal,
   type ErpRowActionItem,
 } from '../../shared/components/coreui';
 import { errorText } from '../../shared/api/httpClient';
-import { createStaff, listStaff, setStaffRoles, type StaffUser } from './api/staffApi';
+import { createStaff, listStaff, resetStaffPassword, setStaffRoles, type StaffUser } from './api/staffApi';
 
 const ALL_ROLES = ['Administrator', 'StockClerk', 'Finance', 'B2CManager'] as const;
 
@@ -35,6 +37,10 @@ export function StaffUsersPage() {
   const [creating, setCreating] = useState(false);
   const [newEmail, setNewEmail] = useState('');
   const [newPassword, setNewPassword] = useState('');
+  const { email: currentEmail } = useAuth();
+  const [resetting, setResetting] = useState<StaffUser | null>(null);
+  const [resetPassword, setResetPassword] = useState('');
+  const [resetError, setResetError] = useState('');
   const [selectedRoles, setSelectedRoles] = useState<string[]>([]);
   const [error, setError] = useState('');
   const [formError, setFormError] = useState('');
@@ -139,6 +145,29 @@ export function StaffUsersPage() {
     },
   ];
 
+  const openReset = (row: StaffUser) => {
+    setResetting(row);
+    setResetPassword('');
+    setResetError('');
+    setMessage('');
+  };
+
+  const submitReset = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!resetting) return;
+    setSaving(true);
+    setResetError('');
+    try {
+      await resetStaffPassword(resetting.id, resetPassword);
+      setMessage(`${resetting.email} parolası sıfırlandı. Geçici parolayı kendisine iletin; ilk girişte değiştirecek.`);
+      setResetting(null);
+    } catch (reason) {
+      setResetError(errorText(reason));
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const rowActions = (row: StaffUser): ErpRowActionItem[] => [
     {
       key: 'edit',
@@ -146,6 +175,10 @@ export function StaffUsersPage() {
       icon: <Pencil size={14} aria-hidden="true" />,
       onClick: () => openEdit(row),
     },
+    // Kendi parolası parola değiştirme ekranından değişir.
+    ...(row.email.toLocaleLowerCase('tr-TR') === currentEmail.toLocaleLowerCase('tr-TR')
+      ? []
+      : [{ key: 'reset', label: 'Parolayı Sıfırla', icon: <KeyRound size={14} aria-hidden="true" />, onClick: () => openReset(row) }]),
   ];
 
   const formOpen = editing !== null || creating;
@@ -229,6 +262,27 @@ export function StaffUsersPage() {
           </div>
         )}
       />
+      <ErpQuickModal
+        visible={resetting !== null}
+        title="Parolayı Sıfırla"
+        subtitle={resetting?.email}
+        onClose={() => setResetting(null)}
+        footer={(
+          <>
+            <CButton type="button" size="sm" color="light" className="tasko-btn-outline" onClick={() => setResetting(null)}>Vazgeç</CButton>
+            <CButton type="submit" form="staff-reset-form" size="sm" color="primary" disabled={saving}>Sıfırla</CButton>
+          </>
+        )}
+      >
+        <form id="staff-reset-form" className="d-flex flex-column gap-3" onSubmit={submitReset}>
+          {resetError && <div className="alert alert-danger mb-0 py-2 small" role="alert">{resetError}</div>}
+          <div>
+            <CFormLabel htmlFor="staff-reset-password">Geçici parola</CFormLabel>
+            <CFormInput id="staff-reset-password" type="text" size="sm" required minLength={6} autoComplete="off" value={resetPassword} onChange={event => setResetPassword(event.target.value)} />
+            <small className="text-body-secondary">En az 6 karakter; büyük harf, küçük harf, rakam ve sembol içermeli. Personel ilk girişte yeni parolasını belirler; eski parolası çalışmaz.</small>
+          </div>
+        </form>
+      </ErpQuickModal>
     </>
   );
 }
