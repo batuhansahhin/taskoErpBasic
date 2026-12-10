@@ -3,6 +3,7 @@ using Tasko.Application.Common;
 using Tasko.Application.Common.Interfaces;
 using Tasko.Application.Common.Security;
 using Tasko.Application.Sales.Marketplace;
+using Tasko.Application.Sales.ChannelSales;
 using Tasko.Domain.Enums;
 using Tasko.Domain.Exceptions;
 using FluentValidation.Results;
@@ -60,6 +61,13 @@ public class SetMarketplaceOrderStatusCommandHandler : IRequestHandler<SetMarket
         if (order is null)
         {
             throw new ValidationException([new ValidationFailure(nameof(request.OrderId), "Sipariş bulunamadı.")]);
+        }
+
+        if (request.Status is MarketplaceOrderStatus.Packed or MarketplaceOrderStatus.Shipped
+            && order.Status != MarketplaceOrderStatus.Cancelled
+            && !ChannelSalePosting.IsPaymentCleared(order))
+        {
+            throw new ValidationException([new ValidationFailure(nameof(request.Status), "Ödemesi alınmamış sipariş paketlenemez veya sevk edilemez.")]);
         }
 
         if (request.Status == MarketplaceOrderStatus.Shipped && order.StockDocument is { Status: DocumentStatus.Draft })

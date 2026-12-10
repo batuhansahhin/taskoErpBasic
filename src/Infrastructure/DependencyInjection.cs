@@ -69,6 +69,7 @@ public static class DependencyInjection
         builder.Services.AddScoped<IB2CCatalogWorkbook, ClosedXmlB2CCatalogWorkbook>();
         builder.Services.AddScoped<IFinanceWorkbook, Tasko.Infrastructure.Finance.ClosedXmlFinanceWorkbook>();
         builder.Services.AddHostedService<MarketplaceSyncWorker>();
+        builder.Services.AddHostedService<Tasko.Infrastructure.Payments.CardPaymentExpiryWorker>();
         builder.Services.Configure<EArchiveOptions>(builder.Configuration.GetSection("EArchive"));
         builder.Services.AddHttpClient(TrendyolEArchiveProvider.HttpClientName);
         builder.Services.AddHttpClient(QnbEArchiveProvider.HttpClientName);

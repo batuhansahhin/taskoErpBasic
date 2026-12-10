@@ -1,5 +1,6 @@
 using Tasko.Application.Common;
 using Tasko.Application.Common.Interfaces;
+using Tasko.Application.Sales.ChannelSales;
 using Tasko.Domain.Enums;
 using FluentValidation.Results;
 using ValidationException = Tasko.Application.Common.Exceptions.ValidationException;
@@ -33,11 +34,13 @@ public class CompleteCardPaymentCommandHandler : IRequestHandler<CompleteCardPay
 {
     private readonly IApplicationDbContext _context;
     private readonly ICardPaymentGateway _cardPayments;
+    private readonly CardPaymentOutcome _outcome;
 
-    public CompleteCardPaymentCommandHandler(IApplicationDbContext context, ICardPaymentGateway cardPayments)
+    public CompleteCardPaymentCommandHandler(IApplicationDbContext context, ICardPaymentGateway cardPayments, CardPaymentOutcome outcome)
     {
         _context = context;
         _cardPayments = cardPayments;
+        _outcome = outcome;
     }
 
     public async Task<CompleteCardPaymentResult> Handle(CompleteCardPaymentCommand request, CancellationToken cancellationToken)
@@ -51,6 +54,7 @@ public class CompleteCardPaymentCommandHandler : IRequestHandler<CompleteCardPay
         var companyId = await CompanyScope.RequireIdAsync(_context, cancellationToken);
         var token = request.Token!.Trim();
         var order = await _context.MarketplaceOrders
+            .Include(item => item.Lines)
             .SingleOrDefaultAsync(item =>
                 item.CompanyId == companyId
                 && item.Channel == SalesChannel.B2C
@@ -74,8 +78,7 @@ public class CompleteCardPaymentCommandHandler : IRequestHandler<CompleteCardPay
         var result = await _cardPayments.CompleteAsync(
             new CardPaymentCallback(token, request.Status ?? string.Empty, request.ProviderReference),
             cancellationToken);
-        order.PaymentStatus = result.Success ? PaymentStatus.Paid : PaymentStatus.Failed;
-        await _context.SaveChangesAsync(cancellationToken);
+        await _outcome.ApplyAsync(order, result.Success, cancellationToken);
         return new CompleteCardPaymentResult(order.Id, order.OrderNumber, order.PaymentStatus, result.Message);
     }
 }

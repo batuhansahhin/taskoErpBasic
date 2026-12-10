@@ -21,6 +21,11 @@ public class Company : BaseAuditableEntity
 
     public string? B2CBankAccountInfo { get; set; }
 
+    /// <summary>Vitrin kart ve havale tahsilatlarının işlendiği banka hesabı (Sprint 7).</summary>
+    public int? B2CCollectionBankAccountId { get; set; }
+
+    public BankAccount? B2CCollectionBankAccount { get; set; }
+
     public bool HideUncategorizedProducts { get; set; } = true;
 
     public bool HideOutOfStockProducts { get; set; } = true;

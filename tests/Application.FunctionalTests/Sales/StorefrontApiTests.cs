@@ -17,6 +17,9 @@ using Tasko.Application.Sales.Storefront.Commands.UpdateB2CSettings;
 using Tasko.Application.Sales.Marketplace.Queries.GetPackingLabels;
 using Tasko.Application.Sales.Storefront.Queries.GetB2COrders;
 using Tasko.Application.Sales.Storefront.Queries.GetStorefrontCatalog;
+using Tasko.Application.Finance.BankAccounts;
+using Tasko.Application.Finance.Banks;
+using Tasko.Application.Sales.ChannelSales;
 using Tasko.Domain.Enums;
 using Tasko.Infrastructure.Data;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -176,7 +179,8 @@ public class StorefrontApiTests
         (await client.PutAsJsonAsync($"/api/StockCards/{card.Id}/storefront-price", new SaveStorefrontPriceCommand { SalePrice = 60m }))
             .StatusCode.ShouldBe(HttpStatusCode.NoContent);
 
-        await ShowUncategorized(client, shippingFee: 25m, threshold: 200m, bank: "TR00 0000 0000 0000 0000 0000 00 / Demo Hesap");
+        await ShowUncategorized(client, shippingFee: 25m, threshold: 200m, bank: "TR00 0000 0000 0000 0000 0000 00 / Demo Hesap",
+            collectionBank: await CollectionBankAsync(client));
 
         using var anon = _factory.CreateClient();
         var catalog = (await anon.GetFromJsonAsync<List<StorefrontProductDto>>("/api/storefront/products"))!;
@@ -356,7 +360,8 @@ public class StorefrontApiTests
         int buffer = 0,
         decimal shippingFee = 0m,
         decimal threshold = 0m,
-        string? bank = null)
+        string? bank = null,
+        int? collectionBank = null)
     {
         var saved = await client.PutAsJsonAsync("/api/B2CAdmin/settings", new UpdateB2CSettingsCommand
         {
@@ -365,7 +370,8 @@ public class StorefrontApiTests
             SafetyStockBuffer = buffer,
             B2CShippingFee = shippingFee,
             B2CFreeShippingThreshold = threshold,
-            B2CBankAccountInfo = bank
+            B2CBankAccountInfo = bank,
+            B2CCollectionBankAccountId = collectionBank
         });
         saved.StatusCode.ShouldBe(HttpStatusCode.OK, await saved.Content.ReadAsStringAsync());
     }
@@ -471,7 +477,7 @@ public class StorefrontApiTests
                 new ChannelPriceInput { Channel = SalesChannel.Ciceksepeti, VatRate = 20m }
             ]
         })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
-        await ShowUncategorized(client);
+        await ShowUncategorized(client, collectionBank: await CollectionBankAsync(client));
 
         using var anon = _factory.CreateClient();
         var sale = await anon.PostAsJsonAsync("/api/storefront/checkout", Checkout("kart-vitrin", "5552223344", "Kredi Kartı", 1m));
@@ -505,8 +511,178 @@ public class StorefrontApiTests
         using (var scope = _factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-            db.MarketplaceOrders.Single(item => item.Id == created.Id).PaymentStatus.ShouldBe(PaymentStatus.Paid);
+            var order = db.MarketplaceOrders.Single(item => item.Id == created.Id);
+            order.PaymentStatus.ShouldBe(PaymentStatus.Paid);
+            order.SaleRecordedAt.ShouldNotBeNull();
+            var collection = db.FinanceDocuments.Include(item => item.Lines)
+                .Single(item => item.SourceStockDocumentId == order.StockDocumentId);
+            collection.DocumentType.ShouldBe(FinanceDocumentType.IncomingTransfer);
+            collection.Status.ShouldBe(DocumentStatus.Posted);
+            collection.TotalDebit.ShouldBe(80m);
+            RetailEntries(db).Count(item => item.EntryType == CustomerLedgerEntryType.CreditSale).ShouldBe(1);
+            RetailEntries(db).Single(item => item.FinanceDocumentId == collection.Id).PaymentMethod.ShouldBe(PaymentMethod.Card);
         }
+    }
+
+    [Test]
+    public async Task TransferAndCardCheckoutNeedACollectionBank()
+    {
+        using var client = await LoginAsync();
+        await PricedProductAsync(client, "banka-vitrin", 3m);
+        await ShowUncategorized(client);
+
+        using var anon = _factory.CreateClient();
+        foreach (var method in new[] { "Havale-EFT", "Kredi Kartı" })
+        {
+            var rejected = await anon.PostAsJsonAsync("/api/storefront/checkout", Checkout("banka-vitrin", "5553334455", method, 1m));
+            rejected.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+            (await rejected.Content.ReadAsStringAsync()).ShouldContain("tahsilat banka hesabı");
+        }
+
+        var cashOnDelivery = await anon.PostAsJsonAsync("/api/storefront/checkout", Checkout("banka-vitrin", "5553334455", "Kapıda Ödeme", 1m));
+        cashOnDelivery.StatusCode.ShouldBe(HttpStatusCode.Created, await cashOnDelivery.Content.ReadAsStringAsync());
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        db.MarketplaceOrders.Count().ShouldBe(1);
+    }
+
+    [Test]
+    public async Task ConfirmedTransferRecordsSaleAndCollectionOnceAndUnlocksPacking()
+    {
+        using var client = await LoginAsync();
+        await PricedProductAsync(client, "havale-vitrin", 3m);
+        var bankId = await CollectionBankAsync(client);
+        await ShowUncategorized(client, collectionBank: bankId);
+
+        using var anon = _factory.CreateClient();
+        var sale = await anon.PostAsJsonAsync("/api/storefront/checkout", Checkout("havale-vitrin", "5554445566", "Havale-EFT", 2m));
+        sale.StatusCode.ShouldBe(HttpStatusCode.Created, await sale.Content.ReadAsStringAsync());
+        var order = (await sale.Content.ReadFromJsonAsync<MarketplaceOrderResultDto>())!;
+        order.Total.ShouldBe(160m);
+
+        var packEarly = await client.PatchAsJsonAsync($"/api/MarketplaceOrders/{order.Id}/status", new SetMarketplaceOrderStatusCommand { Status = MarketplaceOrderStatus.Packed });
+        packEarly.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await packEarly.Content.ReadAsStringAsync()).ShouldContain("Ödemesi alınmamış");
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            RetailEntries(db).ShouldBeEmpty();
+        }
+
+        using (var clerk = await _factory.LoginAsAsync("StockClerk"))
+        {
+            (await clerk.PostAsync($"/api/B2CAdmin/orders/{order.Id}/transfer", content: null)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        }
+
+        (await client.PostAsync($"/api/B2CAdmin/orders/{order.Id}/transfer", content: null)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await client.PostAsync($"/api/B2CAdmin/orders/{order.Id}/transfer", content: null)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var entries = RetailEntries(db);
+            entries.Single(item => item.EntryType == CustomerLedgerEntryType.CreditSale).Amount.ShouldBe(160m);
+            entries.Count.ShouldBe(2);
+            var collection = db.FinanceDocuments.Include(item => item.Lines).Single();
+            collection.DocumentType.ShouldBe(FinanceDocumentType.IncomingTransfer);
+            collection.TotalDebit.ShouldBe(160m);
+            collection.Lines.Single(line => line.Debit > 0).BankAccountId.ShouldBe(bankId);
+        }
+
+        (await client.PatchAsJsonAsync($"/api/MarketplaceOrders/{order.Id}/status", new SetMarketplaceOrderStatusCommand { Status = MarketplaceOrderStatus.Packed }))
+            .StatusCode.ShouldBe(HttpStatusCode.NoContent);
+    }
+
+    [Test]
+    public async Task ExpiredCardPaymentCancelsTheOrderAndReturnsStockAndCoupon()
+    {
+        using var client = await LoginAsync();
+        var (cardId, warehouseId) = await PricedProductAsync(client, "sure-vitrin", 2m);
+        await ShowUncategorized(client, collectionBank: await CollectionBankAsync(client));
+        await CreateCoupon(client, new CreateB2CCouponCommand { Code = "SURE10", DiscountType = CouponDiscountType.FixedAmount, DiscountValue = 10m, IsActive = true });
+
+        using var anon = _factory.CreateClient();
+        var sale = await anon.PostAsJsonAsync("/api/storefront/checkout", Checkout("sure-vitrin", "5556667788", "Kredi Kartı", 2m, "SURE10"));
+        sale.StatusCode.ShouldBe(HttpStatusCode.Created, await sale.Content.ReadAsStringAsync());
+        var order = (await sale.Content.ReadFromJsonAsync<MarketplaceOrderResultDto>())!;
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var expiry = scope.ServiceProvider.GetRequiredService<CardPaymentExpiry>();
+            (await expiry.ExpireAsync(DateTimeOffset.UtcNow - CardPaymentExpiry.Timeout, CancellationToken.None)).ShouldBe(0);
+            (await expiry.ExpireAsync(DateTimeOffset.UtcNow.AddMinutes(1), CancellationToken.None)).ShouldBe(1);
+        }
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var expired = db.MarketplaceOrders.AsNoTracking().Single(item => item.Id == order.Id);
+            expired.PaymentStatus.ShouldBe(PaymentStatus.Failed);
+            expired.Status.ShouldBe(MarketplaceOrderStatus.Cancelled);
+            db.StockBalances.AsNoTracking().Single(item => item.StockCardId == cardId && item.WarehouseId == warehouseId).Quantity.ShouldBe(2m);
+            db.B2CCoupons.AsNoTracking().Single(item => item.Code == "SURE10").UsedCount.ShouldBe(0);
+            RetailEntries(db).ShouldBeEmpty();
+            db.FinanceDocuments.ShouldBeEmpty();
+        }
+
+        var again = await anon.PostAsJsonAsync("/api/storefront/checkout", Checkout("sure-vitrin", "5556667788", "Kapıda Ödeme", 2m));
+        again.StatusCode.ShouldBe(HttpStatusCode.Created, await again.Content.ReadAsStringAsync());
+    }
+
+    [Test]
+    public async Task CollectionBankMustBeAnActiveAccountOfTheCompany()
+    {
+        using var client = await LoginAsync();
+        var bankId = await CollectionBankAsync(client);
+        var saved = await client.PutAsJsonAsync("/api/B2CAdmin/settings", new UpdateB2CSettingsCommand { B2CCollectionBankAccountId = bankId });
+        saved.StatusCode.ShouldBe(HttpStatusCode.OK, await saved.Content.ReadAsStringAsync());
+        var settings = (await saved.Content.ReadFromJsonAsync<B2CSettingsDto>())!;
+        settings.B2CCollectionBankAccountId.ShouldBe(bankId);
+        settings.BankAccountOptions.ShouldContain(option => option.Id == bankId);
+
+        (await client.PutAsJsonAsync("/api/B2CAdmin/settings", new UpdateB2CSettingsCommand { B2CCollectionBankAccountId = bankId + 999 }))
+            .StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    }
+
+    private static List<Tasko.Domain.Entities.CustomerLedgerEntry> RetailEntries(ApplicationDbContext db) => db.CustomerLedgerEntries.AsNoTracking()
+        .Where(item => db.Customers.Any(customer => customer.Id == item.CustomerId && customer.IsRetailDefault))
+        .ToList();
+
+    /// <summary>Stoklu, mağaza fiyatı 80 TL olan ve vitrinde yayında bir kart açar.</summary>
+    private async Task<(int CardId, int WarehouseId)> PricedProductAsync(HttpClient client, string slug, decimal quantity)
+    {
+        var lookups = await client.GetFromJsonAsync<StockEntryLookupsDto>("/api/StockEntries/lookups");
+        var card = lookups!.StockCards[0];
+        var warehouseId = lookups.Warehouses[0].Id;
+        await Receive(client, warehouseId, card.Id, quantity, 10m);
+        await Publish(client, card.Id, slug);
+        (await client.PutAsJsonAsync($"/api/products/{card.Id}/channel-prices", new SaveChannelPricesCommand
+        {
+            Channels =
+            [
+                new ChannelPriceInput { Channel = SalesChannel.Store, SalePrice = 80m, VatRate = 20m },
+                new ChannelPriceInput { Channel = SalesChannel.Trendyol, SalePrice = 90m, VatRate = 20m },
+                new ChannelPriceInput { Channel = SalesChannel.Hepsiburada, VatRate = 20m },
+                new ChannelPriceInput { Channel = SalesChannel.Ciceksepeti, VatRate = 20m }
+            ]
+        })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        return (card.Id, warehouseId);
+    }
+
+    private static async Task<int> CollectionBankAsync(HttpClient client)
+    {
+        var bank = await client.PostAsJsonAsync("/api/Banks", new SaveBankCommand { Name = "Vitrin Bankası", SwiftCode = "TGBATRIS" });
+        bank.StatusCode.ShouldBe(HttpStatusCode.Created, await bank.Content.ReadAsStringAsync());
+        var bankId = (await bank.Content.ReadFromJsonAsync<BankDto>())!.Id;
+        var account = await client.PostAsJsonAsync("/api/BankAccounts", new SaveBankAccountCommand
+        {
+            Name = "Vitrin Tahsilat",
+            BankId = bankId,
+            Iban = "TR330006100519786457841326",
+            AccountType = BankAccountType.Checking
+        });
+        account.StatusCode.ShouldBe(HttpStatusCode.Created, await account.Content.ReadAsStringAsync());
+        return (await account.Content.ReadFromJsonAsync<BankAccountDto>())!.Id;
     }
 
     [Test]
@@ -564,7 +740,7 @@ public class StorefrontApiTests
                 new ChannelPriceInput { Channel = SalesChannel.Ciceksepeti, VatRate = 20m }
             ]
         })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
-        await ShowUncategorized(client);
+        await ShowUncategorized(client, collectionBank: await CollectionBankAsync(client));
 
         var sale = await anon.PostAsJsonAsync("/api/storefront/checkout", Checkout("kart-vitrin", "5552223344", "Kredi Kartı", 1m));
         sale.StatusCode.ShouldBe(HttpStatusCode.Created, await sale.Content.ReadAsStringAsync());

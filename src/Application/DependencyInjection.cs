@@ -9,6 +9,8 @@ public static class DependencyInjection
     public static void AddApplicationServices(this IHostApplicationBuilder builder)
     {
         builder.Services.AddValidatorsFromAssembly(Assembly.GetExecutingAssembly());
+        builder.Services.AddScoped<Tasko.Application.Sales.ChannelSales.CardPaymentExpiry>();
+        builder.Services.AddScoped<Tasko.Application.Sales.ChannelSales.CardPaymentOutcome>();
         builder.Services.AddScoped<Tasko.Application.Parties.IPartyLedgerService, Tasko.Application.Parties.PartyLedgerService>();
         builder.Services.AddScoped<Tasko.Application.Inventory.IStockPostingService, Tasko.Application.Inventory.StockPostingService>();
         builder.Services.AddScoped<Tasko.Application.Finance.FinanceDocuments.IFinancePostingService, Tasko.Application.Finance.FinanceDocuments.FinancePostingService>();

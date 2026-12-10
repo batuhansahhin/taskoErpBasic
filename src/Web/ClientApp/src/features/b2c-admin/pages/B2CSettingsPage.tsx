@@ -10,6 +10,7 @@ import {
   CCol,
   CFormInput,
   CFormLabel,
+  CFormSelect,
   CFormTextarea,
   CNav,
   CNavItem,
@@ -68,6 +69,8 @@ const emptySettings: B2CSettings = {
   b2CShippingFee: 0,
   b2CFreeShippingThreshold: 0,
   b2CBankAccountInfo: '',
+  b2CCollectionBankAccountId: null,
+  bankAccountOptions: [],
 };
 
 function shopName(form: B2CSettings) {
@@ -368,6 +371,21 @@ export function B2CSettingsPage() {
                     <CFormInput id="b2c-shipping-threshold" size="sm" type="number" min="0" step="0.01" value={form.b2CFreeShippingThreshold} onChange={event => update({ b2CFreeShippingThreshold: Number(event.target.value || 0) })} />
                   </CCol>
                   {field('b2c-bank', 'Havale / EFT IBAN', 'b2CBankAccountInfo', { maxLength: 300, rows: 4 })}
+                  <CCol md={6}>
+                    <CFormLabel htmlFor="b2c-collection-bank">Tahsilat banka hesabı</CFormLabel>
+                    <CFormSelect
+                      id="b2c-collection-bank"
+                      size="sm"
+                      value={form.b2CCollectionBankAccountId ?? ''}
+                      onChange={event => update({ b2CCollectionBankAccountId: event.target.value ? Number(event.target.value) : null })}
+                    >
+                      <option value="">Seçilmedi</option>
+                      {(form.bankAccountOptions ?? []).map(option => (
+                        <option key={option.id} value={option.id}>{option.code} · {option.name}</option>
+                      ))}
+                    </CFormSelect>
+                    <small className="text-body-secondary">Kart ve havale ödemeleri onaylanınca bu hesaba Gelen Havale olarak işlenir. Seçilmezse vitrinde kart ve havale ile sipariş alınmaz.</small>
+                  </CCol>
                 </CRow>
               )}
 
