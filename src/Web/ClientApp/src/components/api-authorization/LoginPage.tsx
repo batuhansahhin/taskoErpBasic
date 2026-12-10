@@ -15,6 +15,7 @@ export function LoginPage() {
   const [remember, setRemember] = useState(Boolean(remembered));
   const [invalid, setInvalid] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [forgotOpen, setForgotOpen] = useState(false);
   const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -75,8 +76,21 @@ export function LoginPage() {
             <input id="remember-email" type="checkbox" checked={remember} onChange={event => setRemember(event.target.checked)} />
             E-postamı hatırla
           </label>
-          <span className="tasko-auth-hint">Şifremi unuttum: yöneticinize başvurun</span>
+          <button
+            type="button"
+            className="tasko-auth-link"
+            aria-expanded={forgotOpen}
+            aria-controls="forgot-help"
+            onClick={() => setForgotOpen(current => !current)}
+          >
+            Şifremi unuttum
+          </button>
         </div>
+        {forgotOpen && (
+          <p id="forgot-help" className="tasko-auth-note" role="note">
+            Firmanızın yöneticisinden parola sıfırlaması isteyin. Yönetici size geçici parola verir; ilk girişte yeni parolanızı belirlersiniz.
+          </p>
+        )}
         {invalid && <p id="login-error" className="tasko-auth-error" role="alert">E-posta veya parola hatalı.</p>}
         <button type="submit" className="tasko-auth-submit" disabled={busy}>{busy ? 'Giriş yapılıyor…' : 'Giriş yap'}</button>
         <p className="tasko-auth-hint mb-0">Hesabınız yoksa firmanızın yöneticisinden personel kaydı isteyin.</p>
