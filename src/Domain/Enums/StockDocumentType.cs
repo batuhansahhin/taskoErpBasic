@@ -32,5 +32,8 @@ public enum StockDocumentType
 
     OtherIn = 12,
 
-    OtherOut = 13
+    OtherOut = 13,
+
+    /// <summary>Mağaza satış fişi: stok ve hizmet satırları, nakit / kart / veresiye ödeme.</summary>
+    StoreSale = 14
 }

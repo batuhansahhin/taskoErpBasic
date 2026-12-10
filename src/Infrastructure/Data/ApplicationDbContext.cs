@@ -104,11 +104,19 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
 
 
 
-    public async Task ExecuteInTransactionAsync(Func<CancellationToken, Task> action, CancellationToken cancellationToken)
+    /// <summary>
+    /// Transaction, sağlayıcının yürütme stratejisi içinde açılır: SQL Server'da yeniden deneme (Aspire varsayılanı)
+    /// kullanıcı transaction'ını ancak strateji üzerinden kabul eder. Geçici hatada tüm iş birimi yeniden çalışır.
+    /// </summary>
+    public Task ExecuteInTransactionAsync(Func<CancellationToken, Task> action, CancellationToken cancellationToken)
     {
-        await using var transaction = await Database.BeginTransactionAsync(cancellationToken);
-        await action(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
+        var strategy = Database.CreateExecutionStrategy();
+        return strategy.ExecuteAsync(async token =>
+        {
+            await using var transaction = await Database.BeginTransactionAsync(token);
+            await action(token);
+            await transaction.CommitAsync(token);
+        }, cancellationToken);
     }
 
     protected override void OnModelCreating(ModelBuilder builder)

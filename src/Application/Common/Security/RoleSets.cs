@@ -41,6 +41,9 @@ public static class RoleSets
     /// <summary>Pazaryeri, kanal fiyatı, kampanya, sipariş yazma ve B2C yönetimi.</summary>
     public const string Channels = Roles.Administrator + "," + Roles.B2CManager;
 
+    /// <summary>Mağaza satış fişi: kasiyer stok sorumlusu veya finans olabilir (Sprint 5).</summary>
+    public const string StoreSales = Roles.Administrator + "," + Roles.StockClerk + "," + Roles.Finance;
+
     /// <summary>Sipariş havuzu ve paketleme okuma.</summary>
     public const string OrdersRead = Roles.Administrator + "," + Roles.B2CManager + "," + Roles.StockClerk;
 }

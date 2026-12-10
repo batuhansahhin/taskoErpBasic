@@ -16,6 +16,7 @@ public class FinanceDocumentConfiguration : IEntityTypeConfiguration<FinanceDocu
         builder.HasIndex(d => new { d.CompanyId, d.DocumentType, d.DocumentNo }).IsUnique();
         builder.HasIndex(d => new { d.CompanyId, d.DocumentDate });
         builder.HasOne(d => d.Company).WithMany().HasForeignKey(d => d.CompanyId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(d => d.SourceStockDocument).WithMany().HasForeignKey(d => d.SourceStockDocumentId).OnDelete(DeleteBehavior.Restrict);
         builder.HasMany(d => d.Lines).WithOne(l => l.FinanceDocument).HasForeignKey(l => l.FinanceDocumentId).OnDelete(DeleteBehavior.Cascade);
     }
 }

@@ -26,6 +26,11 @@ public class DeleteCustomerCommandHandler : IRequestHandler<DeleteCustomerComman
             .SingleOrDefaultAsync(card => card.Id == request.Id && card.CompanyId == companyId, cancellationToken);
         Guard.Against.NotFound(request.Id, customer);
 
+        if (customer.IsRetailDefault)
+        {
+            throw new ValidationException([new ValidationFailure(nameof(request.Id), RetailCustomer.LockedMessage)]);
+        }
+
         if (await CustomerCardLock.HasMovementAsync(_context, companyId, customer.Id, cancellationToken))
         {
             throw new ValidationException([new ValidationFailure(nameof(request.Id), "Hareket görmüş müşteri kartı silinemez. Kartı pasife alın.")]);

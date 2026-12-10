@@ -38,6 +38,11 @@ public class PostStockEntryCommandHandler : IRequestHandler<PostStockEntryComman
 
         Guard.Against.NotFound(request.Id, document);
 
+        if (document.DocumentType == StockDocumentType.StoreSale)
+        {
+            throw new ValidationException([new ValidationFailure(nameof(document.DocumentType), "Satış fişi Mağaza Satışı ekranından işlenir.")]);
+        }
+
         if (document.Status == DocumentStatus.Posted)
         {
             throw new ValidationException([new ValidationFailure(nameof(document.Status), "Belge zaten işlendi.")]);

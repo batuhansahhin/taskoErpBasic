@@ -128,6 +128,7 @@ public class CustomerConfiguration : IEntityTypeConfiguration<Customer>
     {
         PartyCardConfiguration.Configure(builder, "Customer");
         builder.Property(c => c.CreditLimit).HasPrecision(18, 4);
+        builder.HasIndex(c => c.CompanyId, "IX_Customer_CompanyId_RetailDefault").IsUnique().HasFilter("[IsRetailDefault] = 1");
     }
 }
 
@@ -211,6 +212,7 @@ public class StockDocumentConfiguration : IEntityTypeConfiguration<StockDocument
         builder.Property(d => d.Description).HasMaxLength(500);
         builder.Property(d => d.PartyAddressText).HasMaxLength(600);
         builder.Property(d => d.InvoiceNo).HasMaxLength(32);
+        builder.Ignore(d => d.SalesTotal);
         builder.HasIndex(d => new { d.CompanyId, d.DocumentType, d.DocumentNo }).IsUnique();
         builder.HasOne(d => d.Company).WithMany().HasForeignKey(d => d.CompanyId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Customer>().WithMany().HasForeignKey(d => d.CustomerId).OnDelete(DeleteBehavior.Restrict);
@@ -233,6 +235,8 @@ public class StockDocumentLineConfiguration : IEntityTypeConfiguration<StockDocu
         builder.Property(l => l.ChannelDeductionSnapshot).HasPrecision(18, 4);
         builder.Property(l => l.NetProfitSnapshot).HasPrecision(18, 4);
         builder.Property(l => l.Note).HasMaxLength(250);
+        builder.Property(l => l.VatRate).HasPrecision(5, 2);
+        builder.Property(l => l.VatAmount).HasPrecision(18, 4);
         builder.HasOne(l => l.StockCard).WithMany().HasForeignKey(l => l.StockCardId).OnDelete(DeleteBehavior.Restrict);
     }
 }
@@ -282,6 +286,8 @@ public class StockDocumentPaymentConfiguration : IEntityTypeConfiguration<StockD
     public void Configure(EntityTypeBuilder<StockDocumentPayment> builder)
     {
         builder.Property(p => p.Amount).HasPrecision(18, 4);
+        builder.HasOne(p => p.CashAccount).WithMany().HasForeignKey(p => p.CashAccountId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(p => p.BankAccount).WithMany().HasForeignKey(p => p.BankAccountId).OnDelete(DeleteBehavior.Restrict);
     }
 }
 

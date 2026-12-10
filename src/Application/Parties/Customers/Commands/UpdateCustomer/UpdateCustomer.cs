@@ -52,6 +52,11 @@ public class UpdateCustomerCommandHandler : IRequestHandler<UpdateCustomerComman
             .SingleOrDefaultAsync(card => card.Id == request.CustomerId && card.CompanyId == companyId, cancellationToken);
         Guard.Against.NotFound(request.CustomerId, customer);
 
+        if (customer.IsRetailDefault && !request.IsActive)
+        {
+            throw new ValidationException([new ValidationFailure(nameof(request.IsActive), RetailCustomer.LockedMessage)]);
+        }
+
         var code = request.Code.Trim();
         if (!string.Equals(customer.Code, code, StringComparison.Ordinal)
             && await CustomerCardLock.HasMovementAsync(_context, companyId, customer.Id, cancellationToken))

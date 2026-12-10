@@ -98,14 +98,14 @@ Kapsam kilidi: yalnız TL. B2B bayi portalı, bayi fiyatı ve bayi sipariş/limi
 | Yapı Kredi şirket kartını kasa kartı olarak açar | 2.5 |
 | Tedarikçiden mal alır, Manuel Giriş ile girer | 3.3 |
 | Mal bedelini şirket kartıyla öder (Tediye) | 4.2 |
-| Kart borcunu bankadan kapatır (Gönderilen Havale) | 4.2 |
+| Kart borcunu bankadan kapatır (Virman: banka alacak, şirket kartı kasası borç) | 4.2 |
 | Mağazada ürün ve hizmet satar | 5.1–5.3 |
 
 | | No | Görev | Katman | Kabul kriteri |
 |---|---|---|---|---|
-| [ ] | 5.1 | Satış fişi: stok ve hizmet satırları, fiyat karttan; ödeme Nakit → kasa, Kart → banka, Veresiye → müşteri cari; stok düşer | Fullstack | Stok, kasa/banka ve cari tek transaction'da yazılır |
-| [ ] | 5.2 | Satış ekranı: barkod ile satır ekleme, ödeme seçimi, fiş özeti | Frontend | Sabit sayfa şablonu; tek satırda tekrar barkod artırır |
-| [ ] | 5.3 | Gözlükçü uçtan uca kabul senaryosu (otomatik test) | Backend | Stok, kasa, banka ve cari bakiyeleri beklenen değerde |
+| [x] | 5.1 | Satış fişi: stok ve hizmet satırları, fiyat karttan; ödeme Nakit → kasa, Kart → banka, Veresiye → müşteri cari; stok düşer | Fullstack | Stok, kasa/banka ve cari tek transaction'da yazılır |
+| [x] | 5.2 | Satış ekranı: barkod ile satır ekleme, ödeme seçimi, fiş özeti | Frontend | Sabit sayfa şablonu; tek satırda tekrar barkod artırır |
+| [x] | 5.3 | Gözlükçü uçtan uca kabul senaryosu (otomatik test) | Backend | Stok, kasa, banka ve cari bakiyeleri beklenen değerde |
 
 ## Sprint 6 — Cari ekstre ve raporlar
 

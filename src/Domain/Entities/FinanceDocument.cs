@@ -22,6 +22,11 @@ public class FinanceDocument : BaseAuditableEntity
 
     public DateTimeOffset? PostedAt { get; private set; }
 
+    /// <summary>Mağaza satışının otomatik tahsilat fişinde satış fişi.</summary>
+    public int? SourceStockDocumentId { get; set; }
+
+    public StockDocument? SourceStockDocument { get; set; }
+
     public Company Company { get; set; } = null!;
 
     public List<FinanceDocumentLine> Lines { get; private set; } = [];
