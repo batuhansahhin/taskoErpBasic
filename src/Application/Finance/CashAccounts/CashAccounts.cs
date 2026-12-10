@@ -1,3 +1,4 @@
+using Tasko.Application.Finance.FinanceDocuments;
 using Tasko.Application.Common;
 using Tasko.Application.Common.Interfaces;
 using Tasko.Application.Common.Security;
@@ -27,6 +28,9 @@ public class CashAccountDto
 
     /// <summary>Hareket görmüş kasa: tip değişmez, kart silinmez.</summary>
     public bool IsLocked { get; init; }
+
+    /// <summary>İşlenmiş finans fişi satırlarının borç − alacak toplamı.</summary>
+    public decimal Balance { get; init; }
 }
 
 public class CashAccountFormDto
@@ -38,22 +42,14 @@ public class CashAccountFormDto
 
 internal static class CashAccountLock
 {
-    /// <summary>
-    /// Kasa kartının hareket görüp görmediği. Kasa hareketini yazan finans fişi (Sprint 5.3) gelene kadar
-    /// hiçbir kayıt kasaya bağlanmaz; 5.3 bu kontrolü fiş satırlarıyla doldurur.
-    /// </summary>
-    public static Task<HashSet<int>> LockedIdsAsync(IApplicationDbContext context, int companyId, CancellationToken cancellationToken)
-    {
-        _ = context;
-        _ = companyId;
-        _ = cancellationToken;
-        return Task.FromResult(new HashSet<int>());
-    }
+    /// <summary>Kasa kartının hareket görüp görmediği: bir finans fişi satırında kullanılmış olması.</summary>
+    public static async Task<HashSet<int>> LockedIdsAsync(IApplicationDbContext context, int companyId, CancellationToken cancellationToken) =>
+        (await FinanceAccountBalances.UsedCashIdsAsync(context, companyId, cancellationToken)).ToHashSet();
 }
 
 internal static class CashAccountMapper
 {
-    public static CashAccountDto ToDto(CashAccount account, bool isLocked) => new()
+    public static CashAccountDto ToDto(CashAccount account, bool isLocked, decimal balance = 0m) => new()
     {
         Id = account.Id,
         Code = account.Code,
@@ -62,7 +58,8 @@ internal static class CashAccountMapper
         AccountCategory = account.AccountCategory,
         Description = account.Description,
         IsActive = account.IsActive,
-        IsLocked = isLocked
+        IsLocked = isLocked,
+        Balance = balance
     };
 }
 
@@ -82,11 +79,12 @@ public class GetCashAccountsQueryHandler : IRequestHandler<GetCashAccountsQuery,
     {
         var companyId = await CompanyScope.RequireIdAsync(_context, cancellationToken);
         var locked = await CashAccountLock.LockedIdsAsync(_context, companyId, cancellationToken);
+        var balances = await FinanceAccountBalances.CashAsync(_context, companyId, cancellationToken);
         var accounts = await _context.CashAccounts.AsNoTracking()
             .Where(item => item.CompanyId == companyId)
             .OrderBy(item => item.Code)
             .ToListAsync(cancellationToken);
-        return accounts.Select(item => CashAccountMapper.ToDto(item, locked.Contains(item.Id))).ToList();
+        return accounts.Select(item => CashAccountMapper.ToDto(item, locked.Contains(item.Id), balances.GetValueOrDefault(item.Id))).ToList();
     }
 }
 

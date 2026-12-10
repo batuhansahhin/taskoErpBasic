@@ -9,7 +9,8 @@ public sealed record PartyLedgerReference(
     string? DocumentNo = null,
     int? StockDocumentId = null,
     PaymentMethod? PaymentMethod = null,
-    string? Note = null);
+    string? Note = null,
+    int? FinanceDocumentId = null);
 
 /// <summary>
 /// Müşteri ve tedarikçi cari defterine yazmanın tek yolu (Sprint 2.2). Borç/alacak işareti hareket tipinden
@@ -43,6 +44,7 @@ public sealed class PartyLedgerService : IPartyLedgerService
             Amount = Signed(type, amount),
             PaymentMethod = reference?.PaymentMethod,
             StockDocumentId = reference?.StockDocumentId,
+            FinanceDocumentId = reference?.FinanceDocumentId,
             DocumentNo = reference?.DocumentNo,
             Note = Clean(reference?.Note)
         };
@@ -62,6 +64,7 @@ public sealed class PartyLedgerService : IPartyLedgerService
             Amount = Signed(type, amount),
             PaymentMethod = reference?.PaymentMethod,
             StockDocumentId = reference?.StockDocumentId,
+            FinanceDocumentId = reference?.FinanceDocumentId,
             DocumentNo = reference?.DocumentNo,
             Note = Clean(reference?.Note)
         };
@@ -74,7 +77,7 @@ public sealed class PartyLedgerService : IPartyLedgerService
     {
         CustomerLedgerEntryType.CreditSale => amount,
         CustomerLedgerEntryType.Collection or CustomerLedgerEntryType.ReturnCredit => -amount,
-        CustomerLedgerEntryType.OpeningBalance => amount,
+        CustomerLedgerEntryType.OpeningBalance or CustomerLedgerEntryType.FinanceDocument => amount,
         _ => throw new ArgumentOutOfRangeException(nameof(type), type, null)
     };
 
@@ -83,7 +86,7 @@ public sealed class PartyLedgerService : IPartyLedgerService
     {
         SupplierLedgerEntryType.PurchasePayable => amount,
         SupplierLedgerEntryType.Payment => -amount,
-        SupplierLedgerEntryType.OpeningBalance => amount,
+        SupplierLedgerEntryType.OpeningBalance or SupplierLedgerEntryType.FinanceDocument => amount,
         _ => throw new ArgumentOutOfRangeException(nameof(type), type, null)
     };
 

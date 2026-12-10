@@ -23,6 +23,11 @@ public class SupplierLedgerEntry : BaseAuditableEntity
 
     public string? Note { get; set; }
 
+    /// <summary>Satırı üreten finans fişi (tahsilat, tediye, havale, virman, cari devir).</summary>
+    public int? FinanceDocumentId { get; set; }
+
+    public FinanceDocument? FinanceDocument { get; set; }
+
     public string? DocumentNo { get; set; }
 
     public Company Company { get; set; } = null!;

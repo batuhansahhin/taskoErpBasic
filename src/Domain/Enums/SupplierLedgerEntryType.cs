@@ -12,5 +12,8 @@ public enum SupplierLedgerEntryType
 
     Payment = 2,
 
-    OpeningBalance = 3
+    OpeningBalance = 3,
+
+    /// <summary>Finans fişinden gelen ve ödeme sayılmayan cari satırı (tedarikçiden tahsilat, virman); tutar işaretiyle yazılır.</summary>
+    FinanceDocument = 4
 }

@@ -86,6 +86,10 @@ public interface IApplicationDbContext
 
     DbSet<BankTransaction> BankTransactions { get; }
 
+    DbSet<FinanceDocument> FinanceDocuments { get; }
+
+    DbSet<FinanceDocumentLine> FinanceDocumentLines { get; }
+
     Task ExecuteInTransactionAsync(Func<CancellationToken, Task> action, CancellationToken cancellationToken);
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken);

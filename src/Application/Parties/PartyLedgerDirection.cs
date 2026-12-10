@@ -8,9 +8,9 @@ namespace Tasko.Application.Parties;
 /// </summary>
 public static class PartyLedgerDirection
 {
-    public static readonly string[] CustomerCategories = ["Satış", "Tahsilat", "İade", "Cari Devir"];
+    public static readonly string[] CustomerCategories = ["Satış", "Tahsilat", "İade", "Cari Devir", "Finans Fişi"];
 
-    public static readonly string[] SupplierCategories = ["Alım", "Ödeme", "Cari Devir"];
+    public static readonly string[] SupplierCategories = ["Alım", "Ödeme", "Cari Devir", "Finans Fişi"];
 
     public static (decimal Debit, decimal Credit) Customer(decimal amount) =>
         (amount > 0 ? amount : 0m, amount < 0 ? -amount : 0m);
@@ -24,6 +24,7 @@ public static class PartyLedgerDirection
         CustomerLedgerEntryType.Collection => "Tahsilat",
         CustomerLedgerEntryType.ReturnCredit => "İade",
         CustomerLedgerEntryType.OpeningBalance => "Cari Devir",
+        CustomerLedgerEntryType.FinanceDocument => "Finans Fişi",
         _ => "Diğer"
     };
 
@@ -32,6 +33,7 @@ public static class PartyLedgerDirection
         SupplierLedgerEntryType.PurchasePayable => "Alım",
         SupplierLedgerEntryType.Payment => "Ödeme",
         SupplierLedgerEntryType.OpeningBalance => "Cari Devir",
+        SupplierLedgerEntryType.FinanceDocument => "Finans Fişi",
         _ => "Diğer"
     };
 }
