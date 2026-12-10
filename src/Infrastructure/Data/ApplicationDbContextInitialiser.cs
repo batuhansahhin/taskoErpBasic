@@ -2,6 +2,7 @@ using Tasko.Application.Common.Interfaces;
 using Tasko.Domain.Constants;
 using Tasko.Domain.Entities;
 using Tasko.Domain.Enums;
+using Tasko.Domain.Inventory;
 using Tasko.Infrastructure.Identity;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Identity;
@@ -354,12 +355,13 @@ public class ApplicationDbContextInitialiser
             Recipe(company, valentine, kraftPen));
         await _context.SaveChangesAsync();
 
-        Balance(company, warehouse, cup, 24, 35m);
-        Balance(company, warehouse, creamBear, 12, 80m);
-        Balance(company, warehouse, brownBear, 8, 120m);
-        Balance(company, warehouse, redPen, 40, 6m);
-        Balance(company, warehouse, whitePen, 40, 6m);
-        Balance(company, warehouse, kraftPen, 40, 8m);
+        await OpeningStockAsync(company, warehouse,
+            (cup, 24, 35m),
+            (creamBear, 12, 80m),
+            (brownBear, 8, 120m),
+            (redPen, 40, 6m),
+            (whitePen, 40, 6m),
+            (kraftPen, 40, 8m));
 
         Prices(company, cups, cup, 149.90m, 159.90m);
         Prices(company, plush, creamBear, 249.90m, 269.90m);
@@ -453,16 +455,36 @@ public class ApplicationDbContextInitialiser
         };
     }
 
-    private void Balance(Company company, Warehouse warehouse, StockCard card, decimal quantity, decimal unitCost)
+    /// <summary>
+    /// Demo açılış stoğu işlenmiş devir fişiyle yazılır: depo bakiyesi stok hareketlerinin toplamına eşit kalır
+    /// (Sprint 10.3 göç doğrulaması bu eşitliği denetler).
+    /// </summary>
+    private async Task OpeningStockAsync(Company company, Warehouse warehouse, params (StockCard Card, decimal Quantity, decimal UnitCost)[] lines)
     {
-        _context.StockBalances.Add(new StockBalance
+        var postedAt = DateTimeOffset.UtcNow;
+        var document = StockDocument.CreateDraft(
+            company.Id, StockDocumentType.OpeningEntry, "DEMO-DEVIR", DateOnly.FromDateTime(postedAt.UtcDateTime), warehouse.Id, "Demo açılış stoğu");
+        foreach (var line in lines)
         {
-            CompanyId = company.Id,
-            WarehouseId = warehouse.Id,
-            StockCardId = card.Id,
-            Quantity = quantity,
-            AverageUnitCost = unitCost
-        });
+            document.AddLine(line.Card.Id, line.Quantity, line.UnitCost);
+        }
+
+        _context.StockDocuments.Add(document);
+        await _context.SaveChangesAsync();
+
+        var posting = document.Post(DocumentPostingRules.For(StockDocumentType.OpeningEntry), postedAt);
+        _context.StockLedgerEntries.AddRange(posting.StockEntries);
+        foreach (var line in lines)
+        {
+            _context.StockBalances.Add(new StockBalance
+            {
+                CompanyId = company.Id,
+                WarehouseId = warehouse.Id,
+                StockCardId = line.Card.Id,
+                Quantity = line.Quantity,
+                AverageUnitCost = line.UnitCost
+            });
+        }
     }
 
     private void Prices(Company company, StockCategory category, StockCard card, decimal storePrice, decimal marketPrice)

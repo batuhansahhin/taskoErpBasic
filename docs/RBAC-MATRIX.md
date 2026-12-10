@@ -37,6 +37,7 @@ Mimari test: `tests/Application.UnitTests/Common/Security/RequestAuthorizationTe
 | Storefront | Anonim grup; kimlik `[PortalAuthorize]` + `IPortalUser` (Sprint 1.5) | B2CIntegration | Anonim + `X-B2C-Api-Key` (Sprint 1.6) |
 | StoreSales | StoreSales | MockMarketplaces | Yalnızca Development |
 | MarketplaceSettlements | Settlements | SaleReturns | StockMovements |
+| Setup | Admin | MigrationChecks | Finance |
 
 ## Request bazında matris
 
@@ -46,6 +47,9 @@ Mimari test: `tests/Application.UnitTests/Common/Security/RequestAuthorizationTe
 | Company | `UpdateCompanyProfileCommand` | `Admin` |
 | Company | `UpdateCompanySeriesInput` | `Admin` |
 | Dashboard | `GetOwnerDashboardQuery` | `Dashboard` |
+| Migration | `CompareMigrationBalancesQuery` | `Finance` |
+| Migration | `GetMigrationBalanceTemplateQuery` | `Finance` |
+| Migration | `GetMigrationChecksQuery` | `Finance` |
 | Finance/CashCloses | `CloseCashDayCommand` | `Finance` |
 | Finance/CashCloses | `GetCashCloseHistoryQuery` | `Finance` |
 | Finance/CashCloses | `GetCashCloseQuery` | `Finance` |
@@ -190,6 +194,7 @@ Mimari test: `tests/Application.UnitTests/Common/Security/RequestAuthorizationTe
 | Sales/Storefront | `UpdateB2CIntegrationCommand` | `Channels` |
 | Sales/Storefront | `UpdateB2CSettingsCommand` | `Channels` |
 | Sales/Storefront | `UpdateB2CSystemParametersCommand` | `Channels` |
+| Setup | `GetSetupProgressQuery` | `Admin` |
 
 Portal request'leri (Sprint 1.5):
 

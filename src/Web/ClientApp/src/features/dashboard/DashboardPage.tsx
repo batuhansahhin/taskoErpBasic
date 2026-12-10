@@ -28,6 +28,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { panelPath } from '../../app/surfaces';
+import { getSetupProgress, type SetupProgress } from '../setup/api/setupApi';
 import { useAuth } from '../../components/api-authorization/AuthContext';
 import { errorText } from '../../shared/api/httpClient';
 import { type OwnerDashboardDto, getOwnerDashboard } from './api/dashboardApi';
@@ -132,6 +133,14 @@ export function DashboardPage() {
   const [page, setPage] = useState<OwnerDashboardDto | null>(null);
   const [error, setError] = useState('');
   const [now, setNow] = useState(() => new Date());
+  const isAdmin = auth.hasRole('Administrator');
+  const [setup, setSetup] = useState<SetupProgress | null>(null);
+
+  useEffect(() => {
+    if (!isAdmin) return;
+    // Kurulum kartı yardımcıdır: okunamazsa Ana Sayfa yine açılır.
+    getSetupProgress().then(setSetup).catch(() => setSetup(null));
+  }, [isAdmin]);
 
   useEffect(() => {
     if (!canSeeDashboard) return;
@@ -183,6 +192,18 @@ export function DashboardPage() {
 
   return (
     <div className="d-flex flex-column gap-4">
+      {setup && !setup.isComplete && (
+        <CAlert color={setup.warnings.length > 0 ? 'warning' : 'info'} className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-0">
+          <span>
+            Kurulum: {setup.completedSteps} / {setup.requiredSteps} zorunlu adım tamam.
+            {setup.warnings.length > 0 && ` ${setup.warnings.length} adım sıra dışı yapılmış.`}
+          </span>
+          <Link to={panelPath('/ayarlar/kurulum')} className="d-inline-flex align-items-center gap-1">
+            <span>Kurulumu Sürdür</span>
+            <ArrowRight size={14} aria-hidden="true" />
+          </Link>
+        </CAlert>
+      )}
       <CCard className="tasko-hero border-0">
         <CCardBody className="d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3 p-4">
           <div>

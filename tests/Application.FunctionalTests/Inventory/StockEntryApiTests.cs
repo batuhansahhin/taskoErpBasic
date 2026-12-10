@@ -274,7 +274,8 @@ public class StockEntryApiTests
         result.Errors[2].Message.ShouldStartWith("Satır 6: Birim maliyet geçerli bir sayı değil");
 
         using var scope = _factory.Services.CreateScope();
-        scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().StockDocuments.Any().ShouldBeFalse();
+        // Ayrıştırma belge yazmaz; yalnız kurulumun demo devir fişi vardır.
+        scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().StockDocuments.Any(document => document.DocumentNo != "DEMO-DEVIR").ShouldBeFalse();
     }
 
     [Test]

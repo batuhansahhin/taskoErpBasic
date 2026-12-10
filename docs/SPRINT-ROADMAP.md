@@ -155,7 +155,7 @@ Kapsam kilidi: yalnız TL. B2B bayi portalı, bayi fiyatı ve bayi sipariş/limi
 
 | | No | Görev | Katman | Kabul kriteri |
 |---|---|---|---|---|
-| [ ] | 10.1 | Performans ölçümü ve sorgu iyileştirmesi | Backend | Liste uçları hedef süre içinde |
-| [ ] | 10.2 | Kurulum sihirbazı: firma → kullanıcı → kart → bakiye sırası | Fullstack | Sıra dışı adımda uyarı |
-| [ ] | 10.3 | Veri göçü kontrol listesi ve doğrulama raporu | Backend | Bakiye karşılaştırması sıfır fark |
-| [ ] | 10.4 | Kullanıcı kabul testi ve yayın | Doküman | Kabul tutanağı imzalı |
+| [x] | 10.1 | Performans ölçümü ve sorgu iyileştirmesi. Açıkça çalışan ölçüm testi (`TestCategory=Performance`) 2.000 kart, 1.000 müşteri, 5.500 belgeyle 19 liste ucunu ölçer; hedef 500 ms. En yavaş uç 97 ms, iyileştirme gerekmedi (`docs/PERFORMANS-v1.0.md`). Ölçüm SQLite üzerindedir | Backend | Liste uçları hedef süre içinde |
+| [x] | 10.2 | Kurulum sihirbazı: firma → kullanıcı → kart → bakiye sırası. `Kurulum` ekranı (Yönetici) 9 adımı kayıtlardan okur (personel isteğe bağlı), her adımdan ilgili ekrana gider; önceki zorunlu adım eksikken yapılan adım "Sıra dışı" uyarısı alır. Ana Sayfa'da tamamlanmamış kurulum kartı | Fullstack | Sıra dışı adımda uyarı |
+| [x] | 10.3 | Veri göçü kontrol listesi ve doğrulama raporu. `Göç Doğrulama` ekranı (Yönetici, Finans): stok bakiyesi = hareketler, eksi stok, finans fişi = cari defter, taslak yok; eski sistem bakiyeleri Excel şablonuyla karşılaştırılır (sıfır fark testli). Demo açılış stoğu artık işlenmiş devir fişiyle tohumlanır. Kontrol listesi `docs/VERI-GOCU.md` | Backend | Bakiye karşılaştırması sıfır fark |
+| [ ] | 10.4 | Kullanıcı kabul testi ve yayın. Senaryolar ve tutanak `docs/KABUL-TESTI-v1.0.md`, yayın adımları `docs/YAYIN-v1.0.md` hazır; **imza bekliyor** | Doküman | Kabul tutanağı imzalı |

@@ -22,6 +22,8 @@ public class IdentityService : IIdentityService
         _authorizationService = authorizationService;
     }
 
+    public Task<int> CountUsersAsync() => _userManager.Users.CountAsync();
+
     public async Task<string?> GetUserNameAsync(string userId)
     {
         var user = await _userManager.FindByIdAsync(userId);

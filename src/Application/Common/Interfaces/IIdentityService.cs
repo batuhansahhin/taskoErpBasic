@@ -6,6 +6,9 @@ public interface IIdentityService
 {
     Task<string?> GetUserNameAsync(string userId);
 
+    /// <summary>Panel kullanıcısı sayısı (vitrin müşterileri hariç).</summary>
+    Task<int> CountUsersAsync();
+
     Task<bool> IsInRoleAsync(string userId, string role);
 
     Task<bool> AuthorizeAsync(string userId, string policyName);
