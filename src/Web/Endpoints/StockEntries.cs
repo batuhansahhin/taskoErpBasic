@@ -71,10 +71,12 @@ public class StockEntries : IEndpointGroup
     private const long MaxExcelBytes = 5 * 1024 * 1024;
 
     [EndpointSummary("Download the stock entry Excel template")]
-    [EndpointDescription("Shared Devir Girişi / Manuel Giriş template: row 1 headers (required in red), row 2 an example that is not read.")]
-    public static IResult GetExcelTemplate(IStockEntryWorkbook workbook)
+    [EndpointDescription("Devir Girişi / Manuel Giriş template, or the Sayım template with kind=count: row 1 headers (required in red), row 2 an example that is not read.")]
+    public static IResult GetExcelTemplate(IStockEntryWorkbook workbook, string? kind = null)
     {
-        return Results.File(workbook.CreateTemplate(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "stok-giris-sablonu.xlsx");
+        var excelKind = ExcelKind(kind);
+        var fileName = excelKind == StockEntryExcelKind.Count ? "sayim-sablonu.xlsx" : "stok-giris-sablonu.xlsx";
+        return Results.File(workbook.CreateTemplate(excelKind), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", fileName);
     }
 
     [EndpointSummary("Parse a filled stock entry Excel")]
@@ -82,7 +84,8 @@ public class StockEntries : IEndpointGroup
     public static async Task<Results<Ok<StockEntryExcelImportDto>, BadRequest<string>>> ParseExcel(
         ISender sender,
         HttpRequest request,
-        CancellationToken cancellationToken)
+        string? kind = null,
+        CancellationToken cancellationToken = default)
     {
         if (!request.HasFormContentType)
         {
@@ -108,6 +111,10 @@ public class StockEntries : IEndpointGroup
 
         using var memory = new MemoryStream();
         await file.CopyToAsync(memory, cancellationToken);
-        return TypedResults.Ok(await sender.Send(new ParseStockEntryExcelQuery(memory.ToArray()), cancellationToken));
+        return TypedResults.Ok(await sender.Send(new ParseStockEntryExcelQuery(memory.ToArray(), ExcelKind(kind)), cancellationToken));
     }
+
+    /// <summary><c>kind=count</c> sayım şablonu; boş veya başka değer giriş (Devir / Manuel Giriş) şablonu.</summary>
+    private static StockEntryExcelKind ExcelKind(string? kind) =>
+        string.Equals(kind, "count", StringComparison.OrdinalIgnoreCase) ? StockEntryExcelKind.Count : StockEntryExcelKind.Entry;
 }

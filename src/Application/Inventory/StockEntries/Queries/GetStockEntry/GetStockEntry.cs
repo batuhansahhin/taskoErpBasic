@@ -21,6 +21,9 @@ public class StockEntryLineDto
     public decimal UnitCost { get; init; }
 
     public string? Note { get; init; }
+
+    /// <summary>Satırın stok yönü: 1 giriş, -1 çıkış. Null ise belgenin <see cref="StockEntryDetailDto.MovementSign"/> değeri geçerlidir (sayımda satır bazında dolu).</summary>
+    public int? MovementSign { get; init; }
 }
 
 public class StockEntryDetailDto
@@ -38,6 +41,9 @@ public class StockEntryDetailDto
     public string? PartyAddress { get; init; }
 
     public DocumentStatus Status { get; init; }
+
+    /// <summary>Belge stok yönü (1 giriş, -1 çıkış); satırda yön yoksa bu kullanılır.</summary>
+    public int? MovementSign { get; init; }
 
     public IReadOnlyList<StockEntryLineDto> Lines { get; init; } = [];
 }
@@ -66,6 +72,7 @@ public class GetStockEntryQueryHandler : IRequestHandler<GetStockEntryQuery, Sto
                 Description = item.Description,
                 PartyAddress = item.PartyAddressText,
                 Status = item.Status,
+                MovementSign = item.MovementSign,
                 Lines = item.Lines
                     .OrderBy(line => line.Id)
                     .Select(line => new StockEntryLineDto
@@ -75,7 +82,8 @@ public class GetStockEntryQueryHandler : IRequestHandler<GetStockEntryQuery, Sto
                         Barcode = line.StockCard.Barcode ?? string.Empty,
                         Quantity = line.Quantity,
                         UnitCost = line.UnitCost,
-                        Note = line.Note
+                        Note = line.Note,
+                        MovementSign = line.MovementSign
                     })
                     .ToList()
             })

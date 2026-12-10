@@ -45,6 +45,8 @@ public class GetStockEntriesQueryHandler : IRequestHandler<GetStockEntriesQuery,
                 WarehouseName = d.Warehouse.Name,
                 Status = d.Status,
                 TotalQuantity = d.Lines.Sum(l => (decimal?)l.Quantity) ?? 0,
+                InQuantity = d.Lines.Where(l => (l.MovementSign ?? d.MovementSign) == 1).Sum(l => (decimal?)l.Quantity) ?? 0,
+                OutQuantity = d.Lines.Where(l => (l.MovementSign ?? d.MovementSign) == -1).Sum(l => (decimal?)l.Quantity) ?? 0,
                 PostedStockQuantity = _context.StockLedgerEntries
                     .Where(e => e.StockDocumentId == d.Id)
                     .Sum(e => (decimal?)e.Quantity) ?? 0
