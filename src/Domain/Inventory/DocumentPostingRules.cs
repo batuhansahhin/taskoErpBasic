@@ -19,10 +19,16 @@ public static class DocumentPostingRules
         [StockDocumentType.ManualOut] = new(AffectsStock: true, AffectsCurrentAccount: false, StockSign: -1),
         [StockDocumentType.InternalConsumption] = new(AffectsStock: true, AffectsCurrentAccount: false, StockSign: -1),
         [StockDocumentType.OtherIn] = new(AffectsStock: true, AffectsCurrentAccount: false, StockSign: 1),
-        [StockDocumentType.OtherOut] = new(AffectsStock: true, AffectsCurrentAccount: false, StockSign: -1)
+        [StockDocumentType.OtherOut] = new(AffectsStock: true, AffectsCurrentAccount: false, StockSign: -1),
+
+        // Cari ve kasa/banka etkisi satış işlenirken cari defter ve finans fişiyle ayrıca yazılır.
+        [StockDocumentType.StoreSale] = new(AffectsStock: true, AffectsCurrentAccount: false, StockSign: -1)
     };
 
     public static bool IsDefined(StockDocumentType type) => Rules.ContainsKey(type);
+
+    /// <summary>Hizmet kartı yalnız mağaza satış fişinde satır olur; stok hareketi üretmez.</summary>
+    public static bool AllowsServiceLines(StockDocumentType type) => type == StockDocumentType.StoreSale;
 
     public static PostingEffect For(StockDocumentType type)
     {
@@ -48,6 +54,7 @@ public static class DocumentPostingRules
         StockDocumentType.InternalConsumption => "SR",
         StockDocumentType.OtherIn => "DG",
         StockDocumentType.OtherOut => "DC",
+        StockDocumentType.StoreSale => "SF",
         _ => throw new DocumentPostingException($"Belge tipi için numara öneki yok: {type}.")
     };
 }

@@ -70,7 +70,10 @@ public class StockDocument : BaseAuditableEntity
         };
     }
 
-    public void AddLine(int stockCardId, decimal quantity, decimal unitCost, decimal unitPrice = 0, decimal channelDeduction = 0, decimal netProfit = 0, int? movementSign = null, string? note = null)
+    /// <summary>Mağaza satış tutarı (KDV dahil): satır miktar × fiyat toplamı.</summary>
+    public decimal SalesTotal => Lines.Sum(line => decimal.Round(line.Quantity * line.UnitPrice, 2, MidpointRounding.AwayFromZero));
+
+    public void AddLine(int stockCardId, decimal quantity, decimal unitCost, decimal unitPrice = 0, decimal channelDeduction = 0, decimal netProfit = 0, int? movementSign = null, string? note = null, bool isService = false, decimal vatRate = 0)
     {
         if (Status != DocumentStatus.Draft)
         {
@@ -102,6 +105,18 @@ public class StockDocument : BaseAuditableEntity
             throw new DocumentPostingException("Satır stok yönü giriş veya çıkış olmalı.");
         }
 
+        if (isService && !DocumentPostingRules.AllowsServiceLines(DocumentType))
+        {
+            throw new DocumentPostingException("Hizmet kartı yalnız satış fişinde kullanılır.");
+        }
+
+        if (vatRate is < 0 or > 100)
+        {
+            throw new DocumentPostingException("KDV oranı 0 ile 100 arasında olmalı.");
+        }
+
+        var lineTotal = decimal.Round(quantity * unitPrice, 2, MidpointRounding.AwayFromZero);
+
         Lines.Add(new StockDocumentLine
         {
             StockCardId = stockCardId,
@@ -111,8 +126,56 @@ public class StockDocument : BaseAuditableEntity
             MovementSign = movementSign,
             ChannelDeductionSnapshot = channelDeduction,
             NetProfitSnapshot = netProfit,
-            Note = string.IsNullOrWhiteSpace(note) ? null : note.Trim()
+            Note = string.IsNullOrWhiteSpace(note) ? null : note.Trim(),
+            IsService = isService,
+            VatRate = vatRate,
+            VatAmount = vatRate == 0 ? 0 : decimal.Round(lineTotal * vatRate / (100 + vatRate), 2, MidpointRounding.AwayFromZero)
         });
+    }
+
+    /// <summary>Mağaza satış ödemesi: nakit kasaya, kart banka hesabına girer; veresiye müşteri carisinde açık kalır.</summary>
+    public void AddSalePayment(PaymentMethod method, decimal amount, int? cashAccountId = null, int? bankAccountId = null)
+    {
+        if (DocumentType != StockDocumentType.StoreSale)
+        {
+            throw new DocumentPostingException("Satış ödemesi yalnız satış fişine eklenir.");
+        }
+
+        switch (method)
+        {
+            case PaymentMethod.Cash when cashAccountId is null || bankAccountId is not null:
+                throw new DocumentPostingException("Nakit ödemede kasa seçilmeli.");
+            case PaymentMethod.Card when bankAccountId is null || cashAccountId is not null:
+                throw new DocumentPostingException("Kartlı ödemede banka hesabı seçilmeli.");
+            case PaymentMethod.Credit when cashAccountId is not null || bankAccountId is not null:
+                throw new DocumentPostingException("Veresiye ödemede kasa veya banka seçilmez.");
+            case PaymentMethod.Transfer:
+                throw new DocumentPostingException("Mağaza satışında ödeme nakit, kart veya veresiye olmalı.");
+        }
+
+        AddPayment(method, amount);
+        Payments[^1].CashAccountId = cashAccountId;
+        Payments[^1].BankAccountId = bankAccountId;
+    }
+
+    /// <summary>Satış fişinde ödemeler toplamı fiş tutarına eşit olmalı; veresiye müşteri ister.</summary>
+    public void EnsureSalePayments()
+    {
+        if (Payments.Count == 0)
+        {
+            throw new DocumentPostingException("Satışta en az bir ödeme olmalı.");
+        }
+
+        var paid = Payments.Sum(payment => payment.Amount);
+        if (paid != SalesTotal)
+        {
+            throw new DocumentPostingException($"Ödemeler toplamı ({paid:N2}) satış tutarına ({SalesTotal:N2}) eşit olmalı.");
+        }
+
+        if (Payments.Any(payment => payment.Method == PaymentMethod.Credit) && CustomerId is null)
+        {
+            throw new DocumentPostingException("Veresiye satışta müşteri seçilmeli.");
+        }
     }
 
     public void AddPayment(PaymentMethod method, decimal amount)
@@ -156,11 +219,17 @@ public class StockDocument : BaseAuditableEntity
             throw new DocumentPostingException("Stok yönü giriş veya çıkış olmalı.");
         }
 
+        if (DocumentType == StockDocumentType.StoreSale)
+        {
+            EnsureSalePayments();
+        }
+
         Status = DocumentStatus.Posted;
         PostedAt = postedAt;
 
+        // Hizmet satırı stok hareketi üretmez.
         var stockEntries = effect.AffectsStock
-            ? Lines.Select(line => StockLedgerEntry.From(this, line, effect.StockSign)).ToList()
+            ? Lines.Where(line => !line.IsService).Select(line => StockLedgerEntry.From(this, line, effect.StockSign)).ToList()
             : new List<StockLedgerEntry>();
 
         AddDomainEvent(new StockDocumentPostedEvent(this));

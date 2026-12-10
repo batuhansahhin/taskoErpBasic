@@ -16,4 +16,7 @@ public class Customer : PartyCard
     public RiskLimitAction RiskLimitAction { get; set; } = RiskLimitAction.Warn;
 
     public bool IsBlacklisted { get; set; }
+
+    /// <summary>Firma başına tek "Perakende Müşteri" sistem kartı: müşteri seçilmeyen mağaza satışları buraya yazılır.</summary>
+    public bool IsRetailDefault { get; set; }
 }
