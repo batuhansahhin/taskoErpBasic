@@ -20,6 +20,7 @@ Mimari test: `tests/Application.UnitTests/Common/Security/RequestAuthorizationTe
 | `Finance` | ✔ | | ✔ | | Kasa kapanışı, e-arşiv, finans raporları |
 | `Channels` | ✔ | | | ✔ | Pazaryeri, kanal fiyatı, kampanya, sipariş yazma, B2C yönetimi |
 | `OrdersRead` | ✔ | ✔ | | ✔ | Sipariş havuzu, paketleme, sipariş Excel |
+| `StoreSales` | ✔ | ✔ | ✔ | | Mağaza satış fişi (Sprint 5) |
 | `Authenticated` (politika) | oturum | oturum | oturum | oturum | `/api/Staff/me`, `/api/Users/logout` |
 
 ## Endpoint grupları
@@ -33,7 +34,7 @@ Mimari test: `tests/Application.UnitTests/Common/Security/RequestAuthorizationTe
 | Customers, Suppliers | PartiesRead | CashCloses, EArchiveInvoices | Finance |
 | B2CAdmin, Campaigns, ChannelPrices, IntegrationLogs, MarketplaceCredentials, MarketplaceMappings | Channels | Orders, MarketplaceOrders, PackingLabels | OrdersRead |
 | Storefront | Anonim grup; kimlik `[PortalAuthorize]` + `IPortalUser` (Sprint 1.5) | B2CIntegration | Anonim + `X-B2C-Api-Key` (Sprint 1.6) |
-| MockMarketplaces | Yalnızca Development | | |
+| StoreSales | StoreSales | MockMarketplaces | Yalnızca Development | | |
 
 ## Request bazında matris
 
@@ -59,6 +60,13 @@ Mimari test: `tests/Application.UnitTests/Common/Security/RequestAuthorizationTe
 | Finance/FinanceDocuments | `GetFinanceDocumentsQuery` | `Finance` |
 | Finance/FinanceDocuments | `PostFinanceDocumentCommand` | `Finance` |
 | Finance/FinanceDocuments | `SaveFinanceDocumentCommand` | `Finance` |
+| Sales/StoreSales | `SaveStoreSaleCommand` | `StoreSales` |
+| Sales/StoreSales | `PostStoreSaleCommand` | `StoreSales` |
+| Sales/StoreSales | `DeleteStoreSaleCommand` | `StoreSales` |
+| Sales/StoreSales | `GetStoreSalesQuery` | `StoreSales` |
+| Sales/StoreSales | `GetStoreSaleQuery` | `StoreSales` |
+| Sales/StoreSales | `SearchStoreSaleItemsQuery` | `StoreSales` |
+| Sales/StoreSales | `GetStoreSaleFormQuery` | `StoreSales` |
 | Inventory/PriceLists | `CopyPriceListCommand` | `PriceLists` |
 | Inventory/PriceLists | `CreatePriceListCommand` | `PriceLists` |
 | Inventory/PriceLists | `DeletePriceListCommand` | `PriceLists` |

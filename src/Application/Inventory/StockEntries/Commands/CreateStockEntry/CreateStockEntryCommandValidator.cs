@@ -1,5 +1,6 @@
 using Tasko.Application.Common;
 using Tasko.Application.Common.Interfaces;
+using Tasko.Domain.Enums;
 using Tasko.Domain.Inventory;
 
 namespace Tasko.Application.Inventory.StockEntries.Commands.CreateStockEntry;
@@ -14,7 +15,9 @@ public class CreateStockEntryCommandValidator : AbstractValidator<CreateStockEnt
 
         RuleFor(v => v.DocumentType)
             .Must(DocumentPostingRules.IsDefined)
-            .WithMessage("Belge tipi için işleme kuralı yok.");
+            .WithMessage("Belge tipi için işleme kuralı yok.")
+            .NotEqual(StockDocumentType.StoreSale)
+            .WithMessage("Satış fişi Mağaza Satışı ekranından oluşturulur.");
 
         RuleFor(v => v.DocumentDate)
             .Must(date => date != default)
