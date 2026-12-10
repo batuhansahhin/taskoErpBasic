@@ -19,7 +19,7 @@ Kapsam dışı (kurala alınmaz): çek/senet, döviz/kur ve kur farkı dekontlar
 | Konu | Kural |
 |---|---|
 | Kurulum sırası | Firma → kullanıcı/yetki → stok kartı → depo ve devir → müşteri/tedarikçi ve bakiyeleri → kasa/banka → ilk alım → ilk satış → e-belge |
-| Hassasiyet | Miktar ve birim fiyat ondalık hassasiyeti sistem ön değeridir; firma ayarı yoktur |
+| Hassasiyet | Miktar ve birim fiyat ondalık hanesi firma ayarıdır (0–5; ön değer miktar 0, fiyat 2); `Şirket Bilgileri` sayfasında Yönetici değiştirir |
 | KDV | KDV dahil/hariç; sipariş ve belge ön değeri |
 | Negatif stok | Kapalıysa stoğu eksiye düşüren çıkış reddedilir |
 | Maliyet yöntemi | Tek, sabit yöntem |
@@ -42,7 +42,7 @@ Kapsam dışı (kurala alınmaz): çek/senet, döviz/kur ve kur farkı dekontlar
 
 ## 3. Belge serisi
 
-Basic: belge no belge türü başına otomatik bir artar, tekildir, önek gömülmez; seri ekranı yok.
+Basic: kart ve belge no türü başına otomatik bir artar ve tekildir. Biçim `ÖNEK-SAYI` (`NumberSeriesCatalog.Format`; önek boşsa yalnız sayı). Önek (en fazla 6 karakter: harf, rakam, nokta) ve hane (1–10) firma ayarıdır; `Kart Açma ve Fiş Kalıpları` sayfasında Yönetici değiştirir. Önek koda gömülmez, değişiklik yalnız sonraki numaralara uygulanır; mevcut numaralar değişmez. Belge türü başına tek seri vardır; çoklu seri veya seri seçimi yoktur.
 
 ## 4. Stok hareketleri
 
