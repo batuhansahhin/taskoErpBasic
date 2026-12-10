@@ -9,6 +9,7 @@ import {
   CCardHeader,
   CCol,
   CFormInput,
+  CFormCheck,
   CFormLabel,
   CFormSelect,
   CFormTextarea,
@@ -71,6 +72,7 @@ const emptySettings: B2CSettings = {
   b2CBankAccountInfo: '',
   b2CCollectionBankAccountId: null,
   bankAccountOptions: [],
+  b2CStorePickupEnabled: false,
 };
 
 function shopName(form: B2CSettings) {
@@ -369,6 +371,15 @@ export function B2CSettingsPage() {
                   <CCol md={6}>
                     <CFormLabel htmlFor="b2c-shipping-threshold">Ücretsiz kargo baremi (TL)</CFormLabel>
                     <CFormInput id="b2c-shipping-threshold" size="sm" type="number" min="0" step="0.01" value={form.b2CFreeShippingThreshold} onChange={event => update({ b2CFreeShippingThreshold: Number(event.target.value || 0) })} />
+                  </CCol>
+                  <CCol md={12}>
+                    <CFormCheck
+                      id="b2c-store-pickup"
+                      label="Mağazadan teslim seçeneği"
+                      checked={Boolean(form.b2CStorePickupEnabled)}
+                      onChange={event => update({ b2CStorePickupEnabled: event.target.checked })}
+                    />
+                    <small className="text-body-secondary">Açıksa müşteri ödeme adımında mağazadan teslimi seçebilir; kargo ücreti alınmaz. Teslim adresi olarak iletişim adresi gösterilir.</small>
                   </CCol>
                   {field('b2c-bank', 'Havale / EFT IBAN', 'b2CBankAccountInfo', { maxLength: 300, rows: 4 })}
                   <CCol md={6}>

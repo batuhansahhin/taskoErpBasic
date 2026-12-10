@@ -1,4 +1,5 @@
 using Tasko.Domain.Entities;
+using Tasko.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -346,6 +347,11 @@ public class MarketplaceOrderConfiguration : IEntityTypeConfiguration<Marketplac
         builder.Property(o => o.ShippingFee).HasPrecision(18, 4);
         builder.Property(o => o.PaymentMethod).HasMaxLength(32);
         builder.Property(o => o.PaymentToken).HasMaxLength(128);
+        builder.Property(o => o.DeliveryMethod).HasDefaultValue(DeliveryMethod.Cargo);
+        builder.HasOne(o => o.Carrier)
+            .WithMany()
+            .HasForeignKey(o => o.CarrierId)
+            .OnDelete(DeleteBehavior.Restrict);
         builder.Property(o => o.CouponCode).HasMaxLength(40);
         builder.Property(o => o.DiscountAmount).HasPrecision(18, 4);
         builder.Property(o => o.GiftNote).HasMaxLength(120);
@@ -469,6 +475,17 @@ public class B2CCouponConfiguration : IEntityTypeConfiguration<B2CCoupon>
         builder.Property(coupon => coupon.DiscountValue).HasPrecision(18, 4);
         builder.Property(coupon => coupon.MinCartTotal).HasPrecision(18, 4);
         builder.HasIndex(coupon => new { coupon.CompanyId, coupon.Code }).IsUnique();
+    }
+}
+
+public class CarrierConfiguration : IEntityTypeConfiguration<Carrier>
+{
+    public void Configure(EntityTypeBuilder<Carrier> builder)
+    {
+        builder.ToTable("Carrier");
+        builder.Property(carrier => carrier.Name).HasMaxLength(80).IsRequired();
+        builder.Property(carrier => carrier.TrackingUrlTemplate).HasMaxLength(300);
+        builder.HasIndex(carrier => new { carrier.CompanyId, carrier.Name }).IsUnique();
     }
 }
 

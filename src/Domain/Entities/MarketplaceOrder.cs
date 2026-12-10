@@ -37,6 +37,13 @@ public class MarketplaceOrder : BaseAuditableEntity
     /// <summary>Satış ERP'ye (cari borç, varsa tahsilat) işlendiği an; boşsa henüz işlenmedi. Tekrar işlemeyi engeller.</summary>
     public DateTimeOffset? SaleRecordedAt { get; set; }
 
+    public DeliveryMethod DeliveryMethod { get; set; } = DeliveryMethod.Cargo;
+
+    /// <summary>Kargolu vitrin siparişinin taşıyıcısı; mağazadan teslimde boştur.</summary>
+    public int? CarrierId { get; set; }
+
+    public Carrier? Carrier { get; set; }
+
     public bool WantGiftPackage { get; set; }
 
     public string? GiftNote { get; set; }

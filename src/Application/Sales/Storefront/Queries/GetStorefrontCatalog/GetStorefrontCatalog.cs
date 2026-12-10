@@ -1,3 +1,4 @@
+using Tasko.Application.Common;
 using Tasko.Application.Common.Interfaces;
 using Tasko.Application.Sales.Campaigns;
 using Tasko.Application.Sales.Storefront;
@@ -21,6 +22,9 @@ public class StorefrontCategoryDto
     public string Name { get; init; } = string.Empty;
 
     public string? CollectionBadge { get; init; }
+
+    /// <summary>Üst kategori (ağaç); üst kategori vitrinde yoksa boş.</summary>
+    public int? ParentId { get; init; }
 }
 
 public class StorefrontProductDto
@@ -36,6 +40,9 @@ public class StorefrontProductDto
     public int CategoryId { get; init; }
 
     public string CategoryName { get; init; } = string.Empty;
+
+    /// <summary>Stok kartındaki barkod.</summary>
+    public string? Barcode { get; init; }
 
     public decimal SalePrice { get; init; }
 
@@ -111,16 +118,32 @@ public class GetStorefrontCategoriesQueryHandler : IRequestHandler<GetStorefront
     public async Task<IReadOnlyList<StorefrontCategoryDto>> Handle(GetStorefrontCategoriesQuery request, CancellationToken cancellationToken)
     {
         var visible = await StorefrontStock.VisibleAsync(_context, cancellationToken);
-        var categoryIds = visible.Select(item => item.CategoryId).Distinct().ToList();
-        var categories = await _context.StockCategories.AsNoTracking()
-            .Where(category => categoryIds.Contains(category.Id))
-            .ToListAsync(cancellationToken);
+        // Ürünü olan kategoriler ve ağaç bütün kalsın diye onların üst kategorileri.
+        var companyId = await CompanyScope.RequireIdAsync(_context, cancellationToken);
+        var all = await _context.StockCategories.AsNoTracking()
+            .Where(category => category.CompanyId == companyId)
+            .ToDictionaryAsync(category => category.Id, cancellationToken);
+        var withAncestors = new HashSet<int>();
+        foreach (var id in visible.Select(item => item.CategoryId).Distinct())
+        {
+            int? current = id;
+            while (current is int currentId && all.TryGetValue(currentId, out var category) && withAncestors.Add(currentId))
+            {
+                current = category.ParentId;
+            }
+        }
+
+        var categoryIds = withAncestors.ToList();
+        var categories = categoryIds.Select(id => all[id]).ToList();
         var settings = await _context.B2CCategorySettings.AsNoTracking()
             .Where(setting => categoryIds.Contains(setting.CategoryId))
             .ToListAsync(cancellationToken);
         var settingById = settings.ToDictionary(setting => setting.CategoryId);
-        return categories
+        var shown = categories
             .Where(category => settingById.TryGetValue(category.Id, out var setting) ? setting.IsVisibleOnB2C : category.IsVisibleOnB2C)
+            .ToList();
+        var shownIds = shown.Select(category => category.Id).ToHashSet();
+        return shown
             .OrderBy(category => settingById.TryGetValue(category.Id, out var setting) ? setting.MenuOrder : category.B2CMenuOrder)
             .ThenBy(category => category.Code)
             .Select(category =>
@@ -133,7 +156,8 @@ public class GetStorefrontCategoriesQueryHandler : IRequestHandler<GetStorefront
                     Name = string.IsNullOrWhiteSpace(setting?.B2CDisplayName) ? category.Name : setting!.B2CDisplayName!,
                     CollectionBadge = setting is { ShowAsCollectionBubble: true }
                         ? (string.IsNullOrWhiteSpace(setting.B2CDisplayName) ? "Koleksiyon" : setting.B2CDisplayName)
-                        : category.CollectionBadge
+                        : category.CollectionBadge,
+                    ParentId = category.ParentId is int parentId && shownIds.Contains(parentId) ? parentId : (int?)null
                 };
             })
             .ToList();
@@ -432,6 +456,7 @@ internal static class StorefrontStock
             Code = card.Code,
             CategoryId = card.CategoryId,
             CategoryName = card.Category.Name,
+            Barcode = card.Barcode,
             SalePrice = sale,
             CompareAtPrice = compare,
             Quantity = StorefrontCatalog.Quantity(card, snapshot.WarehouseId, snapshot.Balances, snapshot.Recipe, snapshot.SafetyStockBuffer),

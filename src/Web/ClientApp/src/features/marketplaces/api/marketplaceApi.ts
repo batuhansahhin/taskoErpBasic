@@ -140,6 +140,8 @@ export type PackingLabel = {
   city?: string | null;
   district?: string | null;
   cargoTrackingCode?: string | null;
+  deliveryMethod?: 'Cargo' | 'StorePickup';
+  carrierName?: string | null;
   wantGiftPackage?: boolean;
   giftNote?: string | null;
   invoiceType?: string | null;

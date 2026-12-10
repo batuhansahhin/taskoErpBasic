@@ -25,6 +25,9 @@ public record CheckoutStorefrontCommand : IRequest<MarketplaceOrderResultDto>
 
     public string? PaymentMethod { get; init; }
 
+    /// <summary>Kargo (varsayılan) veya mağazadan teslim; mağazadan teslimde kargo ücreti alınmaz.</summary>
+    public DeliveryMethod DeliveryMethod { get; init; } = DeliveryMethod.Cargo;
+
     public string? CouponCode { get; init; }
 
     public bool WantGiftPackage { get; init; }
@@ -62,8 +65,9 @@ public class CheckoutStorefrontCommandValidator : AbstractValidator<CheckoutStor
             .WithMessage("Müşteri adı zorunludur.");
         RuleFor(command => command.Phone).MaximumLength(32);
         RuleFor(command => command.City).MaximumLength(80)
-            .Must((command, value) => !string.IsNullOrWhiteSpace(value) || command.AddressId is > 0)
+            .Must((command, value) => !string.IsNullOrWhiteSpace(value) || command.AddressId is > 0 || command.DeliveryMethod == DeliveryMethod.StorePickup)
             .WithMessage("İl zorunludur.");
+        RuleFor(command => command.DeliveryMethod).IsInEnum().WithMessage("Teslimat şekli geçersiz.");
         RuleFor(command => command.District).MaximumLength(80);
         RuleFor(command => command.Address).MaximumLength(300);
         RuleFor(command => command.PaymentMethod)
@@ -200,7 +204,20 @@ public class CheckoutStorefrontCommandHandler : IRequestHandler<CheckoutStorefro
         }, cancellationToken);
 
         var company = await _context.Companies.AsNoTracking().SingleAsync(item => item.Id == companyId, cancellationToken);
-        var shipping = company.B2CFreeShippingThreshold > 0 && created.Total < company.B2CFreeShippingThreshold
+        var pickup = request.DeliveryMethod == DeliveryMethod.StorePickup;
+        if (pickup && !company.B2CStorePickupEnabled)
+        {
+            throw new ValidationException([new ValidationFailure(nameof(request.DeliveryMethod), "Mağazadan teslim seçeneği kapalı.")]);
+        }
+
+        // Kargolu siparişe firmanın varsayılan (aktif) taşıyıcısı atanır; panelden sevk öncesi değiştirilebilir.
+        var carrierId = pickup
+            ? null
+            : await _context.Carriers.AsNoTracking()
+                .Where(carrier => carrier.CompanyId == companyId && carrier.IsActive && carrier.IsDefault)
+                .Select(carrier => (int?)carrier.Id)
+                .FirstOrDefaultAsync(cancellationToken);
+        var shipping = !pickup && company.B2CFreeShippingThreshold > 0 && created.Total < company.B2CFreeShippingThreshold
             ? company.B2CShippingFee
             : 0m;
         var discount = 0m;
@@ -214,6 +231,8 @@ public class CheckoutStorefrontCommandHandler : IRequestHandler<CheckoutStorefro
 
             var order = await _context.MarketplaceOrders.SingleAsync(item => item.Id == created.Id, cancellationToken);
             order.ShippingFee = shipping;
+            order.DeliveryMethod = request.DeliveryMethod;
+            order.CarrierId = carrierId;
             order.PaymentMethod = string.IsNullOrWhiteSpace(request.PaymentMethod) ? null : request.PaymentMethod.Trim();
             order.CouponCode = coupon?.Code;
             order.DiscountAmount = discount;

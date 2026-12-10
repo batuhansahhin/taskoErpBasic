@@ -1,3 +1,4 @@
+using Tasko.Application.Sales.Storefront.Carriers;
 using Tasko.Application.Common;
 using Tasko.Application.Common.Interfaces;
 using Tasko.Application.Sales.Storefront.Commands.BulkUpdateB2CCatalog;
@@ -44,6 +45,10 @@ public class B2CAdmin : IEndpointGroup
         groupBuilder.MapGet(GetB2CCustomers, "customers");
         groupBuilder.MapGet(GetB2COrders, "orders");
         groupBuilder.MapPost(ConfirmB2CTransfer, "orders/{id:int}/transfer");
+        groupBuilder.MapPut(SetB2COrderCarrier, "orders/{id:int}/carrier");
+        groupBuilder.MapGet(GetCarriers, "carriers");
+        groupBuilder.MapPost(CreateCarrier, "carriers");
+        groupBuilder.MapPut(UpdateCarrier, "carriers/{id:int}");
         groupBuilder.MapPost(ResolveB2CReturnRequest, "orders/{id:int}/return-resolve");
         groupBuilder.MapGet(GetB2CCoupons, "coupons");
         groupBuilder.MapPost(CreateB2CCoupon, "coupons");
@@ -55,6 +60,30 @@ public class B2CAdmin : IEndpointGroup
         groupBuilder.MapGet(GetB2CSystemParameters, "system-parameters");
         groupBuilder.MapPut(UpdateB2CSystemParameters, "system-parameters");
         groupBuilder.MapPost(PreviewB2CIntegrationQuery, "integration-queries/preview");
+    }
+
+    public static async Task<Ok<IReadOnlyList<CarrierDto>>> GetCarriers(ISender sender)
+    {
+        return TypedResults.Ok(await sender.Send(new GetCarriersQuery()));
+    }
+
+    public static async Task<Created<CarrierDto>> CreateCarrier(ISender sender, SaveCarrierCommand command)
+    {
+        var created = await sender.Send(command with { Id = null });
+        return TypedResults.Created($"/api/B2CAdmin/carriers/{created.Id}", created);
+    }
+
+    public static async Task<Ok<CarrierDto>> UpdateCarrier(ISender sender, int id, SaveCarrierCommand command)
+    {
+        return TypedResults.Ok(await sender.Send(command with { Id = id }));
+    }
+
+    public record SetCarrierRequest(int CarrierId);
+
+    public static async Task<NoContent> SetB2COrderCarrier(ISender sender, int id, SetCarrierRequest request)
+    {
+        await sender.Send(new SetB2COrderCarrierCommand(id, request.CarrierId));
+        return TypedResults.NoContent();
     }
 
     public static async Task<Ok<B2CSystemParametersDto>> GetB2CSystemParameters(ISender sender)

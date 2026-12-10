@@ -72,6 +72,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
 
     public DbSet<B2CCoupon> B2CCoupons => Set<B2CCoupon>();
 
+    public DbSet<Carrier> Carriers => Set<Carrier>();
+
     public DbSet<B2CProductListing> B2CProductListings => Set<B2CProductListing>();
 
     public DbSet<B2CCategorySetting> B2CCategorySettings => Set<B2CCategorySetting>();

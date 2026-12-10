@@ -95,6 +95,11 @@ export function PackingLabelsPage() {
         </span>
       ) : '—',
     },
+    {
+      key: 'carrier',
+      label: 'Taşıyıcı',
+      render: label => (label.deliveryMethod === 'StorePickup' ? 'Mağazadan teslim' : label.carrierName || '—'),
+    },
     { key: 'cargo', label: 'Kargo', render: label => label.cargoTrackingCode || '—' },
   ];
 
@@ -145,6 +150,9 @@ export function PackingLabelsPage() {
           <div key={label.id} className="packing-print-group">
             <article className={`label-sheet size-${size}`}>
               <strong>{channelLabels[label.channel] ?? label.channel}</strong>
+              {(label.carrierName || label.deliveryMethod === 'StorePickup') && (
+                <span>{label.deliveryMethod === 'StorePickup' ? 'Mağazadan teslim' : label.carrierName}</span>
+              )}
               {hasGift(label) && <span className="packing-gift-badge">Hediye paketi</span>}
               <Barcode value={label.cargoTrackingCode || label.orderNumber} />
               <b>{label.cargoTrackingCode || label.orderNumber}</b>

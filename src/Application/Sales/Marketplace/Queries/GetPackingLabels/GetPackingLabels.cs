@@ -31,6 +31,11 @@ public class PackingLabelDto
 
     public string? CargoTrackingCode { get; init; }
 
+    public DeliveryMethod DeliveryMethod { get; init; }
+
+    /// <summary>Vitrin siparişinin taşıyıcısı; pazaryeri siparişinde ve mağazadan teslimde boş.</summary>
+    public string? CarrierName { get; init; }
+
     public bool WantGiftPackage { get; init; }
 
     public string? GiftNote { get; init; }
@@ -71,6 +76,8 @@ public class GetPackingLabelsQueryHandler : IRequestHandler<GetPackingLabelsQuer
                 order.City,
                 order.District,
                 order.CargoTrackingCode,
+                order.DeliveryMethod,
+                CarrierName = order.Carrier != null ? order.Carrier.Name : null,
                 order.WantGiftPackage,
                 order.GiftNote,
                 order.InvoiceType,
@@ -93,6 +100,8 @@ public class GetPackingLabelsQueryHandler : IRequestHandler<GetPackingLabelsQuer
             City = order.City,
             District = order.District,
             CargoTrackingCode = order.CargoTrackingCode,
+            DeliveryMethod = order.DeliveryMethod,
+            CarrierName = order.CarrierName,
             WantGiftPackage = order.WantGiftPackage,
             GiftNote = order.GiftNote,
             InvoiceType = order.InvoiceType,

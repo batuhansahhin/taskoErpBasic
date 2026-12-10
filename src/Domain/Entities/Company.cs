@@ -26,6 +26,9 @@ public class Company : BaseAuditableEntity
 
     public BankAccount? B2CCollectionBankAccount { get; set; }
 
+    /// <summary>Vitrinde "Mağazadan Teslim" seçeneği açık mı.</summary>
+    public bool B2CStorePickupEnabled { get; set; }
+
     public bool HideUncategorizedProducts { get; set; } = true;
 
     public bool HideOutOfStockProducts { get; set; } = true;

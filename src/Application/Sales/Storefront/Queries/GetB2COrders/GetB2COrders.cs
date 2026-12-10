@@ -32,6 +32,14 @@ public class B2COrderDto
 
     public string? CargoTrackingCode { get; init; }
 
+    public DeliveryMethod DeliveryMethod { get; init; }
+
+    public int? CarrierId { get; init; }
+
+    public string? CarrierName { get; init; }
+
+    public string? TrackingUrl { get; init; }
+
     public bool WantGiftPackage { get; init; }
 
     public string? GiftNote { get; init; }
@@ -68,6 +76,7 @@ public class GetB2COrdersQueryHandler : IRequestHandler<GetB2COrdersQuery, IRead
         var rows = await _context.MarketplaceOrders.AsNoTracking()
             .Include(order => order.StockDocument)
             .Include(order => order.Lines)
+            .Include(order => order.Carrier)
             .Where(order => order.CompanyId == companyId && order.Channel == SalesChannel.B2C)
             .ToListAsync(cancellationToken);
 
@@ -97,6 +106,10 @@ internal static class B2COrderMap
             TransferReceived = order.TransferReceived,
             Status = order.Status,
             CargoTrackingCode = order.CargoTrackingCode,
+            DeliveryMethod = order.DeliveryMethod,
+            CarrierId = order.CarrierId,
+            CarrierName = order.Carrier?.Name,
+            TrackingUrl = order.Carrier?.TrackingUrl(order.CargoTrackingCode),
             WantGiftPackage = order.WantGiftPackage,
             GiftNote = order.GiftNote,
             InvoiceType = order.InvoiceType,
