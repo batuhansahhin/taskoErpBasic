@@ -25,7 +25,36 @@ public record EArchiveDraft(
     string CustomerName,
     decimal Total,
     IReadOnlyList<EArchiveDraftLine> Lines,
-    string? ReferenceInvoiceNo = null);
+    string? ReferenceInvoiceNo = null)
+{
+    /// <summary>Alıcının VKN (10 hane) veya TCKN (11 hane) numarası; bilinmiyorsa nihai tüketici numarası.</summary>
+    public string ReceiverTaxNumber { get; init; } = EArchiveInternetSale.FinalConsumerTaxNumber;
+
+    /// <summary>İnternet üzerinden yapılan satışta (vitrin, pazaryeri) faturaya eklenen zorunlu bilgiler; mağaza satışında boştur.</summary>
+    public EArchiveInternetSale? InternetSale { get; init; }
+}
+
+/// <summary>E-arşiv internet satışı bilgileri: satış adresi, ödeme şekli ve tarihi, taşıyıcı ve sevk tarihi.</summary>
+public record EArchiveInternetSale(
+    string WebAddress,
+    string PaymentMethod,
+    DateOnly PaymentDate,
+    string? CarrierName,
+    string? CarrierTaxNumber,
+    DateOnly DespatchDate)
+{
+    public const string FinalConsumerTaxNumber = "11111111111";
+
+    public const string Statement = "Bu satış internet üzerinden yapılmıştır.";
+
+    public const string CardPayment = "KREDIKARTI/BANKAKARTI";
+
+    public const string TransferPayment = "EFT/HAVALE";
+
+    public const string CashOnDeliveryPayment = "KAPIDAODEME";
+
+    public const string IntermediaryPayment = "ODEMEARACISI";
+}
 
 public record EArchiveCancellation(string InvoiceNo, string DocumentNo, string? Reason);
 

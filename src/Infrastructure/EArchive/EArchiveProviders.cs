@@ -127,6 +127,20 @@ public abstract class EArchiveProviderBase : IEArchiveInvoiceProvider
             total = draft.Total,
             // İade belgesinde bağlı satış faturasının numarası (Sprint 9.2).
             referenceInvoiceNo = draft.ReferenceInvoiceNo,
+            receiverTaxNumber = draft.ReceiverTaxNumber,
+            // İnternet satışı bilgileri; alan adları sağlayıcının gerçek sözleşmesine göre doğrulanmadı.
+            internetSale = draft.InternetSale is { } sale
+                ? new
+                {
+                    webAddress = sale.WebAddress,
+                    paymentMethod = sale.PaymentMethod,
+                    paymentDate = sale.PaymentDate.ToString("yyyy-MM-dd"),
+                    carrierName = sale.CarrierName,
+                    carrierTaxNumber = sale.CarrierTaxNumber,
+                    despatchDate = sale.DespatchDate.ToString("yyyy-MM-dd"),
+                    note = EArchiveInternetSale.Statement
+                }
+                : null,
             lines = draft.Lines.Select(line => new { name = line.Name, quantity = line.Quantity, unitPrice = line.UnitPrice })
         };
         var body = await SendAsync(account, Url(account), payload, cancellationToken);

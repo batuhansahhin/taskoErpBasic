@@ -491,6 +491,7 @@ public class CarrierConfiguration : IEntityTypeConfiguration<Carrier>
         builder.ToTable("Carrier");
         builder.Property(carrier => carrier.Name).HasMaxLength(80).IsRequired();
         builder.Property(carrier => carrier.TrackingUrlTemplate).HasMaxLength(300);
+        builder.Property(carrier => carrier.TaxNumber).HasMaxLength(11);
         builder.HasIndex(carrier => new { carrier.CompanyId, carrier.Name }).IsUnique();
     }
 }
@@ -560,6 +561,7 @@ public class B2CIntegrationConfigConfiguration : IEntityTypeConfiguration<B2CInt
         builder.Property(item => item.ApiKeyHash).HasMaxLength(64);
         builder.Property(item => item.ApiKeyLast4).HasMaxLength(4);
         builder.Property(item => item.WebhookUrl).HasMaxLength(500);
+        builder.Property(item => item.StorefrontUrl).HasMaxLength(200);
         builder.Property(item => item.SyncIntervalMinutes).HasDefaultValue(60);
         builder.Ignore(item => item.AutoCreateListingForNewProducts);
         builder.Property(item => item.HideUncategorizedProducts).HasDefaultValue(true);

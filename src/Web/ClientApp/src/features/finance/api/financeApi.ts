@@ -200,6 +200,10 @@ export type EArchivePoolItem = {
   sourceDocumentNo?: string | null;
   sourceInvoiceNo?: string | null;
   cancelledInvoiceNo?: string | null;
+  /** Son fatura kesme günü: teslimden itibaren 7 gün. */
+  invoiceDueDate: string;
+  /** Faturalanmamış ve son fatura kesme günü geçmiş. */
+  isOverdue: boolean;
 };
 
 export type IssuedEArchiveInvoice = {

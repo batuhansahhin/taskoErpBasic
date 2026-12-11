@@ -40,15 +40,23 @@ public class EArchivePoolItemDto
 
     /// <summary>Daha önce iptal edilen fatura numarası (yeniden faturalanacak belge).</summary>
     public string? CancelledInvoiceNo { get; init; }
+
+    /// <summary>Son fatura kesme günü: teslimden (işlenme günü) itibaren 7 gün.</summary>
+    public DateOnly InvoiceDueDate { get; init; }
+
+    /// <summary>Faturalanmamış ve son fatura kesme günü geçmiş.</summary>
+    public bool IsOverdue { get; init; }
 }
 
 public class GetEArchivePoolQueryHandler : IRequestHandler<GetEArchivePoolQuery, IReadOnlyList<EArchivePoolItemDto>>
 {
     private readonly IApplicationDbContext _context;
+    private readonly TimeProvider _timeProvider;
 
-    public GetEArchivePoolQueryHandler(IApplicationDbContext context)
+    public GetEArchivePoolQueryHandler(IApplicationDbContext context, TimeProvider timeProvider)
     {
         _context = context;
+        _timeProvider = timeProvider;
     }
 
     public async Task<IReadOnlyList<EArchivePoolItemDto>> Handle(GetEArchivePoolQuery request, CancellationToken cancellationToken)
@@ -70,7 +78,8 @@ public class GetEArchivePoolQueryHandler : IRequestHandler<GetEArchivePoolQuery,
                 document.EArchiveProvider,
                 document.CancelledInvoiceNo,
                 document.CustomerId,
-                document.SourceDocumentId
+                document.SourceDocumentId,
+                document.PostedAt
             })
             .ToListAsync(cancellationToken);
 
@@ -99,8 +108,10 @@ public class GetEArchivePoolQueryHandler : IRequestHandler<GetEArchivePoolQuery,
             .GroupBy(line => line.StockDocumentId)
             .ToDictionary(group => group.Key, group => group.Sum(line => line.Quantity * line.UnitPrice));
 
+        var today = EArchiveDocuments.TurkeyDate(_timeProvider.GetUtcNow());
         return rows.Select(row =>
         {
+            var dueDate = EArchiveDocuments.DeliveryDate(row.PostedAt, row.DocumentDate).AddDays(EArchiveDocuments.InvoiceDueDays);
             var saleId = row.DocumentType == StockDocumentType.ReturnIn ? row.SourceDocumentId : row.Id;
             var order = saleId is int id && orders.TryGetValue(id, out var found) ? found : null;
             var source = row.SourceDocumentId is int sourceId && sources.TryGetValue(sourceId, out var linked) ? linked : null;
@@ -123,7 +134,9 @@ public class GetEArchivePoolQueryHandler : IRequestHandler<GetEArchivePoolQuery,
                     && row.InvoiceNo.StartsWith("EA-DEMO-", StringComparison.OrdinalIgnoreCase),
                 SourceDocumentNo = source?.DocumentNo,
                 SourceInvoiceNo = source?.InvoiceNo,
-                CancelledInvoiceNo = row.CancelledInvoiceNo
+                CancelledInvoiceNo = row.CancelledInvoiceNo,
+                InvoiceDueDate = dueDate,
+                IsOverdue = !row.IsInvoiced && today > dueDate
             };
         }).ToList();
     }

@@ -8,7 +8,7 @@ using ValidationException = Tasko.Application.Common.Exceptions.ValidationExcept
 
 namespace Tasko.Application.Sales.Storefront.Carriers;
 
-public record CarrierDto(int Id, string Name, string? TrackingUrlTemplate, bool IsActive, bool IsDefault);
+public record CarrierDto(int Id, string Name, string? TrackingUrlTemplate, bool IsActive, bool IsDefault, string? TaxNumber = null);
 
 [Authorize(Roles = RoleSets.Channels)]
 public record GetCarriersQuery : IRequest<IReadOnlyList<CarrierDto>>;
@@ -22,6 +22,9 @@ public record SaveCarrierCommand : IRequest<CarrierDto>
     public string Name { get; init; } = string.Empty;
 
     public string? TrackingUrlTemplate { get; init; }
+
+    /// <summary>E-arşiv internet satışı faturası için VKN (10 hane) veya TCKN (11 hane).</summary>
+    public string? TaxNumber { get; init; }
 
     public bool IsActive { get; init; } = true;
 
@@ -43,6 +46,9 @@ public class SaveCarrierCommandValidator : AbstractValidator<SaveCarrierCommand>
                     && uri.Scheme is "http" or "https"
                     && value.Contains(Carrier.TrackingCodeToken, StringComparison.Ordinal)))
             .WithMessage($"Takip linki http(s) ile başlamalı ve {Carrier.TrackingCodeToken} içermeli.");
+        RuleFor(command => command.TaxNumber)
+            .Must(value => string.IsNullOrWhiteSpace(value) || (value.Trim() is { Length: 10 or 11 } trimmed && trimmed.All(char.IsAsciiDigit)))
+            .WithMessage("Taşıyıcı VKN 10, TCKN 11 haneli ve yalnız rakam olmalı.");
         RuleFor(command => command.IsDefault).Must((command, isDefault) => !isDefault || command.IsActive)
             .WithMessage("Pasif taşıyıcı varsayılan olamaz.");
     }
@@ -64,7 +70,7 @@ public class GetCarriersQueryHandler : IRequestHandler<GetCarriersQuery, IReadOn
             .Where(carrier => carrier.CompanyId == companyId)
             .OrderByDescending(carrier => carrier.IsDefault)
             .ThenBy(carrier => carrier.Name)
-            .Select(carrier => new CarrierDto(carrier.Id, carrier.Name, carrier.TrackingUrlTemplate, carrier.IsActive, carrier.IsDefault))
+            .Select(carrier => new CarrierDto(carrier.Id, carrier.Name, carrier.TrackingUrlTemplate, carrier.IsActive, carrier.IsDefault, carrier.TaxNumber))
             .ToListAsync(cancellationToken);
     }
 }
@@ -101,6 +107,7 @@ public class SaveCarrierCommandHandler : IRequestHandler<SaveCarrierCommand, Car
 
         carrier.Name = name;
         carrier.TrackingUrlTemplate = string.IsNullOrWhiteSpace(request.TrackingUrlTemplate) ? null : request.TrackingUrlTemplate.Trim();
+        carrier.TaxNumber = string.IsNullOrWhiteSpace(request.TaxNumber) ? null : request.TaxNumber.Trim();
         carrier.IsActive = request.IsActive;
         carrier.IsDefault = request.IsDefault;
         if (request.IsDefault)
@@ -112,7 +119,7 @@ public class SaveCarrierCommandHandler : IRequestHandler<SaveCarrierCommand, Car
         }
 
         await _context.SaveChangesAsync(cancellationToken);
-        return new CarrierDto(carrier.Id, carrier.Name, carrier.TrackingUrlTemplate, carrier.IsActive, carrier.IsDefault);
+        return new CarrierDto(carrier.Id, carrier.Name, carrier.TrackingUrlTemplate, carrier.IsActive, carrier.IsDefault, carrier.TaxNumber);
     }
 }
 

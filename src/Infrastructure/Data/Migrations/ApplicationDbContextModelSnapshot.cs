@@ -382,6 +382,10 @@ namespace Tasko.Infrastructure.Data.Migrations
                         .HasColumnType("int")
                         .HasDefaultValue(0);
 
+                    b.Property<string>("StorefrontUrl")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
                     b.Property<int>("SyncIntervalMinutes")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int")
@@ -892,6 +896,10 @@ namespace Tasko.Infrastructure.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(80)
                         .HasColumnType("nvarchar(80)");
+
+                    b.Property<string>("TaxNumber")
+                        .HasMaxLength(11)
+                        .HasColumnType("nvarchar(11)");
 
                     b.Property<string>("TrackingUrlTemplate")
                         .HasMaxLength(300)

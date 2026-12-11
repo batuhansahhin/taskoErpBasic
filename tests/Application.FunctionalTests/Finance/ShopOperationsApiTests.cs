@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text;
+using System.Text.Json.Nodes;
 using Tasko.Application.Finance.EArchive.Queries.GetEArchivePool;
 using Tasko.Application.Parties.Customers.Commands.CreateCustomer;
 using Tasko.Application.Sales.Returns;
@@ -12,6 +13,7 @@ using Tasko.Application.Sales.ChannelPrices.Commands.SaveChannelPrices;
 using Tasko.Application.Sales.Marketplace.Commands.IngestMarketplaceOrder;
 using Tasko.Application.Sales.Marketplace.Commands.UpsertMarketplaceMapping;
 using Tasko.Application.Sales.Marketplace.Queries.GetPackingLabels;
+using Tasko.Domain.Entities;
 using Tasko.Domain.Enums;
 using Tasko.Infrastructure.Data;
 using Tasko.Infrastructure.EArchive;
@@ -107,7 +109,12 @@ public class ShopOperationsApiTests
         body.ShouldContain("EAR0009");
         _factory.Stub.Calls.Count.ShouldBe(1);
         _factory.Stub.Calls[0].Uri.ShouldContain("/integration/invoice/sellers/555001/earchive");
-        _factory.Stub.Calls[0].Body.ShouldNotBeNull().ShouldContain(document.DocumentNo);
+        var sent = _factory.Stub.Calls[0].Body.ShouldNotBeNull();
+        sent.ShouldContain(document.DocumentNo);
+        sent.ShouldContain("\"receiverTaxNumber\":\"11111111111\"");
+        sent.ShouldContain("\"webAddress\":\"https://www.trendyol.com\"");
+        sent.ShouldContain("\"paymentMethod\":\"ODEMEARACISI\"");
+        sent.ShouldContain("\"carrierTaxNumber\":null");
 
         using (var scope = _factory.Services.CreateScope())
         {
@@ -201,6 +208,112 @@ public class ShopOperationsApiTests
         (await Pool(admin, invoiced: true)).ShouldBeEmpty();
         (await Issue(admin, sale.Id)).StatusCode.ShouldBe(HttpStatusCode.OK);
         (await Pool(admin, invoiced: true)).ShouldHaveSingleItem().InvoiceNo.ShouldBe("EAR0011");
+    }
+
+    [Test]
+    public async Task StorefrontInvoiceCarriesInternetSaleDetailsAndNeedsUrlAndCarrierTaxNumber()
+    {
+        using var client = await LoginAsync();
+        var documentId = await ShippedSaleAsync(client, "TY-EAR-WEB");
+        int carrierId;
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var order = db.MarketplaceOrders.Single(item => item.StockDocumentId == documentId);
+            var carrier = new Carrier { CompanyId = order.CompanyId, Name = "Deneme Kargo" };
+            db.Carriers.Add(carrier);
+            await db.SaveChangesAsync();
+            // Vitrin siparişi gibi: kargolu, kartla ödenmiş, kurumsal faturalı.
+            order.Channel = SalesChannel.B2C;
+            order.DeliveryMethod = DeliveryMethod.Cargo;
+            order.CarrierId = carrier.Id;
+            order.PaymentMethod = "Kredi Kartı";
+            order.SaleRecordedAt = new DateTimeOffset(2026, 12, 5, 22, 30, 0, TimeSpan.Zero);
+            order.TaxId = "9876543210";
+            await db.SaveChangesAsync();
+            carrierId = carrier.Id;
+        }
+
+        var noUrl = await Issue(client, documentId);
+        noUrl.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await noUrl.Content.ReadAsStringAsync()).ShouldContain("vitrin web adresi");
+
+        var parameters = (await client.GetFromJsonAsync<JsonObject>("/api/B2CAdmin/system-parameters"))!;
+        parameters["storefrontUrl"] = "ftp://magaza";
+        (await client.PutAsJsonAsync("/api/B2CAdmin/system-parameters", parameters)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        parameters["storefrontUrl"] = "https://www.deneme-magaza.com.tr";
+        (await client.PutAsJsonAsync("/api/B2CAdmin/system-parameters", parameters)).StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        var noCarrierTax = await Issue(client, documentId);
+        noCarrierTax.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await noCarrierTax.Content.ReadAsStringAsync()).ShouldContain("Deneme Kargo taşıyıcısının VKN/TCKN");
+        _factory.Stub.Calls.ShouldBeEmpty();
+
+        (await client.PutAsJsonAsync($"/api/B2CAdmin/carriers/{carrierId}", new { id = carrierId, name = "Deneme Kargo", taxNumber = "12AB", isActive = true }))
+            .StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await client.PutAsJsonAsync($"/api/B2CAdmin/carriers/{carrierId}", new { id = carrierId, name = "Deneme Kargo", taxNumber = "1234567890", isActive = true }))
+            .StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        var issued = await Issue(client, documentId);
+        issued.StatusCode.ShouldBe(HttpStatusCode.OK, await issued.Content.ReadAsStringAsync());
+        var sent = _factory.Stub.Calls.ShouldHaveSingleItem().Body.ShouldNotBeNull();
+        sent.ShouldContain("\"receiverTaxNumber\":\"9876543210\"");
+        sent.ShouldContain("\"webAddress\":\"https://www.deneme-magaza.com.tr\"");
+        sent.ShouldContain("\"paymentMethod\":\"KREDIKARTI/BANKAKARTI\"");
+        // Ödeme anı Türkiye saatiyle ertesi gün (UTC 22:30 = 01:30).
+        sent.ShouldContain("\"paymentDate\":\"2026-12-06\"");
+        sent.ShouldContain("\"carrierName\":\"Deneme Kargo\"");
+        sent.ShouldContain("\"carrierTaxNumber\":\"1234567890\"");
+        sent.ShouldContain("\"note\":\"Bu sat");
+    }
+
+    [Test]
+    public async Task PoolFlagsSalesNotInvoicedWithinSevenDaysOfDelivery()
+    {
+        using var client = await LoginAsync();
+        var documentId = await ShippedSaleAsync(client, "TY-EAR-LATE");
+        (await Pool(client, invoiced: false)).Single(item => item.Id == documentId).IsOverdue.ShouldBeFalse();
+
+        var shippedAt = DateTimeOffset.UtcNow.AddDays(-10);
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var document = db.StockDocuments.Single(item => item.Id == documentId);
+            db.Entry(document).Property(item => item.PostedAt).CurrentValue = shippedAt;
+            await db.SaveChangesAsync();
+        }
+
+        var late = (await Pool(client, invoiced: false)).Single(item => item.Id == documentId);
+        late.IsOverdue.ShouldBeTrue();
+        late.InvoiceDueDate.ShouldBe(DateOnly.FromDateTime(shippedAt.ToOffset(TimeSpan.FromHours(3)).DateTime).AddDays(7));
+    }
+
+    /// <summary>Trendyol siparişi alır, kargolar ve havuzdaki satış belgesinin kimliğini döndürür.</summary>
+    private static async Task<int> ShippedSaleAsync(HttpClient client, string orderNumber)
+    {
+        var lookups = await client.GetFromJsonAsync<StockEntryLookupsDto>("/api/StockEntries/lookups");
+        var card = lookups!.StockCards[0];
+        await Receive(client, lookups.Warehouses[0].Id, card.Id);
+        (await client.PutAsJsonAsync($"/api/products/{card.Id}/channel-prices", Prices(SalesChannel.Trendyol))).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await client.PutAsJsonAsync("/api/MarketplaceMappings", new UpsertMarketplaceMappingCommand
+        {
+            StockCardId = card.Id,
+            Channel = SalesChannel.Trendyol,
+            ExternalSku = $"{orderNumber}-SKU",
+            ExternalBarcode = $"{orderNumber}-BARKOD"
+        })).StatusCode.ShouldBe(HttpStatusCode.OK);
+        var ingested = await client.PostAsJsonAsync("/api/MarketplaceOrders", new IngestMarketplaceOrderCommand
+        {
+            OrderNumber = orderNumber,
+            Channel = SalesChannel.Trendyol,
+            CustomerName = "Fatura Müşterisi",
+            Lines = [new MarketplaceOrderLineInput { ExternalBarcode = $"{orderNumber}-BARKOD", Quantity = 1m }]
+        });
+        ingested.StatusCode.ShouldBe(HttpStatusCode.Created, await ingested.Content.ReadAsStringAsync());
+        var order = await ingested.Content.ReadFromJsonAsync<MarketplaceOrderResultDto>();
+        (await client.PatchAsJsonAsync($"/api/MarketplaceOrders/{order!.Id}/status", new { status = MarketplaceOrderStatus.Shipped }))
+            .StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        return (await Pool(client, invoiced: false)).Single(item => item.DocumentType == StockDocumentType.MarketplaceSale).Id;
     }
 
     private static async Task<List<EArchivePoolItemDto>> Pool(HttpClient client, bool invoiced) =>
