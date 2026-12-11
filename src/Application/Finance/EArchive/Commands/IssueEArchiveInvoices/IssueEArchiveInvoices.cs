@@ -52,13 +52,16 @@ public class IssueEArchiveInvoicesCommandHandler : IRequestHandler<IssueEArchive
     private readonly IEnumerable<IEArchiveInvoiceProvider> _providers;
     private readonly TimeProvider _timeProvider;
     private readonly ISecretProtector _secrets;
+    private readonly IEArchiveProviderCatalog _catalog;
 
     public IssueEArchiveInvoicesCommandHandler(
         IApplicationDbContext context,
         IEnumerable<IEArchiveInvoiceProvider> providers,
         TimeProvider timeProvider,
-        ISecretProtector secrets)
+        ISecretProtector secrets,
+        IEArchiveProviderCatalog catalog)
     {
+        _catalog = catalog;
         _secrets = secrets;
         _context = context;
         _providers = providers;
@@ -68,6 +71,11 @@ public class IssueEArchiveInvoicesCommandHandler : IRequestHandler<IssueEArchive
     public async Task<IReadOnlyList<IssuedEArchiveInvoiceDto>> Handle(IssueEArchiveInvoicesCommand request, CancellationToken cancellationToken)
     {
         var companyId = await CompanyScope.RequireIdAsync(_context, cancellationToken);
+        if (!_catalog.Automatic.Contains(request.Provider))
+        {
+            throw Invalid(nameof(request.Provider), EArchiveDocuments.UnverifiedProvider);
+        }
+
         var provider = _providers.SingleOrDefault(item => item.Provider == request.Provider)
             ?? throw Invalid(nameof(request.Provider), "E-arşiv sağlayıcısı yok.");
         var connection = await EArchiveDocuments.ConnectionAsync(_context, _secrets, companyId, request.Provider, cancellationToken);

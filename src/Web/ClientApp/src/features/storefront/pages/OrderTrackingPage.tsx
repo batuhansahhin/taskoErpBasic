@@ -73,6 +73,12 @@ export function OrderTrackingPage() {
                 : <strong>{order.cargoTrackingCode}</strong>}
             </p>
           )}
+          {order.invoicePdfUrl && (
+            <p>
+              Fatura{' '}
+              <a href={order.invoicePdfUrl} target="_blank" rel="noreferrer"><strong>Faturayı görüntüle{order.invoiceNo ? ` (${order.invoiceNo})` : ''}</strong></a>
+            </p>
+          )}
           <table>
             <thead>
               <tr><th>Ürün</th><th>Adet</th><th>Birim fiyat</th></tr>

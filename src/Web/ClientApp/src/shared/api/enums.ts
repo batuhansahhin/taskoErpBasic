@@ -50,7 +50,7 @@ export type FinanceAccountKind = 'Customer' | 'Supplier' | 'Cash' | 'Bank' | 'Ex
 /** Satır tarafı: borç veya alacak (backend `FinanceSide`). */
 export type FinanceSide = 'Debit' | 'Credit';
 
-export type EArchiveProvider = 'TrendyolEFaturam' | 'Qnb' | 'Parasut';
+export type EArchiveProvider = 'TrendyolEFaturam' | 'Qnb' | 'Parasut' | 'Manual';
 
 export type MarketplaceOperationType = 'OrderPull' | 'StockPush' | 'ConnectionTest';
 

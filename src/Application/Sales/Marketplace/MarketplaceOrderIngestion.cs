@@ -217,7 +217,8 @@ public class MarketplaceOrderIngestion : IMarketplaceOrderIngestion
                         && item.WarehouseId == warehouse.Id
                         && item.StockCardId == card.Id, cancellationToken);
                 var profit = Quote(channel, balance?.AverageUnitCost ?? 0, line.Quantity);
-                document.AddLine(card.Id, line.Quantity, balance?.AverageUnitCost ?? 0, unitPrice, profit.SealedDeduction, profit.NetProfit);
+                // KDV oranı kanal fiyatından (yoksa kart satış KDV'si) satıra yazılır; e-arşiv faturası bu orandan kesilir.
+                document.AddLine(card.Id, line.Quantity, balance?.AverageUnitCost ?? 0, unitPrice, profit.SealedDeduction, profit.NetProfit, vatRate: channel.VatRate);
             }
 
             orderLines.Add(new MarketplaceOrderLine
@@ -328,7 +329,7 @@ public class MarketplaceOrderIngestion : IMarketplaceOrderIngestion
             var unitPrice = index == 0 ? saleTotal / quantity : 0;
             var deduction = index == 0 ? profit.SealedDeduction : 0;
             var netProfit = index == 0 ? profit.NetProfit : 0;
-            document.AddLine(item.ComponentStockCardId, quantity, unitCost, unitPrice, deduction, netProfit);
+            document.AddLine(item.ComponentStockCardId, quantity, unitCost, unitPrice, deduction, netProfit, vatRate: channel.VatRate);
         }
     }
 

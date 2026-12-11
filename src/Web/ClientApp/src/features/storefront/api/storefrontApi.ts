@@ -121,6 +121,9 @@ export type TrackedOrder = {
   shippingFee: number;
   total: number;
   canCancel: boolean;
+  /** Kesilmiş e-arşiv faturasının numarası ve PDF linki. */
+  invoiceNo?: string | null;
+  invoicePdfUrl?: string | null;
   stages?: TrackedOrderStage[];
   lines: TrackedOrderLine[];
 };

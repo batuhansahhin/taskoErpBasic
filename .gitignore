@@ -499,3 +499,5 @@ _bmad-output/
 src/Web/wwwroot/index.html
 src/Web/wwwroot/assets/
 .serena/
+# Yuklenen e-arsiv fatura PDF dosyalari (musteri verisi, repoya girmez)
+src/Web/App_Data/

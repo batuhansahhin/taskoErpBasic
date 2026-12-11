@@ -56,6 +56,11 @@ public class StorefrontOrderTrackingDto
 
     public bool CanCancel { get; init; }
 
+    /// <summary>Siparişin e-arşiv faturası kesilmişse numarası ve anahtarlı PDF linki.</summary>
+    public string? InvoiceNo { get; init; }
+
+    public string? InvoicePdfUrl { get; init; }
+
     public IReadOnlyList<StorefrontOrderStageDto> Stages { get; init; } = [];
 
     public IReadOnlyList<StorefrontOrderLineDto> Lines { get; init; } = [];
@@ -101,6 +106,7 @@ internal static class StorefrontOrders
             .Include(item => item.Lines)
             .ThenInclude(line => line.StockCard)
             .Include(item => item.Carrier)
+            .Include(item => item.StockDocument)
             .SingleOrDefaultAsync(
                 item => item.CompanyId == companyId && item.Channel == SalesChannel.B2C && item.OrderNumber == number,
                 cancellationToken);
@@ -111,6 +117,13 @@ internal static class StorefrontOrders
 
         return order;
     }
+
+    /// <summary>Fatura yalnız kesilmiş ve PDF linki olan satışta gösterilir.</summary>
+    public static string? InvoiceNo(Domain.Entities.MarketplaceOrder order) =>
+        order.StockDocument is { IsInvoiced: true, InvoicePdfUrl: not null } document ? document.InvoiceNo : null;
+
+    public static string? InvoicePdfUrl(Domain.Entities.MarketplaceOrder order) =>
+        order.StockDocument is { IsInvoiced: true } document ? document.InvoicePdfUrl : null;
 
     public static StorefrontOrderTrackingDto ToTracking(Domain.Entities.MarketplaceOrder order)
     {
@@ -127,6 +140,8 @@ internal static class StorefrontOrders
             ShippingFee = order.ShippingFee,
             Total = goods - order.DiscountAmount + order.ShippingFee,
             CanCancel = order.Status == MarketplaceOrderStatus.New,
+            InvoiceNo = InvoiceNo(order),
+            InvoicePdfUrl = InvoicePdfUrl(order),
             Stages = Stages(order.Status),
             Lines = order.Lines.Select(line => new StorefrontOrderLineDto
             {

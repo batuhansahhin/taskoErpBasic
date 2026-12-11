@@ -30,8 +30,11 @@ public class GetEArchiveCredentialsQueryHandler : IRequestHandler<GetEArchiveCre
 
     private readonly ISecretProtector _secrets;
 
-    public GetEArchiveCredentialsQueryHandler(IApplicationDbContext context, ISecretProtector secrets)
+    private readonly IEArchiveProviderCatalog _catalog;
+
+    public GetEArchiveCredentialsQueryHandler(IApplicationDbContext context, ISecretProtector secrets, IEArchiveProviderCatalog catalog)
     {
+        _catalog = catalog;
         _secrets = secrets;
         _context = context;
     }
@@ -43,7 +46,8 @@ public class GetEArchiveCredentialsQueryHandler : IRequestHandler<GetEArchiveCre
             .Where(item => item.CompanyId == companyId)
             .ToListAsync(cancellationToken);
 
-        return Enum.GetValues<EArchiveProvider>()
+        // Yalnız otomatik kesime açılmış (doğrulanmış) sağlayıcılar listelenir; boş liste = manuel fatura modu.
+        return _catalog.Automatic
             .Select(provider =>
             {
                 var row = rows.SingleOrDefault(item => item.Provider == provider);

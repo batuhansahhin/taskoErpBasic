@@ -35,13 +35,16 @@ public class CancelEArchiveInvoiceCommandHandler : IRequestHandler<CancelEArchiv
     private readonly IEnumerable<IEArchiveInvoiceProvider> _providers;
     private readonly ISecretProtector _secrets;
     private readonly TimeProvider _timeProvider;
+    private readonly IInvoiceFileStore _files;
 
     public CancelEArchiveInvoiceCommandHandler(
         IApplicationDbContext context,
         IEnumerable<IEArchiveInvoiceProvider> providers,
         ISecretProtector secrets,
-        TimeProvider timeProvider)
+        TimeProvider timeProvider,
+        IInvoiceFileStore files)
     {
+        _files = files;
         _context = context;
         _providers = providers;
         _secrets = secrets;
@@ -68,19 +71,30 @@ public class CancelEArchiveInvoiceCommandHandler : IRequestHandler<CancelEArchiv
             throw Invalid($"Önce iade faturalarını iptal edin: {string.Join(", ", invoicedReturns)}.");
         }
 
-        var provider = _providers.SingleOrDefault(item => item.Provider == providerKind)
-            ?? throw Invalid("E-arşiv sağlayıcısı yok.");
-        var connection = await EArchiveDocuments.ConnectionAsync(_context, _secrets, companyId, providerKind, cancellationToken);
-        try
+        if (providerKind == EArchiveProvider.Manual)
         {
-            await provider.CancelAsync(
-                new EArchiveCancellation(document.InvoiceNo, document.DocumentNo, string.IsNullOrWhiteSpace(request.Reason) ? null : request.Reason.Trim()),
-                connection,
-                cancellationToken);
+            // Fatura entegratör portalında kesildi; iptali de orada yapılır. Burada yalnız bağlantı ve PDF kaldırılır.
+            if (document.InvoicePdfToken is { } token)
+            {
+                await _files.DeleteAsync(companyId, token, cancellationToken);
+            }
         }
-        catch (InvalidOperationException ex)
+        else
         {
-            throw Invalid(ex.Message);
+            var provider = _providers.SingleOrDefault(item => item.Provider == providerKind)
+                ?? throw Invalid("E-arşiv sağlayıcısı yok.");
+            var connection = await EArchiveDocuments.ConnectionAsync(_context, _secrets, companyId, providerKind, cancellationToken);
+            try
+            {
+                await provider.CancelAsync(
+                    new EArchiveCancellation(document.InvoiceNo, document.DocumentNo, string.IsNullOrWhiteSpace(request.Reason) ? null : request.Reason.Trim()),
+                    connection,
+                    cancellationToken);
+            }
+            catch (InvalidOperationException ex)
+            {
+                throw Invalid(ex.Message);
+            }
         }
 
         document.CancelledInvoiceNo = document.InvoiceNo;
@@ -92,6 +106,8 @@ public class CancelEArchiveInvoiceCommandHandler : IRequestHandler<CancelEArchiv
         // İptal edilen faturanın ETTN'si kullanıldı; yeniden kesim yeni bir fatura ve yeni ETTN'dir.
         document.InvoiceEttn = null;
         document.InvoicePdfUrl = null;
+        document.InvoicePdfToken = null;
+        document.InvoiceDate = null;
         await _context.SaveChangesAsync(cancellationToken);
     }
 

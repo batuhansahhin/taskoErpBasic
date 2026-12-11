@@ -386,6 +386,120 @@ public class ShopOperationsApiTests
         (await clerk.GetAsync("/api/e-archive-invoices/counts")).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
     }
 
+    [Test]
+    public async Task UploadedInvoicePdfLinksTheSaleOpensWithoutLoginAndShowsInStorefrontTracking()
+    {
+        using var client = await LoginAsync();
+        var documentId = await ShippedSaleAsync(client, "TY-MAN-OK");
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var order = db.MarketplaceOrders.Single(item => item.StockDocumentId == documentId);
+            order.Channel = SalesChannel.B2C;
+            order.DeliveryMethod = DeliveryMethod.StorePickup;
+            order.Phone = "0555 111 22 33";
+            order.InvoiceType = "Kurumsal";
+            order.CompanyTitle = "Deneme Ltd.";
+            order.TaxId = "1234567890";
+            await db.SaveChangesAsync();
+        }
+
+        var details = (await client.GetFromJsonAsync<JsonObject>($"/api/e-archive-invoices/{documentId}/details"))!;
+        details["receiverKind"]!.GetValue<string>().ShouldBe("Kurumsal");
+        details["receiverName"]!.GetValue<string>().ShouldBe("Deneme Ltd.");
+        details["receiverTaxNumber"]!.GetValue<string>().ShouldBe("1234567890");
+        var line = details["lines"]!.AsArray().ShouldHaveSingleItem()!;
+        // Kanal satış satırı KDV oranını taşır (kanal fiyatında %20); fatura bu orandan kesilir.
+        line["vatRate"]!.GetValue<decimal>().ShouldBe(20m);
+        // Vitrin adresi kayıtlı değil: kullanıcı faturayı kesmeden önce uyarılır.
+        details["warning"]!.GetValue<string>().ShouldContain("vitrin web adresi");
+
+        var ettn = Guid.NewGuid();
+        var uploaded = await Attach(client, documentId, "ABC2026000000123", PdfBytes, ettn.ToString());
+        uploaded.StatusCode.ShouldBe(HttpStatusCode.OK, await uploaded.Content.ReadAsStringAsync());
+        var link = (await uploaded.Content.ReadFromJsonAsync<JsonObject>())!["pdfUrl"]!.GetValue<string>();
+        link.ShouldStartWith("/api/e-archive-invoices/pdf/");
+
+        var issued = (await PoolByStatus(client, "Issued")).ShouldHaveSingleItem();
+        issued.InvoiceNo.ShouldBe("ABC2026000000123");
+        issued.Ettn.ShouldBe(ettn);
+        issued.PdfUrl.ShouldBe(link);
+        _factory.Stub.Calls.ShouldBeEmpty();
+
+        using var anonymous = _factory.CreateClient();
+        var pdf = await anonymous.GetAsync(link);
+        pdf.StatusCode.ShouldBe(HttpStatusCode.OK);
+        pdf.Content.Headers.ContentType!.MediaType.ShouldBe("application/pdf");
+        (await pdf.Content.ReadAsByteArrayAsync()).ShouldBe(PdfBytes);
+        (await anonymous.GetAsync("/api/e-archive-invoices/pdf/" + new string('a', 64))).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+
+        var tracking = await anonymous.PostAsJsonAsync("/api/Storefront/track-order", new { orderNumber = "TY-MAN-OK", phone = "05551112233" });
+        tracking.StatusCode.ShouldBe(HttpStatusCode.OK, await tracking.Content.ReadAsStringAsync());
+        var tracked = (await tracking.Content.ReadFromJsonAsync<JsonObject>())!;
+        tracked["invoiceNo"]!.GetValue<string>().ShouldBe("ABC2026000000123");
+        tracked["invoicePdfUrl"]!.GetValue<string>().ShouldBe(link);
+
+        // Aynı belgeye ikinci fatura bağlanmaz; iptal linki kapatır ve belgeyi havuza geri bırakır.
+        (await Attach(client, documentId, "ABC2026000000124", PdfBytes)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await Cancel(client, documentId)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await anonymous.GetAsync(link)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await PoolByStatus(client, "Pending")).ShouldHaveSingleItem().Id.ShouldBe(documentId);
+        _factory.Files.Count.ShouldBe(0);
+    }
+
+    [Test]
+    public async Task UploadNeedsARealPdfAValidUniqueInvoiceNumberAndTheFinanceRole()
+    {
+        using var client = await LoginAsync();
+        var first = await ShippedSaleAsync(client, "TY-MAN-A");
+        var second = await ShippedSaleAsync(client, "TY-MAN-B");
+
+        (await Attach(client, first, "ABC2026000000001", "MZ fake exe"u8.ToArray())).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await Attach(client, first, "12345", PdfBytes)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await Attach(client, first, "ABC2026000000001", PdfBytes, "not-a-uuid")).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await Attach(client, first, "abc2026000000001", PdfBytes)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        var duplicate = await Attach(client, second, "ABC2026000000001", PdfBytes);
+        duplicate.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await duplicate.Content.ReadAsStringAsync()).ShouldContain("başka bir belgeye bağlı");
+        _factory.Files.Count.ShouldBe(1);
+
+        using var clerk = await _factory.LoginAsAsync(Roles.StockClerk);
+        (await Attach(clerk, second, "ABC2026000000002", PdfBytes)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await clerk.GetAsync($"/api/e-archive-invoices/{second}/details")).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+    }
+
+    [Test]
+    public async Task UnverifiedProvidersAreClosedUntilEnabled()
+    {
+        await using var plain = new SqliteApiFactory();
+        using var client = await plain.LoginAsAsync(Roles.Administrator);
+        (await client.GetFromJsonAsync<List<JsonObject>>("/api/e-archive-invoices/credentials")).ShouldNotBeNull().ShouldBeEmpty();
+        var save = await client.PutAsJsonAsync("/api/e-archive-invoices/credentials", new { provider = "Parasut", baseUrl = "https://api.example", apiKey = "k", apiSecret = "s", companyOrSupplierId = "1" });
+        save.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await save.Content.ReadAsStringAsync()).ShouldContain("henüz doğrulanmadı");
+        var issue = await client.PostAsJsonAsync("/api/e-archive-invoices", new { provider = "TrendyolEFaturam", documentIds = new[] { 1 } });
+        issue.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await issue.Content.ReadAsStringAsync()).ShouldContain("henüz doğrulanmadı");
+    }
+
+    private static readonly byte[] PdfBytes = "%PDF-1.4\n%deneme fatura\n%%EOF\n"u8.ToArray();
+
+    private static async Task<HttpResponseMessage> Attach(HttpClient client, int documentId, string invoiceNo, byte[] file, string? ettn = null)
+    {
+        using var form = new MultipartFormDataContent();
+        form.Add(new StringContent(invoiceNo), "invoiceNo");
+        form.Add(new StringContent("2026-12-11"), "invoiceDate");
+        if (ettn is not null)
+        {
+            form.Add(new StringContent(ettn), "ettn");
+        }
+
+        var content = new ByteArrayContent(file);
+        content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/pdf");
+        form.Add(content, "file", "fatura.pdf");
+        return await client.PostAsync($"/api/e-archive-invoices/{documentId}/external-invoice", form);
+    }
+
     private static async Task<IssuedEArchiveInvoiceDto> IssueResult(HttpClient client, int documentId)
     {
         var response = await Issue(client, documentId);
@@ -442,9 +556,23 @@ public class ShopOperationsApiTests
     }
 }
 
-public sealed class ShopOperationsFactory : SqliteApiFactory
+/// <summary>Otomatik e-arşiv sağlayıcıları açık fabrika (stub'lı sözleşme testleri için).</summary>
+public class EArchiveEnabledFactory : SqliteApiFactory
+{
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        base.ConfigureWebHost(builder);
+        builder.UseSetting("EArchive:EnabledProviders:0", "TrendyolEFaturam");
+        builder.UseSetting("EArchive:EnabledProviders:1", "Qnb");
+        builder.UseSetting("EArchive:EnabledProviders:2", "Parasut");
+    }
+}
+
+public sealed class ShopOperationsFactory : EArchiveEnabledFactory
 {
     public EArchiveStub Stub { get; } = new();
+
+    public InMemoryInvoiceFileStore Files { get; } = new();
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -456,7 +584,31 @@ public sealed class ShopOperationsFactory : SqliteApiFactory
         {
             services.AddHttpClient(TrendyolEArchiveProvider.HttpClientName)
                 .ConfigurePrimaryHttpMessageHandler(() => Stub);
+            services.AddSingleton<Tasko.Application.Common.Interfaces.IInvoiceFileStore>(Files);
         });
+    }
+}
+
+public sealed class InMemoryInvoiceFileStore : Tasko.Application.Common.Interfaces.IInvoiceFileStore
+{
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, byte[]> _files = new();
+
+    public int Count => _files.Count;
+
+    public async Task SaveAsync(int companyId, string token, Stream content, CancellationToken cancellationToken)
+    {
+        using var buffer = new MemoryStream();
+        await content.CopyToAsync(buffer, cancellationToken);
+        _files[$"{companyId}/{token}"] = buffer.ToArray();
+    }
+
+    public Task<Stream?> OpenAsync(int companyId, string token, CancellationToken cancellationToken) =>
+        Task.FromResult<Stream?>(_files.TryGetValue($"{companyId}/{token}", out var bytes) ? new MemoryStream(bytes) : null);
+
+    public Task DeleteAsync(int companyId, string token, CancellationToken cancellationToken)
+    {
+        _files.TryRemove($"{companyId}/{token}", out _);
+        return Task.CompletedTask;
     }
 }
 

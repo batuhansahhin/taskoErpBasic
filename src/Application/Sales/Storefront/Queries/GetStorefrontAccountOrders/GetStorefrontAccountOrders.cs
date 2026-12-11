@@ -60,6 +60,11 @@ public class StorefrontAccountOrderDto
 
     public bool CanCancel { get; init; }
 
+    /// <summary>Siparişin e-arşiv faturası kesilmişse numarası ve anahtarlı PDF linki.</summary>
+    public string? InvoiceNo { get; init; }
+
+    public string? InvoicePdfUrl { get; init; }
+
     public IReadOnlyList<StorefrontOrderStageDto> Stages { get; init; } = [];
 
     public IReadOnlyList<StorefrontAccountOrderLineDto> Lines { get; init; } = [];
@@ -123,6 +128,8 @@ internal static class StorefrontAccountOrders
             DiscountAmount = order.DiscountAmount,
             Total = goods - order.DiscountAmount + order.ShippingFee,
             CanCancel = order.Status == MarketplaceOrderStatus.New,
+            InvoiceNo = StorefrontOrders.InvoiceNo(order),
+            InvoicePdfUrl = StorefrontOrders.InvoicePdfUrl(order),
             Stages = StorefrontOrders.Stages(order.Status),
             Lines = order.Lines.Select(line => new StorefrontAccountOrderLineDto
             {
