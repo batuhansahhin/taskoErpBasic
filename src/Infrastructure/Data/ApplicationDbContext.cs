@@ -4,6 +4,7 @@ using Tasko.Domain.Entities;
 using Tasko.Infrastructure.Identity;
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Microsoft.EntityFrameworkCore;
 
 namespace Tasko.Infrastructure.Data;
@@ -104,6 +105,10 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
 
     public DbSet<ExpenseCard> ExpenseCards => Set<ExpenseCard>();
 
+    public DbSet<SystemLog> SystemLogs => Set<SystemLog>();
+
+    public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+
 
 
     /// <summary>
@@ -131,5 +136,14 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
     {
         base.OnModelCreating(builder);
         builder.ApplyConfigurationsFromAssembly(Assembly.GetExecutingAssembly());
+
+        // SQLite DateTimeOffset karşılaştırmasını çeviremez: log tarihleri yalnız SQLite'ta tick olarak saklanır
+        // (tarih filtresi ve saklama süresi temizliği). SQL Server şeması ve migration'lar değişmez.
+        if (Database.IsSqlite())
+        {
+            var ticks = new DateTimeOffsetToBinaryConverter();
+            builder.Entity<SystemLog>().Property(log => log.CreatedAt).HasConversion(ticks);
+            builder.Entity<AuditLog>().Property(log => log.CreatedAt).HasConversion(ticks);
+        }
     }
 }

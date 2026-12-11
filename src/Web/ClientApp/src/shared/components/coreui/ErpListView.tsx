@@ -23,6 +23,7 @@ import {
 } from '@coreui/react';
 import { ArrowDown, ArrowUp, ArrowUpDown, Columns3, Download, RotateCcw, Search, SlidersHorizontal, X } from 'lucide-react';
 import { isStringArray, readPreference, removePreference, writePreference } from '../../storage/preferences';
+import { recordExport } from '../../api/exportAuditApi';
 import { ErpFilterColumnDrawer } from './ErpFilterColumnDrawer';
 import { ErpPageHeader } from './ErpPageHeader';
 import { ErpPaginationBar } from './ErpPaginationBar';
@@ -311,7 +312,7 @@ export function ErpListView<T>({
     latestSelection.current.notify?.(latestSelection.current.rows);
   }, [selectionSignature]);
 
-  const exportRowsToCsv = (targetRows: T[]) => {
+  const exportRowsToCsv = (targetRows: T[], scope: string) => {
     if (targetRows.length === 0) return;
     const readCell = (col: ErpListColumn<T>, row: T): string => {
       if (col.exportValue) {
@@ -340,6 +341,13 @@ export function ErpListView<T>({
     link.download = `${baseName}.csv`;
     link.click();
     URL.revokeObjectURL(url);
+    void recordExport({
+      screen: storageKey,
+      label: `${baseName}.csv`,
+      rowCount: targetRows.length,
+      scope,
+      filters: [searchValue.trim() ? `Arama: ${searchValue.trim()}` : '', ...activeFilters.map(chip => chip.label)].filter(Boolean).join(' · ') || undefined,
+    });
   };
 
   return (
@@ -381,7 +389,7 @@ export function ErpListView<T>({
                     as="button"
                     type="button"
                     disabled={shownRows.length === 0}
-                    onClick={() => exportRowsToCsv(shownRows)}
+                    onClick={() => exportRowsToCsv(shownRows, 'Tüm kayıtlar')}
                   >
                     Tüm kayıtları çıkar ({shownRows.length} kayıt)
                   </CDropdownItem>
@@ -389,7 +397,7 @@ export function ErpListView<T>({
                     as="button"
                     type="button"
                     disabled={selectedRows.length === 0}
-                    onClick={() => exportRowsToCsv(selectedRows)}
+                    onClick={() => exportRowsToCsv(selectedRows, 'Seçili kayıtlar')}
                   >
                     Seçili kayıtları çıkar ({selectedRows.length} kayıt)
                   </CDropdownItem>

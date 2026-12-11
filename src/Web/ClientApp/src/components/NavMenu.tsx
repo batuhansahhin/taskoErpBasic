@@ -135,7 +135,7 @@ export function NavMenu({ collapsed = false, onToggleCollapse }: NavMenuProps = 
                   <small className="text-body-secondary">{email || 'Oturum açık'}</small>
                 </CDropdownHeader>
                 {isAdmin && (
-                  <CDropdownItem as={Link} to={panelPath('/firma/sirket')}>
+                  <CDropdownItem as={Link} to={panelPath('/ayarlar/sirket')}>
                     <span className="d-inline-flex align-items-center gap-2">
                       <Building2 size={15} aria-hidden="true" /> Şirket Bilgileri
                     </span>

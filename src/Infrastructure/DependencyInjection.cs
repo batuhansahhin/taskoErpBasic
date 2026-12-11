@@ -7,7 +7,10 @@ using Tasko.Infrastructure.Marketplaces;
 using Tasko.Infrastructure.Orders;
 using Tasko.Infrastructure.Payments;
 using Tasko.Infrastructure.Sales;
+using Tasko.Application.Common.Logging;
 using Tasko.Infrastructure.Data.Interceptors;
+using Tasko.Infrastructure.Logging;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Tasko.Infrastructure.Identity;
 using Tasko.Infrastructure.Inventory;
 using Microsoft.AspNetCore.Authentication;
@@ -30,6 +33,15 @@ public static class DependencyInjection
 
         builder.Services.AddScoped<ISaveChangesInterceptor, AuditableEntityInterceptor>();
         builder.Services.AddScoped<ISaveChangesInterceptor, DispatchDomainEventsInterceptor>();
+        // Sistem logları ve işlem geçmişi: yazıcılar taze scope kullanır, yakalayıcı commit sonrası yazar.
+        builder.Services.TryAddScoped<IAuditContext, NullAuditContext>();
+        builder.Services.AddSingleton<ISystemLogWriter, EfSystemLogWriter>();
+        builder.Services.AddScoped<AuditTrail>();
+        builder.Services.AddScoped<IAuditTrail>(provider => provider.GetRequiredService<AuditTrail>());
+        builder.Services.AddScoped<ISaveChangesInterceptor, AuditTrailInterceptor>();
+        builder.Services.Configure<SystemLogCleanupOptions>(builder.Configuration.GetSection(SystemLogCleanupOptions.SectionName));
+        builder.Services.AddSingleton<LogCleanupBackgroundService>();
+        builder.Services.AddHostedService(provider => provider.GetRequiredService<LogCleanupBackgroundService>());
 
         var provider = builder.Configuration["Database:Provider"] ?? "SqlServer";
         var useSqlite = string.Equals(provider, "Sqlite", StringComparison.OrdinalIgnoreCase);

@@ -40,6 +40,8 @@ app.UseFileServer();
 app.MapOpenApi();
 app.MapScalarApiReference();
 
+// Hata fırlatmadan dönen uyarı yanıtlarını yazar; hata yakalayıcının dışında durur ki onun yanıtını da görsün.
+app.UseMiddleware<BusinessRuleResponseLoggingMiddleware>();
 app.UseExceptionHandler(options => { });
 
 app.UseAuthentication();

@@ -94,6 +94,10 @@ public interface IApplicationDbContext
 
     DbSet<ExpenseCard> ExpenseCards { get; }
 
+    DbSet<SystemLog> SystemLogs { get; }
+
+    DbSet<AuditLog> AuditLogs { get; }
+
     Task ExecuteInTransactionAsync(Func<CancellationToken, Task> action, CancellationToken cancellationToken);
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken);

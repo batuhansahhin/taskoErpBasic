@@ -1,5 +1,7 @@
 import { type FormEvent, type ReactNode, useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
+import { useAuth } from '../../components/api-authorization/AuthContext';
+import { panelPath } from '../../app/surfaces';
 import {
   CBadge,
   CButton,
@@ -244,6 +246,7 @@ const isChannelGroup = oneOf<SalesChannelGroup>('All', 'Store', 'Marketplace', '
 type ProfitItem = ProfitReport['items'][number];
 
 export function SalesProfitPage() {
+  const { canAccess } = useAuth();
   const [params] = useSearchParams();
   const [channel, setChannel, resetChannel] = usePreference<SalesChannelGroup>('filters.salesProfit.channel', 'All', isChannelGroup);
   const [from, setFrom] = useState('');
@@ -308,7 +311,12 @@ export function SalesProfitPage() {
       activeFilters={activeFilters}
       onResetFilters={() => { resetChannel(); setFrom(''); setTo(''); }}
       headerActions={(
-        <ExportButton onClick={() => downloadReport(`/api/Reports/sales-profit.xlsx?from=${from}&to=${to}&channel=${channel}`, 'satis-karlilik.xlsx').catch(reason => setError(errorText(reason)))} />
+        <>
+          {canAccess(['Administrator', 'B2CManager']) && (
+            <Link to={panelPath('/stok/kanal-fiyatlari')} className="btn btn-sm btn-outline-secondary">Kanal Fiyatları</Link>
+          )}
+          <ExportButton onClick={() => downloadReport(`/api/Reports/sales-profit.xlsx?from=${from}&to=${to}&channel=${channel}`, 'satis-karlilik.xlsx').catch(reason => setError(errorText(reason)))} />
+        </>
       )}
       toolbar={report && (
         <Summary>

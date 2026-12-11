@@ -29,13 +29,21 @@ function preview(row: CompanySeries) {
   return prefix ? `${prefix}-${body}` : body;
 }
 
-export function CompanySeriesPage() {
+/** Kart numaraları (NumberSeriesCatalog); geri kalan seriler fiş numaralarıdır. */
+const cardSeriesKeys = new Set(['Customer', 'Supplier', 'CashAccount', 'BankAccount', 'Bank', 'ExpenseCard']);
+
+const kindText = {
+  card: { title: 'Kart Açma', subtitle: 'Yeni kartlara verilecek kodun öneki ve hane sayısı', column: 'Kart' },
+  document: { title: 'Fiş Kalıpları', subtitle: 'Yeni fişlere verilecek numaranın öneki ve hane sayısı', column: 'Fiş' },
+} as const;
+
+export function CompanySeriesPage({ kind }: { kind: 'card' | 'document' }) {
   const { profile, error, message, saving, save } = useCompanyProfile();
   const [rows, setRows] = useState<CompanySeries[] | null>(null);
 
   useEffect(() => {
-    if (profile) setRows(profile.series ?? []);
-  }, [profile]);
+    if (profile) setRows((profile.series ?? []).filter(item => cardSeriesKeys.has(item.key) === (kind === 'card')));
+  }, [profile, kind]);
 
   const original = new Map((profile?.series ?? []).map(item => [item.key, item]));
   const changed = (rows ?? []).filter(row => {
@@ -57,7 +65,7 @@ export function CompanySeriesPage() {
 
   return (
     <div className="d-flex flex-column gap-3">
-      <ErpPageHeader title="Kart Açma ve Fiş Kalıpları" subtitle="Yeni kart ve fişlere verilecek numaranın öneki ve hane sayısı" />
+      <ErpPageHeader title={kindText[kind].title} subtitle={kindText[kind].subtitle} />
 
       {error && <CAlert color="danger" className="mb-0">{error}</CAlert>}
       {message && <CAlert color="success" className="mb-0">{message}</CAlert>}
@@ -70,14 +78,14 @@ export function CompanySeriesPage() {
             <CCardHeader className="bg-transparent">
               <small className="text-body-secondary">
                 Önek en fazla 6 karakterdir (harf, rakam, nokta). Numara önek, tire ve sayıdan oluşur (ör. SF-000001); hane, sayının sıfırla tamamlanacağı uzunluktur.
-                Değişiklik yalnız bundan sonra açılan kart ve fişlere uygulanır; mevcut numaralar değişmez.
+                Değişiklik yalnız bundan sonra açılan kayıtlara uygulanır; mevcut numaralar değişmez.
               </small>
             </CCardHeader>
             <CCardBody className="p-0">
               <CTable hover responsive className="tasko-cui-table mb-0" id="company-series">
                 <CTableHead>
                   <CTableRow>
-                    <CTableHeaderCell>Kart / fiş</CTableHeaderCell>
+                    <CTableHeaderCell>{kindText[kind].column}</CTableHeaderCell>
                     <CTableHeaderCell style={{ width: '9rem' }}>Önek</CTableHeaderCell>
                     <CTableHeaderCell style={{ width: '7rem' }}>Hane</CTableHeaderCell>
                     <CTableHeaderCell>Sıradaki numara</CTableHeaderCell>

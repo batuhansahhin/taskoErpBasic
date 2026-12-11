@@ -198,7 +198,7 @@ export function DashboardPage() {
             Kurulum: {setup.completedSteps} / {setup.requiredSteps} zorunlu adım tamam.
             {setup.warnings.length > 0 && ` ${setup.warnings.length} adım sıra dışı yapılmış.`}
           </span>
-          <Link to={panelPath('/ayarlar/kurulum')} className="d-inline-flex align-items-center gap-1">
+          <Link to={panelPath('/ayarlar/sirket?sekme=kurulum')} className="d-inline-flex align-items-center gap-1">
             <span>Kurulumu Sürdür</span>
             <ArrowRight size={14} aria-hidden="true" />
           </Link>

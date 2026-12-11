@@ -1,4 +1,5 @@
 using Tasko.Application.Common.Exceptions;
+using Tasko.Domain.Entities;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 
@@ -28,6 +29,13 @@ public class ProblemDetailsExceptionHandler : IExceptionHandler
                 Title = "The specified resource was not found.",
                 Detail = ne.Message
             }),
+            BadHttpRequestException bad => (bad.StatusCode, new ProblemDetails
+            {
+                Status = bad.StatusCode,
+                Title = "Bad Request",
+                Detail = bad.Message,
+                Type = "https://tools.ietf.org/html/rfc9110#section-15.5.1"
+            }),
             UnauthorizedAccessException => (StatusCodes.Status401Unauthorized, new ProblemDetails
             {
                 Status = StatusCodes.Status401Unauthorized,
@@ -43,7 +51,27 @@ public class ProblemDetailsExceptionHandler : IExceptionHandler
             _ => (-1, null)
         };
 
-        if (problemDetails is null) return false;
+        // İstemci bağlantıyı kestiyse gürültü üretilmez.
+        if (exception is OperationCanceledException && httpContext.RequestAborted.IsCancellationRequested)
+        {
+            return problemDetails is not null;
+        }
+
+        if (problemDetails is null)
+        {
+            // Beklenmeyen hata: tam döküm Error olarak yazılır; yanıtı varsayılan işleyici (500) üretir.
+            await SystemLogging.WriteAsync(httpContext, SystemLogLevels.Error, exception.Message, exception.ToString(),
+                StatusCodes.Status500InternalServerError, exception.GetType().Name);
+            return false;
+        }
+
+        await SystemLogging.WriteAsync(
+            httpContext,
+            SystemLogLevels.Warning,
+            exception is ValidationException ? "Doğrulama hatası." : exception.Message,
+            exception is ValidationException validationException ? SystemLogging.Flatten(validationException.Errors) : null,
+            statusCode,
+            exception.GetType().Name);
 
         httpContext.Response.StatusCode = statusCode;
         if (problemDetails is ValidationProblemDetails validation)

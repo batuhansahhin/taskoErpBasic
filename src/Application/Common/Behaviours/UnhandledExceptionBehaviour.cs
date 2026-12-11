@@ -1,3 +1,4 @@
+using Tasko.Application.Common.Logging;
 using Microsoft.Extensions.Logging;
 
 namespace Tasko.Application.Common.Behaviours;
@@ -22,7 +23,7 @@ public class UnhandledExceptionBehaviour<TRequest, TResponse> : IPipelineBehavio
         {
             var requestName = typeof(TRequest).Name;
 
-            _logger.LogError(ex, "Tasko Request: Unhandled Exception for Request {Name} {@Request}", requestName, request);
+            _logger.LogError(ex, "Tasko Request: Unhandled Exception for Request {Name} {Request}", requestName, RequestFormatter.Describe(request));
 
             throw;
         }
