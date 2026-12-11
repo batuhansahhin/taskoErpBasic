@@ -1,7 +1,9 @@
 using Tasko.Application.Common;
 using Tasko.Application.Common.Interfaces;
+using Tasko.Application.Common.Logging;
 using Tasko.Application.Common.Security;
 using Tasko.Application.Sales.Orders.Queries.GetOrderExcelTemplate;
+using Tasko.Application.SystemLogs;
 using Tasko.Domain.Enums;
 
 namespace Tasko.Application.Sales.Orders.Queries.ExportOrdersExcel;
@@ -13,11 +15,13 @@ public class ExportOrdersExcelQueryHandler : IRequestHandler<ExportOrdersExcelQu
 {
     private readonly IApplicationDbContext _context;
     private readonly IOrderExcelWorkbook _workbook;
+    private readonly IAuditTrail _audit;
 
-    public ExportOrdersExcelQueryHandler(IApplicationDbContext context, IOrderExcelWorkbook workbook)
+    public ExportOrdersExcelQueryHandler(IApplicationDbContext context, IOrderExcelWorkbook workbook, IAuditTrail audit)
     {
         _context = context;
         _workbook = workbook;
+        _audit = audit;
     }
 
     public async Task<OrderExcelFileDto> Handle(ExportOrdersExcelQuery request, CancellationToken cancellationToken)
@@ -46,10 +50,12 @@ public class ExportOrdersExcelQueryHandler : IRequestHandler<ExportOrdersExcelQu
                 order.StockDocument != null ? order.StockDocument.DocumentNo : string.Empty,
                 order.Status.ToString())))
             .ToListAsync(cancellationToken);
-        return new OrderExcelFileDto
+        var file = new OrderExcelFileDto
         {
             FileName = "siparisler.xlsx",
             Content = _workbook.Export(rows)
         };
+        await _audit.RecordExportAsync("orders", file.FileName, rows.Count, "Excel", request.Status is { } filter ? $"Durum: {filter}" : null);
+        return file;
     }
 }
