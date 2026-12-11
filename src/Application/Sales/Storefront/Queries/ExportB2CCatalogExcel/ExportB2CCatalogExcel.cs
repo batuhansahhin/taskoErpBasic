@@ -1,6 +1,8 @@
 using Tasko.Application.Common;
 using Tasko.Application.Common.Interfaces;
+using Tasko.Application.Common.Logging;
 using Tasko.Application.Common.Security;
+using Tasko.Application.SystemLogs;
 
 namespace Tasko.Application.Sales.Storefront.Queries.ExportB2CCatalogExcel;
 
@@ -18,11 +20,13 @@ public class ExportB2CCatalogExcelQueryHandler : IRequestHandler<ExportB2CCatalo
 {
     private readonly IApplicationDbContext _context;
     private readonly IB2CCatalogWorkbook _workbook;
+    private readonly IAuditTrail _audit;
 
-    public ExportB2CCatalogExcelQueryHandler(IApplicationDbContext context, IB2CCatalogWorkbook workbook)
+    public ExportB2CCatalogExcelQueryHandler(IApplicationDbContext context, IB2CCatalogWorkbook workbook, IAuditTrail audit)
     {
         _context = context;
         _workbook = workbook;
+        _audit = audit;
     }
 
     public async Task<B2CCatalogExcelFileDto> Handle(ExportB2CCatalogExcelQuery request, CancellationToken cancellationToken)
@@ -56,10 +60,12 @@ public class ExportB2CCatalogExcelQueryHandler : IRequestHandler<ExportB2CCatalo
                     listing?.DisplayOrder ?? card.B2CDisplayOrder);
             }).ToList();
 
-        return new B2CCatalogExcelFileDto
+        var file = new B2CCatalogExcelFileDto
         {
             Content = _workbook.Export(rows),
             FileName = $"b2c-katalog-{DateTime.UtcNow:yyyyMMdd-HHmm}.xlsx"
         };
+        await _audit.RecordExportAsync("b2cCatalog", file.FileName, rows.Count, "Excel");
+        return file;
     }
 }

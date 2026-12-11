@@ -457,23 +457,6 @@ public class RecordExportCommandHandler : IRequestHandler<RecordExportCommand>
 
     public RecordExportCommandHandler(IAuditTrail audit) => _audit = audit;
 
-    public Task Handle(RecordExportCommand request, CancellationToken cancellationToken)
-    {
-        var changes = new List<AuditChange>
-        {
-            new("Screen", "Ekran", null, request.Screen),
-            new("RowCount", "Satır", null, request.RowCount.ToString(System.Globalization.CultureInfo.InvariantCulture))
-        };
-        if (!string.IsNullOrWhiteSpace(request.Scope))
-        {
-            changes.Add(new AuditChange("Scope", "Kapsam", null, request.Scope));
-        }
-
-        if (!string.IsNullOrWhiteSpace(request.Filters))
-        {
-            changes.Add(new AuditChange("Filters", "Filtreler", null, request.Filters));
-        }
-
-        return _audit.RecordAsync(AuditActions.Export, "export", "Export", null, request.Label, changes);
-    }
+    public Task Handle(RecordExportCommand request, CancellationToken cancellationToken) =>
+        _audit.RecordExportAsync(request.Screen, request.Label, request.RowCount, request.Scope, request.Filters);
 }

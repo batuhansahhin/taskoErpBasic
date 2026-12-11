@@ -170,6 +170,39 @@ public class SystemLogApiTests
     }
 
     [Test]
+    public async Task ServerExcelExportsAreRecordedButViewsTemplatesAndFailuresAreNot()
+    {
+        using var admin = await _factory.LoginAsAsync(Roles.Administrator);
+        // Sipariş Excel sorgusu SQL APPLY ürettiği için SQLite'ta çalışmaz; aynı yardımcıyı kullanır, burada atlanır.
+        string[] downloads =
+        [
+            "/api/Reports/inventory.xlsx",
+            "/api/Reports/customer-balances.xlsx",
+            "/api/Reports/supplier-balances.xlsx",
+            "/api/Reports/sales-profit.xlsx?from=2026-01-01&to=2026-12-31",
+            "/api/B2CAdmin/products/export-excel"
+        ];
+        foreach (var url in downloads)
+        {
+            var response = await admin.GetAsync(url);
+            response.StatusCode.ShouldBe(HttpStatusCode.OK, url);
+        }
+
+        (await admin.GetAsync("/api/Reports/inventory")).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await admin.GetAsync("/api/Customers/import-template")).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await admin.GetAsync("/api/Reports/stock-extract.xlsx?stockCardId=999999")).IsSuccessStatusCode.ShouldBeFalse();
+
+        var exports = (await Operations(admin, "action=export&pageSize=100")).Items;
+        exports.Count.ShouldBe(downloads.Length);
+        exports.ShouldContain(item => item.Summary.Contains("stok-envanter.xlsx"));
+        exports.ShouldContain(item => item.Summary.Contains("b2c-katalog-"));
+
+        var profit = exports.Single(item => item.Summary.Contains("satis-karlilik.xlsx"));
+        (await Detail(admin, profit.CorrelationId)).Entries.Single().Changes
+            .ShouldContain(change => change.Field == "Filters" && change.New!.Contains("Başlangıç: 2026-01-01"));
+    }
+
+    [Test]
     public async Task CleanupDeletesOnlyExpiredRows()
     {
         var now = DateTimeOffset.UtcNow;
