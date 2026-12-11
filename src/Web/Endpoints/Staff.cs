@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using Tasko.Application.Staff;
 using Tasko.Domain.Constants;
 using Tasko.Infrastructure.Identity;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -15,10 +16,11 @@ public class Staff : IEndpointGroup
         groupBuilder.RequireAuthorization(AuthorizationPolicies.Authenticated);
         groupBuilder.MapGet(Me, "me");
         groupBuilder.MapPost(ChangeOwnPassword, "me/password");
-        groupBuilder.MapGet(ListUsers).RequireAuthorization(nameof(RoleSets.Admin));
-        groupBuilder.MapPost(CreateUser).RequireAuthorization(nameof(RoleSets.Admin));
-        groupBuilder.MapPut(SetRoles, "{userId}/roles").RequireAuthorization(nameof(RoleSets.Admin));
-        groupBuilder.MapPost(ResetPassword, "{userId}/password").RequireAuthorization(nameof(RoleSets.Admin));
+        groupBuilder.MapGet(ListStaff).RequireAuthorization(nameof(RoleSets.Admin));
+        groupBuilder.MapPost(CreateStaff).RequireAuthorization(nameof(RoleSets.Admin));
+        groupBuilder.MapPut(UpdateStaff, "{userId}").RequireAuthorization(nameof(RoleSets.Admin));
+        groupBuilder.MapPost(SetPassword, "{userId}/password").RequireAuthorization(nameof(RoleSets.Admin));
+        groupBuilder.MapDelete(DeleteStaff, "{userId}").RequireAuthorization(nameof(RoleSets.Admin));
     }
 
     public static async Task<Ok<StaffMeDto>> Me(UserManager<ApplicationUser> users, ClaimsPrincipal principal)
@@ -40,63 +42,30 @@ public class Staff : IEndpointGroup
         });
     }
 
-    public static async Task<Ok<IReadOnlyList<StaffUserDto>>> ListUsers(
-        UserManager<ApplicationUser> users)
-    {
-        var list = new List<StaffUserDto>();
-        foreach (var item in users.Users.OrderBy(row => row.Email).ToList())
-        {
-            list.Add(new StaffUserDto
-            {
-                Id = item.Id,
-                Email = item.Email ?? item.UserName ?? string.Empty,
-                Roles = (await users.GetRolesAsync(item))
-                    .Where(role => Domain.Constants.Roles.All.Contains(role))
-                    .OrderBy(role => role)
-                    .ToList()
-            });
-        }
+    public static async Task<Ok<IReadOnlyList<StaffMemberDto>>> ListStaff(ISender sender) =>
+        TypedResults.Ok(await sender.Send(new ListStaffQuery()));
 
-        return TypedResults.Ok<IReadOnlyList<StaffUserDto>>(list);
+    /// <summary>Yeni personel; sistem tek kullanımlık ilk giriş kodu üretir ve yalnız bu yanıtta döner.</summary>
+    public static async Task<Created<CreatedStaffDto>> CreateStaff(ISender sender, CreateStaffCommand command)
+    {
+        var created = await sender.Send(command);
+        return TypedResults.Created($"/api/Staff/{created.Member.Id}", created);
     }
 
-    /// <summary>Sprint 7.10: personeli yalnız Yönetici ekler; geçici parola ilk girişte değiştirilir.</summary>
-    public static async Task<Results<Created<StaffUserDto>, BadRequest<string>>> CreateUser(
-        UserManager<ApplicationUser> users,
-        CreateStaffUserRequest body)
+    public static async Task<Ok<StaffMemberDto>> UpdateStaff(ISender sender, string userId, UpdateStaffCommand command) =>
+        TypedResults.Ok(await sender.Send(command with { Id = userId }));
+
+    /// <summary>Yönetici personele şifre belirler; personel bir sonraki girişte değiştirmek zorundadır.</summary>
+    public static async Task<NoContent> SetPassword(ISender sender, string userId, SetStaffPasswordRequest body)
     {
-        var email = (body.Email ?? string.Empty).Trim();
-        if (email.Length == 0 || !email.Contains('@'))
-        {
-            return TypedResults.BadRequest("Geçerli bir e-posta girin.");
-        }
+        await sender.Send(new SetStaffPasswordCommand(userId, body.Password ?? string.Empty));
+        return TypedResults.NoContent();
+    }
 
-        var roles = (body.Roles ?? []).Distinct(StringComparer.Ordinal).ToList();
-        if (roles.Count == 0)
-        {
-            return TypedResults.BadRequest("En az bir rol seçin.");
-        }
-
-        if (roles.Any(role => !Roles.All.Contains(role)))
-        {
-            return TypedResults.BadRequest("Geçersiz rol.");
-        }
-
-        if (await users.FindByEmailAsync(email) is not null)
-        {
-            return TypedResults.BadRequest("Bu e-posta ile kayıtlı personel var.");
-        }
-
-        var user = new ApplicationUser { UserName = email, Email = email, MustChangePassword = true };
-        var created = await users.CreateAsync(user, body.TemporaryPassword ?? string.Empty);
-        if (!created.Succeeded)
-        {
-            return TypedResults.BadRequest(IdentityErrorText(created));
-        }
-
-        await users.AddToRolesAsync(user, roles);
-        var dto = new StaffUserDto { Id = user.Id, Email = email, Roles = roles.OrderBy(role => role).ToList() };
-        return TypedResults.Created($"/api/Staff/{user.Id}", dto);
+    public static async Task<NoContent> DeleteStaff(ISender sender, string userId)
+    {
+        await sender.Send(new DeleteStaffCommand(userId));
+        return TypedResults.NoContent();
     }
 
     /// <summary>Sprint 7.11: giriş yapan personel kendi parolasını değiştirir; zorunlu değişim bayrağı kalkar.</summary>
@@ -129,40 +98,6 @@ public class Staff : IEndpointGroup
         return TypedResults.NoContent();
     }
 
-    /// <summary>
-    /// Şifremi unuttum: Yönetici personele geçici parola verir; personel ilk girişte değiştirir.
-    /// Güvenlik damgası yenilenir, açık oturumlar düşer.
-    /// </summary>
-    public static async Task<Results<NoContent, NotFound, BadRequest<string>>> ResetPassword(
-        UserManager<ApplicationUser> users,
-        ClaimsPrincipal principal,
-        string userId,
-        ResetStaffPasswordRequest body)
-    {
-        var user = await users.FindByIdAsync(userId);
-        if (user is null)
-        {
-            return TypedResults.NotFound();
-        }
-
-        if (string.Equals(users.GetUserId(principal), user.Id, StringComparison.Ordinal))
-        {
-            return TypedResults.BadRequest("Kendi parolanızı parola değiştirme ekranından değiştirin.");
-        }
-
-        var token = await users.GeneratePasswordResetTokenAsync(user);
-        var reset = await users.ResetPasswordAsync(user, token, body.TemporaryPassword ?? string.Empty);
-        if (!reset.Succeeded)
-        {
-            return TypedResults.BadRequest(IdentityErrorText(reset));
-        }
-
-        user.MustChangePassword = true;
-        await users.UpdateAsync(user);
-        await users.UpdateSecurityStampAsync(user);
-        return TypedResults.NoContent();
-    }
-
     private static string IdentityErrorText(IdentityResult result) =>
         string.Join(" ", result.Errors.Select(error => error.Code switch
         {
@@ -177,42 +112,6 @@ public class Staff : IEndpointGroup
             nameof(IdentityErrorDescriber.InvalidEmail) => "Geçerli bir e-posta girin.",
             _ => error.Description
         }).Distinct());
-
-    public static async Task<Results<NoContent, NotFound, BadRequest<string>>> SetRoles(
-        UserManager<ApplicationUser> users,
-        string userId,
-        SetStaffRolesRequest body)
-    {
-        var user = await users.FindByIdAsync(userId);
-        if (user is null)
-        {
-            return TypedResults.NotFound();
-        }
-
-        var wanted = (body.Roles ?? [])
-            .Where(role => Roles.All.Contains(role))
-            .Distinct(StringComparer.Ordinal)
-            .ToList();
-        if ((body.Roles ?? []).Any(role => !Roles.All.Contains(role)))
-        {
-            return TypedResults.BadRequest("Geçersiz rol.");
-        }
-
-        var current = await users.GetRolesAsync(user);
-        var remove = current.Except(wanted).ToList();
-        var add = wanted.Except(current).ToList();
-        if (remove.Count > 0)
-        {
-            await users.RemoveFromRolesAsync(user, remove);
-        }
-
-        if (add.Count > 0)
-        {
-            await users.AddToRolesAsync(user, add);
-        }
-
-        return TypedResults.NoContent();
-    }
 }
 
 public class StaffMeDto
@@ -224,29 +123,6 @@ public class StaffMeDto
     public IReadOnlyList<string> Roles { get; init; } = [];
 }
 
-public class StaffUserDto
-{
-    public string Id { get; init; } = string.Empty;
-
-    public string Email { get; init; } = string.Empty;
-
-    public IReadOnlyList<string> Roles { get; init; } = [];
-}
-
-public class SetStaffRolesRequest
-{
-    public List<string> Roles { get; init; } = [];
-}
-
-public class CreateStaffUserRequest
-{
-    public string? Email { get; init; }
-
-    public string? TemporaryPassword { get; init; }
-
-    public List<string> Roles { get; init; } = [];
-}
-
 public class ChangeOwnPasswordRequest
 {
     public string? CurrentPassword { get; init; }
@@ -254,7 +130,7 @@ public class ChangeOwnPasswordRequest
     public string? NewPassword { get; init; }
 }
 
-public class ResetStaffPasswordRequest
+public class SetStaffPasswordRequest
 {
-    public string? TemporaryPassword { get; init; }
+    public string? Password { get; init; }
 }

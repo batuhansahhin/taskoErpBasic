@@ -46,13 +46,13 @@ public static class AuditCatalog
         ["B2CCoupon"] = "storefront", ["Carrier"] = "storefront", ["B2CProductListing"] = "storefront",
         ["B2CCategorySetting"] = "storefront", ["B2CIntegrationConfig"] = "storefront",
         ["Company"] = "company", ["NumberSeries"] = "company",
-        ["ApplicationUser"] = "staff", ["IdentityUserRole"] = "staff", ["IdentityRole"] = "staff"
+        ["ApplicationUser"] = "staff", ["StaffProfile"] = "staff", ["IdentityUserRole"] = "staff", ["IdentityRole"] = "staff"
     };
 
     public static readonly IReadOnlyList<string> AllModules =
         ["inventory", "parties", "finance", "sales", "marketplace", "storefront", "company", "staff", "auth", "export", "other"];
 
-    private static readonly string[] LabelFields = ["DocumentNo", "OrderNumber", "Code", "Name", "Title", "UserName", "Email", "Iban"];
+    private static readonly string[] LabelFields = ["DocumentNo", "OrderNumber", "Code", "Name", "FirstName", "LastName", "Title", "UserName", "Email", "Iban"];
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 

@@ -27,11 +27,15 @@ public class StaffRolesApiTests
         var admin = users!.Single(item => item.Email == "administrator@localhost");
         admin.Roles.ShouldContain(Roles.Administrator);
 
-        var update = await client.PutAsJsonAsync($"/api/Staff/{admin.Id}/roles", new
+        var update = await client.PutAsJsonAsync($"/api/Staff/{admin.Id}", new
         {
-            roles = new[] { Roles.Administrator, Roles.StockClerk }
+            firstName = "Sistem",
+            lastName = "Yönetici",
+            email = admin.Email,
+            roles = new[] { Roles.Administrator, Roles.StockClerk },
+            isActive = true
         });
-        update.StatusCode.ShouldBe(HttpStatusCode.NoContent, await update.Content.ReadAsStringAsync());
+        update.StatusCode.ShouldBe(HttpStatusCode.OK, await update.Content.ReadAsStringAsync());
 
         var refreshed = await client.GetFromJsonAsync<List<StaffUserResponse>>("/api/Staff");
         refreshed!.Single(item => item.Id == admin.Id).Roles.ShouldContain(Roles.StockClerk);

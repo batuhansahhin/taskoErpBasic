@@ -109,6 +109,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
 
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
+    public DbSet<StaffProfile> StaffProfiles => Set<StaffProfile>();
+
 
 
     /// <summary>
