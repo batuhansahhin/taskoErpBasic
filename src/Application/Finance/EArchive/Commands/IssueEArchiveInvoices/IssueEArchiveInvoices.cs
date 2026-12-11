@@ -22,7 +22,16 @@ public class IssuedEArchiveInvoiceDto
 
     public string DocumentNo { get; init; } = string.Empty;
 
+    /// <summary>Kesim başarılı mı; değilse <see cref="Error"/> nedeni verir ve belge "Hata" durumunda kalır.</summary>
+    public bool Success { get; init; }
+
     public string InvoiceNo { get; init; } = string.Empty;
+
+    public string? Error { get; init; }
+
+    public Guid? Ettn { get; init; }
+
+    public string? PdfUrl { get; init; }
 
     /// <summary>True when invoice number is a Development-only EA-DEMO-* placeholder.</summary>
     public bool IsDemo { get; init; }
@@ -93,8 +102,8 @@ public class IssueEArchiveInvoicesCommandHandler : IRequestHandler<IssueEArchive
             }
         }
 
-        // Taslaklar da sağlayıcıya gitmeden hazırlanır: eksik internet satışı bilgisi hiçbir faturayı kestirmez.
-        var drafts = new List<(StockDocument Document, EArchiveDraft Draft)>();
+        // Kısmi başarı: her belge ayrı kesilir. Hata veren belge "Hata" durumuna geçer, diğerleri devam eder.
+        var results = new List<IssuedEArchiveInvoiceDto>();
         foreach (var document in documents.OrderBy(item => item.DocumentType == StockDocumentType.ReturnIn).ThenBy(item => item.Id))
         {
             var reference = document.SourceDocumentId is int sourceId && document.DocumentType == StockDocumentType.ReturnIn
@@ -103,10 +112,14 @@ public class IssueEArchiveInvoicesCommandHandler : IRequestHandler<IssueEArchive
             var details = await EArchiveDocuments.InvoiceDetailsAsync(_context, companyId, document, cancellationToken);
             if (details.Error is not null)
             {
-                throw Invalid(nameof(request.DocumentIds), details.Error);
+                results.Add(await FailAsync(document, details.Error, cancellationToken));
+                continue;
             }
 
-            drafts.Add((document, new EArchiveDraft(
+            // ETTN sağlayıcıya gitmeden kaydedilir; zaman aşımından sonra yeniden denemede aynı numara gider.
+            document.InvoiceEttn ??= Guid.NewGuid();
+            await _context.SaveChangesAsync(cancellationToken);
+            var draft = new EArchiveDraft(
                 document.DocumentNo,
                 document.DocumentType,
                 document.DocumentDate,
@@ -115,47 +128,65 @@ public class IssueEArchiveInvoicesCommandHandler : IRequestHandler<IssueEArchive
                 document.Lines.Select(line => new EArchiveDraftLine(line.StockCard.Name, line.Quantity, line.UnitPrice)).ToList(),
                 reference)
             {
+                Ettn = document.InvoiceEttn.Value,
                 ReceiverTaxNumber = details.ReceiverTaxNumber,
                 InternetSale = details.InternetSale
-            }));
-        }
+            };
 
-        var issued = new List<IssuedEArchiveInvoiceDto>();
-        foreach (var (document, draft) in drafts)
-        {
-            string invoiceNo;
+            EArchiveIssueResult result;
             try
             {
-                invoiceNo = await provider.IssueAsync(draft, connection, cancellationToken);
+                result = await provider.IssueAsync(draft, connection, cancellationToken);
             }
             catch (InvalidOperationException ex)
             {
-                // Önceki belgeler kaydedildi; hata yalnız bu ve sonraki belgeleri havuzda bırakır.
-                throw Invalid(nameof(request.Provider), issued.Count == 0 ? ex.Message : $"{document.DocumentNo}: {ex.Message} ({issued.Count} belge faturalandı.)");
+                results.Add(await FailAsync(document, ex.Message, cancellationToken));
+                continue;
             }
 
-            if (invoiceNo.StartsWith("EA-DEMO-", StringComparison.OrdinalIgnoreCase))
+            if (result.InvoiceNo.StartsWith("EA-DEMO-", StringComparison.OrdinalIgnoreCase))
             {
                 // Demo numbers must never look like a sealed production invoice.
-                throw Invalid(nameof(request.Provider), "E-arşiv API anahtarı yok. Sağlayıcı anahtarını kaydedin (demo fatura numarası üretimi kapalı).");
+                results.Add(await FailAsync(document, "E-arşiv API anahtarı yok. Sağlayıcı anahtarını kaydedin (demo fatura numarası üretimi kapalı).", cancellationToken));
+                continue;
             }
 
             document.IsInvoiced = true;
-            document.InvoiceNo = invoiceNo;
+            document.InvoiceNo = result.InvoiceNo;
+            document.InvoicePdfUrl = result.PdfUrl;
             document.EArchiveProvider = request.Provider;
             document.InvoicedAt = _timeProvider.GetUtcNow();
+            document.InvoiceError = null;
+            document.InvoiceErrorAt = null;
             // Tek fatura: kesilen her fatura hemen kaydedilir; sonraki belgede hata çıkarsa bu numara kaybolmaz.
             await _context.SaveChangesAsync(cancellationToken);
-            issued.Add(new IssuedEArchiveInvoiceDto
+            results.Add(new IssuedEArchiveInvoiceDto
             {
                 DocumentId = document.Id,
                 DocumentNo = document.DocumentNo,
-                InvoiceNo = invoiceNo,
-                IsDemo = false
+                Success = true,
+                InvoiceNo = result.InvoiceNo,
+                Ettn = document.InvoiceEttn,
+                PdfUrl = result.PdfUrl
             });
         }
 
-        return issued;
+        return results;
+    }
+
+    private async Task<IssuedEArchiveInvoiceDto> FailAsync(StockDocument document, string error, CancellationToken cancellationToken)
+    {
+        document.InvoiceError = error.Length > 1000 ? error[..1000] : error;
+        document.InvoiceErrorAt = _timeProvider.GetUtcNow();
+        await _context.SaveChangesAsync(cancellationToken);
+        return new IssuedEArchiveInvoiceDto
+        {
+            DocumentId = document.Id,
+            DocumentNo = document.DocumentNo,
+            Success = false,
+            Error = document.InvoiceError,
+            Ettn = document.InvoiceEttn
+        };
     }
 
     private static string Reason(StockDocument document) => document.DocumentType switch

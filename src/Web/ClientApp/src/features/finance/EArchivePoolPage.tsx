@@ -1,14 +1,17 @@
 import { type FormEvent, useEffect, useState } from 'react';
-import { CBadge, CButton, CFormInput, CFormLabel, CFormSelect } from '@coreui/react';
-import { Ban, FileText, KeyRound, Send } from 'lucide-react';
+import { CBadge, CButton, CButtonGroup, CFormInput, CFormLabel, CFormSelect } from '@coreui/react';
+import { AlertTriangle, Ban, FileText, KeyRound, RotateCw, Send } from 'lucide-react';
 import { errorText } from '../../shared/api/httpClient';
 import type { EArchiveProvider } from '../../shared/api/enums';
 import { ErpFormDrawer, ErpListView, ErpQuickModal, type ErpActiveFilterChip, type ErpListColumn } from '../../shared/components/coreui';
 import { oneOf, usePreference } from '../../shared/storage/preferences';
 import {
   type EArchiveCredential,
+  type EArchivePoolCounts,
   type EArchivePoolItem,
+  type EArchivePoolStatus,
   cancelEArchiveInvoice,
+  getEArchivePoolCounts,
   issueEArchiveInvoices,
   listEArchiveCredentials,
   listEArchivePool,
@@ -21,8 +24,17 @@ const providers: [EArchiveProvider, string][] = [
   ['Parasut', 'Paraşüt'],
 ];
 
-type PoolState = 'open' | 'done';
-const isPoolState = oneOf<PoolState>('open', 'done');
+const isPoolStatus = oneOf<EArchivePoolStatus>('Pending', 'Issued', 'Failed');
+const statusTabs: [EArchivePoolStatus, string][] = [
+  ['Pending', 'Bekleyenler'],
+  ['Issued', 'Kesilenler'],
+  ['Failed', 'Hatalılar'],
+];
+
+function receiverLabel(row: EArchivePoolItem) {
+  if (row.receiverTaxNumberMissing) return 'Nihai tüketici';
+  return row.receiverTaxNumber.length === 10 ? `VKN ${row.receiverTaxNumber}` : `TCKN ${row.receiverTaxNumber}`;
+}
 const isProvider = oneOf<EArchiveProvider>('TrendyolEFaturam', 'Qnb', 'Parasut');
 
 type CredentialDraft = { baseUrl: string; apiKey: string; apiSecret: string; companyOrSupplierId: string };
@@ -39,9 +51,10 @@ function matches(row: EArchivePoolItem, term: string) {
 }
 
 export function EArchivePoolPage() {
-  const [poolState, setPoolState, resetPoolState] = usePreference<PoolState>('filters.earchive.state', 'open', isPoolState);
+  const [status, setStatus] = usePreference<EArchivePoolStatus>('filters.earchive.status', 'Pending', isPoolStatus);
+  const [counts, setCounts] = useState<EArchivePoolCounts>({ pending: 0, issued: 0, failed: 0 });
+  const [errorRow, setErrorRow] = useState<EArchivePoolItem | null>(null);
   const [provider, setProvider] = usePreference<EArchiveProvider>('filters.earchive.provider', 'TrendyolEFaturam', isProvider);
-  const invoiced = poolState === 'done';
   const [rows, setRows] = useState<EArchivePoolItem[]>([]);
   const [cancelling, setCancelling] = useState<EArchivePoolItem | null>(null);
   const [cancelReason, setCancelReason] = useState('');
@@ -58,8 +71,11 @@ export function EArchivePoolPage() {
 
   const load = () => {
     setError('');
-    listEArchivePool(invoiced)
+    listEArchivePool(status)
       .then(list => setRows(list ?? []))
+      .catch(reason => setError(errorText(reason)));
+    getEArchivePoolCounts()
+      .then(setCounts)
       .catch(reason => setError(errorText(reason)));
   };
 
@@ -69,7 +85,7 @@ export function EArchivePoolPage() {
 
   useEffect(() => {
     load();
-  }, [invoiced]);
+  }, [status]);
 
   useEffect(() => {
     loadCredentials();
@@ -114,8 +130,15 @@ export function EArchivePoolPage() {
     setMessage('');
     setIssuing(true);
     try {
-      const issued = await issueEArchiveInvoices({ provider, documentIds });
-      setMessage(issued.map(item => `${item.documentNo} → ${item.invoiceNo}`).join(', '));
+      const results = await issueEArchiveInvoices({ provider, documentIds });
+      const done = results.filter(item => item.success);
+      const failed = results.filter(item => !item.success);
+      if (done.length > 0) {
+        setMessage(`${done.length} fatura kesildi: ${done.map(item => `${item.documentNo} → ${item.invoiceNo}`).join(', ')}`);
+      }
+      if (failed.length > 0) {
+        setError(`${failed.length} belge kesilemedi ve Hatalılar sekmesine taşındı: ${failed.map(item => `${item.documentNo} (${item.error ?? 'bilinmeyen hata'})`).join('; ')}`);
+      }
       load();
     } catch (reason) {
       setError(errorText(reason));
@@ -146,13 +169,17 @@ export function EArchivePoolPage() {
 
   const columns: ErpListColumn<EArchivePoolItem>[] = [
     { key: 'documentNo', label: 'Belge', locked: true, render: row => <span className="tasko-code-link">{row.documentNo}</span> },
-    { key: 'date', label: 'Tarih', render: row => new Date(row.documentDate).toLocaleDateString('tr-TR') },
+    { key: 'date', label: 'Tarih', sortValue: row => row.documentDate, render: row => new Date(row.documentDate).toLocaleDateString('tr-TR') },
     {
       key: 'due',
       label: 'Son Fatura Günü',
+      sortValue: row => row.invoiceDueDate,
       render: row => {
         const due = new Date(row.invoiceDueDate).toLocaleDateString('tr-TR');
-        return row.isOverdue ? <CBadge color="danger" title="Teslimden itibaren 7 gün geçti">{due} · Gecikti</CBadge> : due;
+        if (row.isInvoiced) return due;
+        if (row.isOverdue) return <CBadge color="danger" title="Teslimden itibaren 7 gün geçti">{due} · Gecikti</CBadge>;
+        if (row.isDueSoon) return <CBadge color="warning" title="Son fatura gününe 2 gün veya daha az kaldı">{due} · Yaklaşıyor</CBadge>;
+        return due;
       },
     },
     { key: 'channel', label: 'Kanal', render: row => row.channel },
@@ -161,13 +188,32 @@ export function EArchivePoolPage() {
       label: 'Bağlı Satış',
       render: row => (row.sourceDocumentNo ? `${row.sourceDocumentNo}${row.sourceInvoiceNo ? ` · ${row.sourceInvoiceNo}` : ''}` : '—'),
     },
-    { key: 'customer', label: 'Müşteri', render: row => row.customerName },
+    {
+      key: 'customer',
+      label: 'Müşteri',
+      sortValue: row => row.customerName,
+      render: row => (
+        <span className="d-inline-flex align-items-center gap-1">
+          <span>{row.customerName}</span>
+          <span className="small text-body-secondary">· {receiverLabel(row)}</span>
+          {row.receiverTaxNumberMissing && (
+            <span className="text-warning" title="VKN/TCKN kayıtlı değil; fatura 11111111111 ile nihai tüketiciye kesilir">
+              <AlertTriangle size={14} aria-label="Vergi/kimlik numarası eksik" />
+            </span>
+          )}
+        </span>
+      ),
+    },
     { key: 'total', label: 'Tutar', align: 'end', render: row => `${money(row.total)} TL` },
     {
       key: 'invoice',
       label: 'Fatura',
       render: row => {
+        if (row.error && !row.isInvoiced) {
+          return <CBadge color="danger" title={row.error}>Hata</CBadge>;
+        }
         if (!row.invoiceNo) {
+          if (!row.cancelledInvoiceNo) return <CBadge color="secondary">Bekliyor</CBadge>;
           return row.cancelledInvoiceNo
             ? <span className="small text-body-secondary" title="İptal edilen fatura">İptal: {row.cancelledInvoiceNo}</span>
             : '—';
@@ -175,14 +221,18 @@ export function EArchivePoolPage() {
         if (row.isDemo || row.invoiceNo.startsWith('EA-DEMO-')) {
           return <CBadge color="warning" title="Sahte / demo numara">{row.invoiceNo} (demo)</CBadge>;
         }
-        return row.invoiceNo;
+        return (
+          <span className="d-inline-flex align-items-center gap-1">
+            <CBadge color="success">Kesildi</CBadge>
+            <span>{row.invoiceNo}</span>
+          </span>
+        );
       },
     },
   ];
 
-  const activeFilters: ErpActiveFilterChip[] = invoiced
-    ? [{ key: 'state', label: 'Liste: Faturalanan', onRemove: resetPoolState }]
-    : [];
+  const activeFilters: ErpActiveFilterChip[] = [];
+  const countFor = (value: EArchivePoolStatus) => (value === 'Pending' ? counts.pending : value === 'Issued' ? counts.issued : counts.failed);
 
   return (
     <>
@@ -192,7 +242,7 @@ export function EArchivePoolPage() {
         searchId="earchive-search"
         icon={<FileText size={20} strokeWidth={2.1} />}
         title="E-Faturalar"
-        subtitle={invoiced ? 'E-arşiv faturası kesilmiş satış ve iade belgeleri' : 'E-arşiv faturası bekleyen mağaza, vitrin ve pazaryeri satışları ile faturalı satışların iadeleri'}
+        subtitle="Mağaza, vitrin ve pazaryeri satışları ile faturalı satışların iadeleri; seçip tek tıkla e-arşiv kesin"
         error={error}
         message={message}
         searchValue={search}
@@ -200,13 +250,6 @@ export function EArchivePoolPage() {
         onSearchChange={setSearch}
         drawerFilters={(
           <>
-            <div>
-              <CFormLabel htmlFor="earchive-filter">Liste</CFormLabel>
-              <CFormSelect id="earchive-filter" size="sm" value={poolState} onChange={event => setPoolState(event.target.value as PoolState)}>
-                <option value="open">Bekleyen</option>
-                <option value="done">Faturalanan</option>
-              </CFormSelect>
-            </div>
             <div>
               <CFormLabel htmlFor="earchive-provider">Kesim sağlayıcısı</CFormLabel>
               <CFormSelect id="earchive-provider" size="sm" value={provider} onChange={event => setProvider(event.target.value as EArchiveProvider)}>
@@ -216,14 +259,31 @@ export function EArchivePoolPage() {
           </>
         )}
         activeFilters={activeFilters}
-        onResetFilters={resetPoolState}
+        toolbar={(
+          <CButtonGroup size="sm" role="tablist" aria-label="Fatura durumu">
+            {statusTabs.map(([value, label]) => (
+              <CButton
+                key={value}
+                id={`earchive-tab-${value.toLowerCase()}`}
+                type="button"
+                role="tab"
+                aria-selected={status === value}
+                color={status === value ? 'primary' : 'light'}
+                className={status === value ? undefined : 'tasko-btn-outline'}
+                onClick={() => setStatus(value)}
+              >
+                {label} ({countFor(value)})
+              </CButton>
+            ))}
+          </CButtonGroup>
+        )}
         headerActions={(
           <CButton id="earchive-credentials" type="button" size="sm" color="light" className="tasko-btn-outline" onClick={openCredentials}>
             <KeyRound size={14} aria-hidden="true" />
             <span>Sağlayıcı Anahtarı</span>
           </CButton>
         )}
-        selectionActions={invoiced ? undefined : chosen => (
+        selectionActions={status === 'Issued' ? undefined : chosen => (
           <CButton id="earchive-issue" type="button" size="sm" color="primary" disabled={chosen.length === 0 || issuing}
             title={providerHasKey ? undefined : `${providerLabel} için anahtar yok — kesim net hata verir`}
             onClick={() => issue(chosen.map(row => row.id))}>
@@ -235,16 +295,29 @@ export function EArchivePoolPage() {
         rows={visibleRows}
         rowKey={row => row.id}
         emptyText="Kayıt yok."
-        rowActions={invoiced
-          ? row => [{
-              key: 'cancel',
-              label: 'Faturayı İptal Et',
-              icon: <Ban size={14} aria-hidden="true" />,
-              onClick: () => { setFormError(''); setCancelReason(''); setCancelling(row); },
-            }]
-          : row => [
-              { key: 'issue', label: 'E-Arşiv Kes', icon: <Send size={14} aria-hidden="true" />, onClick: () => issue([row.id]) },
-            ]}
+        rowActions={row => {
+          if (row.isInvoiced) {
+            return [
+              ...(row.pdfUrl
+                ? [{ key: 'pdf', label: 'PDF Görüntüle', icon: <FileText size={14} aria-hidden="true" />, onClick: () => window.open(row.pdfUrl ?? '', '_blank', 'noopener,noreferrer') }]
+                : []),
+              {
+                key: 'cancel',
+                label: 'Faturayı İptal Et',
+                icon: <Ban size={14} aria-hidden="true" />,
+                danger: true,
+                onClick: () => { setFormError(''); setCancelReason(''); setCancelling(row); },
+              },
+            ];
+          }
+          if (row.error) {
+            return [
+              { key: 'error', label: 'Hatayı Gör', icon: <AlertTriangle size={14} aria-hidden="true" />, onClick: () => setErrorRow(row) },
+              { key: 'retry', label: 'Yeniden Dene', icon: <RotateCw size={14} aria-hidden="true" />, onClick: () => issue([row.id]) },
+            ];
+          }
+          return [{ key: 'issue', label: 'E-Arşiv Kes', icon: <Send size={14} aria-hidden="true" />, onClick: () => issue([row.id]) }];
+        }}
       />
 
       <ErpQuickModal
@@ -275,6 +348,38 @@ export function EArchivePoolPage() {
         </div>
       </ErpQuickModal>
 
+      <ErpQuickModal
+        visible={errorRow !== null}
+        title="Kesim Hatası"
+        subtitle={errorRow ? `${errorRow.documentNo} · ${errorRow.customerName}` : undefined}
+        onClose={() => setErrorRow(null)}
+        footer={(
+          <>
+            <CButton type="button" size="sm" color="light" className="tasko-btn-outline" onClick={() => setErrorRow(null)}>Kapat</CButton>
+            <CButton
+              id="earchive-retry"
+              type="button"
+              size="sm"
+              color="primary"
+              disabled={issuing}
+              onClick={() => {
+                const id = errorRow?.id;
+                setErrorRow(null);
+                if (id !== undefined) void issue([id]);
+              }}
+            >
+              <RotateCw size={14} className="me-1" aria-hidden="true" />
+              Yeniden Dene
+            </CButton>
+          </>
+        )}
+      >
+        <div className="d-flex flex-column gap-2 small">
+          <p className="mb-0">{errorRow?.error}</p>
+          {errorRow?.errorAt && <p className="mb-0 text-body-secondary">Son deneme: {new Date(errorRow.errorAt).toLocaleString('tr-TR')}</p>}
+        </div>
+      </ErpQuickModal>
+
       <ErpFormDrawer
         visible={credOpen}
         title="Sağlayıcı Anahtarı"
@@ -290,6 +395,7 @@ export function EArchivePoolPage() {
           {credentials.find(item => item.provider === credProvider)?.hasApiKey
             ? 'Anahtar kayıtlı.'
             : 'Anahtar yok — kesim net hata verir; sahte EA-DEMO numarası üretilmez.'}
+          {' '}Tüm alanlar zorunludur. Sağlayıcının gerçek API sözleşmesi henüz doğrulanmadı.
         </p>
         <div>
           <CFormLabel htmlFor="earchive-cred-provider">Sağlayıcı</CFormLabel>
@@ -299,19 +405,19 @@ export function EArchivePoolPage() {
         </div>
         <div>
           <CFormLabel htmlFor="earchive-cred-url">Base URL</CFormLabel>
-          <CFormInput id="earchive-cred-url" size="sm" value={credDraft.baseUrl} onChange={event => setCredDraft(current => ({ ...current, baseUrl: event.target.value }))} />
+          <CFormInput id="earchive-cred-url" size="sm" type="url" required pattern="https://.*" maxLength={300} placeholder="https://..." value={credDraft.baseUrl} onChange={event => setCredDraft(current => ({ ...current, baseUrl: event.target.value }))} />
         </div>
         <div>
           <CFormLabel htmlFor="earchive-cred-key">API key</CFormLabel>
-          <CFormInput id="earchive-cred-key" size="sm" value={credDraft.apiKey} onChange={event => setCredDraft(current => ({ ...current, apiKey: event.target.value }))} />
+          <CFormInput id="earchive-cred-key" size="sm" required maxLength={200} value={credDraft.apiKey} onChange={event => setCredDraft(current => ({ ...current, apiKey: event.target.value }))} />
         </div>
         <div>
           <CFormLabel htmlFor="earchive-cred-secret">API secret</CFormLabel>
-          <CFormInput id="earchive-cred-secret" size="sm" type="password" autoComplete="new-password" value={credDraft.apiSecret} onChange={event => setCredDraft(current => ({ ...current, apiSecret: event.target.value }))} />
+          <CFormInput id="earchive-cred-secret" size="sm" type="password" required maxLength={200} autoComplete="new-password" value={credDraft.apiSecret} onChange={event => setCredDraft(current => ({ ...current, apiSecret: event.target.value }))} />
         </div>
         <div>
           <CFormLabel htmlFor="earchive-cred-company">Firma / satıcı no</CFormLabel>
-          <CFormInput id="earchive-cred-company" size="sm" value={credDraft.companyOrSupplierId} onChange={event => setCredDraft(current => ({ ...current, companyOrSupplierId: event.target.value }))} />
+          <CFormInput id="earchive-cred-company" size="sm" required maxLength={80} value={credDraft.companyOrSupplierId} onChange={event => setCredDraft(current => ({ ...current, companyOrSupplierId: event.target.value }))} />
         </div>
       </ErpFormDrawer>
     </>

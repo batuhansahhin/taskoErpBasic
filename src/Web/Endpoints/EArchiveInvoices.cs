@@ -15,15 +15,21 @@ public class EArchiveInvoices : IEndpointGroup
     {
         groupBuilder.RequireAuthorization(nameof(RoleSets.Finance));
         groupBuilder.MapGet(GetEArchivePool);
+        groupBuilder.MapGet(GetEArchivePoolCounts, "counts");
         groupBuilder.MapPost(IssueEArchiveInvoices);
         groupBuilder.MapPost(CancelEArchiveInvoice, "{documentId}/cancel");
         groupBuilder.MapGet(GetEArchiveCredentials, "credentials");
         groupBuilder.MapPut(SaveEArchiveCredential, "credentials");
     }
 
-    public static async Task<Ok<IReadOnlyList<EArchivePoolItemDto>>> GetEArchivePool(ISender sender, bool invoiced = false)
+    public static async Task<Ok<IReadOnlyList<EArchivePoolItemDto>>> GetEArchivePool(ISender sender, bool invoiced = false, EArchivePoolStatus? status = null)
     {
-        return TypedResults.Ok(await sender.Send(new GetEArchivePoolQuery(invoiced)));
+        return TypedResults.Ok(await sender.Send(new GetEArchivePoolQuery(invoiced) { Status = status }));
+    }
+
+    public static async Task<Ok<EArchivePoolCountsDto>> GetEArchivePoolCounts(ISender sender)
+    {
+        return TypedResults.Ok(await sender.Send(new GetEArchivePoolCountsQuery()));
     }
 
     public static async Task<Ok<IReadOnlyList<IssuedEArchiveInvoiceDto>>> IssueEArchiveInvoices(ISender sender, IssueEArchiveInvoicesCommand command)

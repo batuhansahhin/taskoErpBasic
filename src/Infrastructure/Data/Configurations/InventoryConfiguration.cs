@@ -218,6 +218,9 @@ public class StockDocumentConfiguration : IEntityTypeConfiguration<StockDocument
         builder.Property(d => d.PartyAddressText).HasMaxLength(600);
         builder.Property(d => d.InvoiceNo).HasMaxLength(32);
         builder.Property(d => d.CancelledInvoiceNo).HasMaxLength(32);
+        builder.Property(d => d.InvoicePdfUrl).HasMaxLength(500);
+        builder.Property(d => d.InvoiceError).HasMaxLength(1000);
+        builder.HasIndex(d => d.InvoiceEttn).IsUnique().HasFilter("[InvoiceEttn] IS NOT NULL");
         // Tek fatura (Sprint 9.2): bir fatura numarası firmada yalnız bir belgeye bağlanır.
         builder.HasIndex(d => new { d.CompanyId, d.InvoiceNo }).IsUnique().HasFilter("[InvoiceNo] IS NOT NULL");
         builder.Ignore(d => d.SalesTotal);

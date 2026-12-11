@@ -89,6 +89,9 @@ public class CancelEArchiveInvoiceCommandHandler : IRequestHandler<CancelEArchiv
         document.InvoiceNo = null;
         document.EArchiveProvider = null;
         document.InvoicedAt = null;
+        // İptal edilen faturanın ETTN'si kullanıldı; yeniden kesim yeni bir fatura ve yeni ETTN'dir.
+        document.InvoiceEttn = null;
+        document.InvoicePdfUrl = null;
         await _context.SaveChangesAsync(cancellationToken);
     }
 

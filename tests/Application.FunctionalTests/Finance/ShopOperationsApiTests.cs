@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json.Nodes;
+using Tasko.Application.Finance.EArchive.Commands.IssueEArchiveInvoices;
 using Tasko.Application.Finance.EArchive.Queries.GetEArchivePool;
 using Tasko.Application.Parties.Customers.Commands.CreateCustomer;
 using Tasko.Application.Sales.Returns;
@@ -234,9 +235,7 @@ public class ShopOperationsApiTests
             carrierId = carrier.Id;
         }
 
-        var noUrl = await Issue(client, documentId);
-        noUrl.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        (await noUrl.Content.ReadAsStringAsync()).ShouldContain("vitrin web adresi");
+        (await IssueResult(client, documentId)).Error.ShouldNotBeNull().ShouldContain("vitrin web adresi");
 
         var parameters = (await client.GetFromJsonAsync<JsonObject>("/api/B2CAdmin/system-parameters"))!;
         parameters["storefrontUrl"] = "ftp://magaza";
@@ -244,18 +243,20 @@ public class ShopOperationsApiTests
         parameters["storefrontUrl"] = "https://www.deneme-magaza.com.tr";
         (await client.PutAsJsonAsync("/api/B2CAdmin/system-parameters", parameters)).StatusCode.ShouldBe(HttpStatusCode.OK);
 
-        var noCarrierTax = await Issue(client, documentId);
-        noCarrierTax.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        (await noCarrierTax.Content.ReadAsStringAsync()).ShouldContain("Deneme Kargo taşıyıcısının VKN/TCKN");
+        (await IssueResult(client, documentId)).Error.ShouldNotBeNull().ShouldContain("Deneme Kargo taşıyıcısının VKN/TCKN");
         _factory.Stub.Calls.ShouldBeEmpty();
+        var failed = (await PoolByStatus(client, "Failed")).ShouldHaveSingleItem();
+        failed.Error.ShouldNotBeNull().ShouldContain("VKN/TCKN");
+        failed.ReceiverTaxNumber.ShouldBe("9876543210");
+        failed.ReceiverTaxNumberMissing.ShouldBeFalse();
 
         (await client.PutAsJsonAsync($"/api/B2CAdmin/carriers/{carrierId}", new { id = carrierId, name = "Deneme Kargo", taxNumber = "12AB", isActive = true }))
             .StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         (await client.PutAsJsonAsync($"/api/B2CAdmin/carriers/{carrierId}", new { id = carrierId, name = "Deneme Kargo", taxNumber = "1234567890", isActive = true }))
             .StatusCode.ShouldBe(HttpStatusCode.OK);
 
-        var issued = await Issue(client, documentId);
-        issued.StatusCode.ShouldBe(HttpStatusCode.OK, await issued.Content.ReadAsStringAsync());
+        (await IssueResult(client, documentId)).Success.ShouldBeTrue();
+        (await PoolByStatus(client, "Failed")).ShouldBeEmpty();
         var sent = _factory.Stub.Calls.ShouldHaveSingleItem().Body.ShouldNotBeNull();
         sent.ShouldContain("\"receiverTaxNumber\":\"9876543210\"");
         sent.ShouldContain("\"webAddress\":\"https://www.deneme-magaza.com.tr\"");
@@ -289,7 +290,7 @@ public class ShopOperationsApiTests
     }
 
     /// <summary>Trendyol siparişi alır, kargolar ve havuzdaki satış belgesinin kimliğini döndürür.</summary>
-    private static async Task<int> ShippedSaleAsync(HttpClient client, string orderNumber)
+    private async Task<int> ShippedSaleAsync(HttpClient client, string orderNumber)
     {
         var lookups = await client.GetFromJsonAsync<StockEntryLookupsDto>("/api/StockEntries/lookups");
         var card = lookups!.StockCards[0];
@@ -313,8 +314,87 @@ public class ShopOperationsApiTests
         var order = await ingested.Content.ReadFromJsonAsync<MarketplaceOrderResultDto>();
         (await client.PatchAsJsonAsync($"/api/MarketplaceOrders/{order!.Id}/status", new { status = MarketplaceOrderStatus.Shipped }))
             .StatusCode.ShouldBe(HttpStatusCode.NoContent);
-        return (await Pool(client, invoiced: false)).Single(item => item.DocumentType == StockDocumentType.MarketplaceSale).Id;
+        using var scope = _factory.Services.CreateScope();
+        return scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().MarketplaceOrders.Single(item => item.Id == order.Id).StockDocumentId!.Value;
     }
+
+    [Test]
+    public async Task OneFailingDocumentDoesNotStopTheOthersAndEttnIsSentOnce()
+    {
+        using var client = await LoginAsync();
+        var good = await ShippedSaleAsync(client, "TY-EAR-OK");
+        var bad = await ShippedSaleAsync(client, "TY-EAR-BAD");
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            // Vitrin web adresi kayıtlı değil: bu belge hata vermeli.
+            var order = db.MarketplaceOrders.Single(item => item.StockDocumentId == bad);
+            order.Channel = SalesChannel.B2C;
+            order.DeliveryMethod = DeliveryMethod.StorePickup;
+            await db.SaveChangesAsync();
+        }
+
+        var response = await client.PostAsJsonAsync("/api/e-archive-invoices", new { provider = "TrendyolEFaturam", documentIds = new[] { good, bad } });
+        response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+        var results = (await response.Content.ReadFromJsonAsync<List<IssuedEArchiveInvoiceDto>>())!;
+        var ok = results.Single(item => item.DocumentId == good);
+        ok.Success.ShouldBeTrue();
+        ok.Ettn.ShouldNotBeNull();
+        ok.PdfUrl.ShouldBe($"https://pdf.example/{ok.InvoiceNo}.pdf");
+        results.Single(item => item.DocumentId == bad).Success.ShouldBeFalse();
+        _factory.Stub.Calls.ShouldHaveSingleItem().Body.ShouldNotBeNull().ShouldContain($"\"ettn\":\"{ok.Ettn}\"");
+
+        var counts = (await client.GetFromJsonAsync<EArchivePoolCountsDto>("/api/e-archive-invoices/counts"))!;
+        counts.ShouldBe(new EArchivePoolCountsDto(0, 1, 1));
+        var issued = (await PoolByStatus(client, "Issued")).ShouldHaveSingleItem();
+        issued.Ettn.ShouldBe(ok.Ettn);
+        issued.PdfUrl.ShouldBe(ok.PdfUrl);
+        issued.ReceiverTaxNumberMissing.ShouldBeTrue();
+        (await PoolByStatus(client, "Failed")).ShouldHaveSingleItem().Id.ShouldBe(bad);
+
+        // Hatalı belge düzelince yeniden denenir ve "Hata" sekmesinden çıkar.
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            db.MarketplaceOrders.Single(item => item.StockDocumentId == bad).Channel = SalesChannel.Hepsiburada;
+            await db.SaveChangesAsync();
+        }
+
+        (await IssueResult(client, bad)).Success.ShouldBeTrue();
+        (await client.GetFromJsonAsync<EArchivePoolCountsDto>("/api/e-archive-invoices/counts")).ShouldBe(new EArchivePoolCountsDto(0, 2, 0));
+    }
+
+    [Test]
+    public async Task ProviderKeyNeedsEveryFieldAndAnHttpsAddress()
+    {
+        using var client = await LoginAsync();
+        var empty = await client.PutAsJsonAsync("/api/e-archive-invoices/credentials", new { provider = "TrendyolEFaturam", baseUrl = "", apiKey = "", apiSecret = "", companyOrSupplierId = "" });
+        empty.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        var errors = (await empty.Content.ReadFromJsonAsync<JsonObject>())!["errors"]!.AsObject();
+        errors.Select(item => item.Key).ShouldBe(["BaseUrl", "ApiKey", "ApiSecret", "CompanyOrSupplierId"], ignoreOrder: true);
+        errors["BaseUrl"]!.ToJsonString().ShouldContain("zorunludur");
+        (await client.PutAsJsonAsync("/api/e-archive-invoices/credentials", new { provider = "Qnb", baseUrl = "http://qnb.example", apiKey = "k", apiSecret = "s", companyOrSupplierId = "1" }))
+            .StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        using var scope = _factory.Services.CreateScope();
+        scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().EArchiveCredentials.Count().ShouldBe(0);
+    }
+
+    [Test]
+    public async Task PoolCountsNeedTheFinanceRole()
+    {
+        using var clerk = await _factory.LoginAsAsync(Roles.StockClerk);
+        (await clerk.GetAsync("/api/e-archive-invoices/counts")).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+    }
+
+    private static async Task<IssuedEArchiveInvoiceDto> IssueResult(HttpClient client, int documentId)
+    {
+        var response = await Issue(client, documentId);
+        response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+        return (await response.Content.ReadFromJsonAsync<List<IssuedEArchiveInvoiceDto>>())!.ShouldHaveSingleItem();
+    }
+
+    private static async Task<List<EArchivePoolItemDto>> PoolByStatus(HttpClient client, string status) =>
+        (await client.GetFromJsonAsync<List<EArchivePoolItemDto>>($"/api/e-archive-invoices?status={status}"))!;
 
     private static async Task<List<EArchivePoolItemDto>> Pool(HttpClient client, bool invoiced) =>
         (await client.GetFromJsonAsync<List<EArchivePoolItemDto>>($"/api/e-archive-invoices?invoiced={invoiced.ToString().ToLowerInvariant()}"))!;
@@ -400,7 +480,7 @@ public sealed class EArchiveStub : HttpMessageHandler
 
         return new HttpResponseMessage(HttpStatusCode.OK)
         {
-            Content = new StringContent(number.Length == 0 ? "{}" : $"{{\"invoiceNumber\":\"{number}\"}}", Encoding.UTF8, "application/json")
+            Content = new StringContent(number.Length == 0 ? "{}" : $"{{\"invoiceNumber\":\"{number}\",\"pdfUrl\":\"https://pdf.example/{number}.pdf\"}}", Encoding.UTF8, "application/json")
         };
     }
 

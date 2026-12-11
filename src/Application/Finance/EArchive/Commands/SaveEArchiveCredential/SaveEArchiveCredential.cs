@@ -25,11 +25,15 @@ public class SaveEArchiveCredentialCommandValidator : AbstractValidator<SaveEArc
 {
     public SaveEArchiveCredentialCommandValidator()
     {
-        RuleFor(command => command.Provider).IsInEnum();
-        RuleFor(command => command.BaseUrl).MaximumLength(300);
-        RuleFor(command => command.ApiKey).MaximumLength(200);
-        RuleFor(command => command.ApiSecret).MaximumLength(200);
-        RuleFor(command => command.CompanyOrSupplierId).MaximumLength(80);
+        RuleFor(command => command.Provider).IsInEnum().WithMessage("Sağlayıcı seçin.");
+        RuleFor(command => command.BaseUrl).NotEmpty().WithMessage("Base URL zorunludur.").MaximumLength(300);
+        RuleFor(command => command.BaseUrl)
+            .Must(value => Uri.TryCreate(value?.Trim(), UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps)
+            .When(command => !string.IsNullOrWhiteSpace(command.BaseUrl))
+            .WithMessage("Base URL https:// ile başlayan tam adres olmalı.");
+        RuleFor(command => command.ApiKey).NotEmpty().WithMessage("API key zorunludur.").MaximumLength(200);
+        RuleFor(command => command.ApiSecret).NotEmpty().WithMessage("API secret zorunludur.").MaximumLength(200);
+        RuleFor(command => command.CompanyOrSupplierId).NotEmpty().WithMessage("Firma / satıcı no zorunludur.").MaximumLength(80);
     }
 }
 

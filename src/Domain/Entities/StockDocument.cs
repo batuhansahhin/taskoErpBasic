@@ -48,6 +48,17 @@ public class StockDocument : BaseAuditableEntity
 
     public DateTimeOffset? InvoicedAt { get; set; }
 
+    /// <summary>E-arşiv evrensel tekil numarası (UUID); sağlayıcıya gitmeden bir kez üretilir, yeniden denemede aynı kalır.</summary>
+    public Guid? InvoiceEttn { get; set; }
+
+    /// <summary>Sağlayıcının döndürdüğü fatura PDF adresi.</summary>
+    public string? InvoicePdfUrl { get; set; }
+
+    /// <summary>Son kesim denemesinin hatası; başarılı kesimde temizlenir.</summary>
+    public string? InvoiceError { get; set; }
+
+    public DateTimeOffset? InvoiceErrorAt { get; set; }
+
     public Company Company { get; set; } = null!;
 
     public Warehouse Warehouse { get; set; } = null!;

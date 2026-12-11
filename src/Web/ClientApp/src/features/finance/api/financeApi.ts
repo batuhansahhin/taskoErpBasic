@@ -204,12 +204,30 @@ export type EArchivePoolItem = {
   invoiceDueDate: string;
   /** Faturalanmamış ve son fatura kesme günü geçmiş. */
   isOverdue: boolean;
+  /** Faturalanmamış ve son fatura kesme gününe 2 gün veya daha az kaldı. */
+  isDueSoon: boolean;
+  ettn?: string | null;
+  pdfUrl?: string | null;
+  /** Son kesim denemesinin hatası. */
+  error?: string | null;
+  errorAt?: string | null;
+  /** VKN, TCKN veya nihai tüketici (11111111111). */
+  receiverTaxNumber: string;
+  receiverTaxNumberMissing: boolean;
 };
+
+export type EArchivePoolStatus = 'Pending' | 'Issued' | 'Failed';
+
+export type EArchivePoolCounts = { pending: number; issued: number; failed: number };
 
 export type IssuedEArchiveInvoice = {
   documentId: number;
   documentNo: string;
+  success: boolean;
   invoiceNo: string;
+  error?: string | null;
+  ettn?: string | null;
+  pdfUrl?: string | null;
   isDemo: boolean;
 };
 
@@ -287,8 +305,12 @@ export function listCustomers() {
   return http<CustomerListItem[]>('/api/Customers');
 }
 
-export function listEArchivePool(invoiced: boolean) {
-  return http<EArchivePoolItem[]>(`/api/e-archive-invoices?invoiced=${invoiced ? 'true' : 'false'}`);
+export function listEArchivePool(status: EArchivePoolStatus) {
+  return http<EArchivePoolItem[]>(`/api/e-archive-invoices?status=${status}`);
+}
+
+export function getEArchivePoolCounts() {
+  return http<EArchivePoolCounts>('/api/e-archive-invoices/counts');
 }
 
 export function issueEArchiveInvoices(body: unknown) {
