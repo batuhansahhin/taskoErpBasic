@@ -14,6 +14,9 @@ public class B2CIntegrationConfig : BaseEntity
 
     public string? WebhookUrl { get; set; }
 
+    /// <summary>Vitrinin herkese açık web adresi; e-arşiv internet satışı faturasında satışın yapıldığı adres olarak gider.</summary>
+    public string? StorefrontUrl { get; set; }
+
     public bool AutoSyncNewProducts { get; set; }
 
     /// <summary>Alias of AutoSyncNewProducts — new stock cards get a B2C listing row.</summary>

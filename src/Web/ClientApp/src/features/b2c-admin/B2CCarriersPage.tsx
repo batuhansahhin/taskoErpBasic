@@ -6,7 +6,7 @@ import { errorText } from '../../shared/api/httpClient';
 import { ErpFormShell, ErpListView, ErpStatusBadge, type ErpListColumn } from '../../shared/components/coreui';
 import { type Carrier, type CarrierInput, createCarrier, listCarriers, updateCarrier } from './api/b2cAdminApi';
 
-const emptyCarrier: CarrierInput = { name: '', trackingUrlTemplate: '', isActive: true, isDefault: false };
+const emptyCarrier: CarrierInput = { name: '', trackingUrlTemplate: '', taxNumber: '', isActive: true, isDefault: false };
 
 export function B2CCarriersPage() {
   const { formDisplayMode } = useUiPreferences();
@@ -30,7 +30,7 @@ export function B2CCarriersPage() {
 
   const start = (row: Carrier | null) => {
     setEditing(row);
-    setForm(row ? { name: row.name, trackingUrlTemplate: row.trackingUrlTemplate ?? '', isActive: row.isActive, isDefault: row.isDefault } : emptyCarrier);
+    setForm(row ? { name: row.name, trackingUrlTemplate: row.trackingUrlTemplate ?? '', taxNumber: row.taxNumber ?? '', isActive: row.isActive, isDefault: row.isDefault } : emptyCarrier);
     setFormError('');
     setOpen(true);
   };
@@ -40,7 +40,7 @@ export function B2CCarriersPage() {
     setSaving(true);
     setFormError('');
     setMessage('');
-    const body: CarrierInput = { ...form, trackingUrlTemplate: form.trackingUrlTemplate?.trim() || null };
+    const body: CarrierInput = { ...form, trackingUrlTemplate: form.trackingUrlTemplate?.trim() || null, taxNumber: form.taxNumber?.trim() || null };
     try {
       if (editing) {
         await updateCarrier(editing.id, body);
@@ -61,7 +61,7 @@ export function B2CCarriersPage() {
     setError('');
     setMessage('');
     try {
-      await updateCarrier(row.id, { name: row.name, trackingUrlTemplate: row.trackingUrlTemplate ?? null, isActive: true, isDefault: true });
+      await updateCarrier(row.id, { name: row.name, trackingUrlTemplate: row.trackingUrlTemplate ?? null, taxNumber: row.taxNumber ?? null, isActive: true, isDefault: true });
       setMessage(`${row.name} varsayılan taşıyıcı yapıldı.`);
       await load();
     } catch (reason) {
@@ -74,6 +74,7 @@ export function B2CCarriersPage() {
 
   const columns: ErpListColumn<Carrier>[] = [
     { key: 'name', label: 'Taşıyıcı', locked: true, sortValue: row => row.name, render: row => row.name },
+    { key: 'taxNumber', label: 'VKN/TCKN', render: row => row.taxNumber || <ErpStatusBadge tone="warning" label="Eksik" /> },
     { key: 'tracking', label: 'Takip Linki', render: row => row.trackingUrlTemplate || '—' },
     { key: 'default', label: 'Varsayılan', render: row => (row.isDefault ? <ErpStatusBadge tone="info" label="Varsayılan" /> : '—') },
     {
@@ -135,6 +136,19 @@ export function B2CCarriersPage() {
             <div>
               <CFormLabel htmlFor="carrier-name">Taşıyıcı adı</CFormLabel>
               <CFormInput id="carrier-name" size="sm" required maxLength={80} value={form.name} onChange={event => patch({ name: event.target.value })} />
+            </div>
+            <div>
+              <CFormLabel htmlFor="carrier-tax-number">VKN / TCKN</CFormLabel>
+              <CFormInput
+                id="carrier-tax-number"
+                size="sm"
+                inputMode="numeric"
+                maxLength={11}
+                pattern="\d{10,11}"
+                value={form.taxNumber ?? ''}
+                onChange={event => patch({ taxNumber: event.target.value.replace(/\D/g, '') })}
+              />
+              <small className="text-body-secondary">E-arşiv faturasında taşıyıcı bilgisi olarak gider; boşsa kargolu vitrin siparişi faturalanamaz.</small>
             </div>
             <CFormCheck id="carrier-active" label="Aktif" checked={form.isActive} onChange={event => patch({ isActive: event.target.checked, isDefault: event.target.checked && form.isDefault })} />
             <CFormCheck id="carrier-default" label="Varsayılan taşıyıcı" disabled={!form.isActive} checked={form.isDefault} onChange={event => patch({ isDefault: event.target.checked })} />

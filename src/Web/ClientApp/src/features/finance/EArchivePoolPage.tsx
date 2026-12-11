@@ -147,6 +147,14 @@ export function EArchivePoolPage() {
   const columns: ErpListColumn<EArchivePoolItem>[] = [
     { key: 'documentNo', label: 'Belge', locked: true, render: row => <span className="tasko-code-link">{row.documentNo}</span> },
     { key: 'date', label: 'Tarih', render: row => new Date(row.documentDate).toLocaleDateString('tr-TR') },
+    {
+      key: 'due',
+      label: 'Son Fatura Günü',
+      render: row => {
+        const due = new Date(row.invoiceDueDate).toLocaleDateString('tr-TR');
+        return row.isOverdue ? <CBadge color="danger" title="Teslimden itibaren 7 gün geçti">{due} · Gecikti</CBadge> : due;
+      },
+    },
     { key: 'channel', label: 'Kanal', render: row => row.channel },
     {
       key: 'source',

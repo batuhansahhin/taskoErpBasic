@@ -272,6 +272,8 @@ export type B2CSystemParameters = {
   allowCustomerCancelBeforeShipment: boolean;
   safetyStockBuffer: number;
   unpaidWireTransferCancelHours: number;
+  /** Vitrinin herkese açık adresi; e-arşiv internet satışı faturasına yazılır. */
+  storefrontUrl?: string | null;
   updatedAt: string;
 };
 
@@ -359,6 +361,8 @@ export type Carrier = {
   id: number;
   name: string;
   trackingUrlTemplate?: string | null;
+  /** E-arşiv internet satışı faturası için VKN (10) veya TCKN (11 hane). */
+  taxNumber?: string | null;
   isActive: boolean;
   isDefault: boolean;
 };

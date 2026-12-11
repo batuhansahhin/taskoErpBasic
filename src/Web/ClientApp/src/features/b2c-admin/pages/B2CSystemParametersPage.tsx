@@ -125,6 +125,22 @@ export function B2CSystemParametersPage() {
             </div>
           ))}
           {numberRow('param-safety-stock', 'Tampon stok adedi', 'Vitrin satılabilir miktarından düşülecek güvenlik tamponu.', params.safetyStockBuffer, value => setParams({ ...params, safetyStockBuffer: value }))}
+          <div className="d-flex align-items-center justify-content-between gap-3 py-3 border-bottom">
+            <div>
+              <label htmlFor="param-storefront-url" className="fw-semibold d-block">Vitrin web adresi</label>
+              <small className="text-body-secondary">E-arşiv faturasında satışın yapıldığı adres. Boşsa vitrin siparişi faturalanamaz.</small>
+            </div>
+            <CFormInput
+              id="param-storefront-url"
+              size="sm"
+              type="url"
+              maxLength={200}
+              placeholder="https://www.magazaniz.com.tr"
+              style={{ maxWidth: 280 }}
+              value={params.storefrontUrl ?? ''}
+              onChange={event => setParams({ ...params, storefrontUrl: event.target.value })}
+            />
+          </div>
           {numberRow('param-wire-cancel', 'Ödenmeyen havale otomatik iptal (saat)', '0 = kapalı. Havale ödemesi gelmeyen siparişler için süre.', params.unpaidWireTransferCancelHours, value => setParams({ ...params, unpaidWireTransferCancelHours: value }))}
         </CCardBody>
         <CCardFooter className="bg-transparent d-flex justify-content-end px-4 py-3">

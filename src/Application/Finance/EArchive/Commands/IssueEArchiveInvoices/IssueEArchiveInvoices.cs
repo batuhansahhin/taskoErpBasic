@@ -93,20 +93,36 @@ public class IssueEArchiveInvoicesCommandHandler : IRequestHandler<IssueEArchive
             }
         }
 
-        var issued = new List<IssuedEArchiveInvoiceDto>();
+        // Taslaklar da sağlayıcıya gitmeden hazırlanır: eksik internet satışı bilgisi hiçbir faturayı kestirmez.
+        var drafts = new List<(StockDocument Document, EArchiveDraft Draft)>();
         foreach (var document in documents.OrderBy(item => item.DocumentType == StockDocumentType.ReturnIn).ThenBy(item => item.Id))
         {
             var reference = document.SourceDocumentId is int sourceId && document.DocumentType == StockDocumentType.ReturnIn
                 ? await _context.StockDocuments.AsNoTracking().Where(source => source.Id == sourceId).Select(source => source.InvoiceNo).SingleOrDefaultAsync(cancellationToken)
                 : null;
-            var draft = new EArchiveDraft(
+            var details = await EArchiveDocuments.InvoiceDetailsAsync(_context, companyId, document, cancellationToken);
+            if (details.Error is not null)
+            {
+                throw Invalid(nameof(request.DocumentIds), details.Error);
+            }
+
+            drafts.Add((document, new EArchiveDraft(
                 document.DocumentNo,
                 document.DocumentType,
                 document.DocumentDate,
                 await EArchiveDocuments.CustomerNameAsync(_context, document, cancellationToken),
                 decimal.Round(document.Lines.Sum(line => line.Quantity * line.UnitPrice), 2, MidpointRounding.AwayFromZero),
                 document.Lines.Select(line => new EArchiveDraftLine(line.StockCard.Name, line.Quantity, line.UnitPrice)).ToList(),
-                reference);
+                reference)
+            {
+                ReceiverTaxNumber = details.ReceiverTaxNumber,
+                InternetSale = details.InternetSale
+            }));
+        }
+
+        var issued = new List<IssuedEArchiveInvoiceDto>();
+        foreach (var (document, draft) in drafts)
+        {
             string invoiceNo;
             try
             {

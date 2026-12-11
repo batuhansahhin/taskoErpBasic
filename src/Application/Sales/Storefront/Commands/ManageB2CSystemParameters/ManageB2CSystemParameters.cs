@@ -23,6 +23,9 @@ public record UpdateB2CSystemParametersCommand : IRequest<B2CSystemParametersDto
     public int SafetyStockBuffer { get; init; }
 
     public int UnpaidWireTransferCancelHours { get; init; }
+
+    /// <summary>Vitrinin herkese açık adresi (https://...); e-arşiv internet satışı faturasına yazılır.</summary>
+    public string? StorefrontUrl { get; init; }
 }
 
 public class B2CSystemParametersDto
@@ -41,6 +44,8 @@ public class B2CSystemParametersDto
 
     public int UnpaidWireTransferCancelHours { get; init; }
 
+    public string? StorefrontUrl { get; init; }
+
     public DateTimeOffset UpdatedAt { get; init; }
 }
 
@@ -50,6 +55,10 @@ public class UpdateB2CSystemParametersCommandValidator : AbstractValidator<Updat
     {
         RuleFor(command => command.SafetyStockBuffer).GreaterThanOrEqualTo(0);
         RuleFor(command => command.UnpaidWireTransferCancelHours).GreaterThanOrEqualTo(0);
+        RuleFor(command => command.StorefrontUrl).MaximumLength(200)
+            .Must(value => string.IsNullOrWhiteSpace(value)
+                || (Uri.TryCreate(value.Trim(), UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https"))
+            .WithMessage("Vitrin web adresi http(s) ile başlayan tam adres olmalı (en çok 200 karakter).");
     }
 }
 
@@ -76,6 +85,7 @@ public class GetB2CSystemParametersQueryHandler : IRequestHandler<GetB2CSystemPa
         AllowCustomerCancelBeforeShipment = config.AllowCustomerCancelBeforeShipment,
         SafetyStockBuffer = config.SafetyStockBuffer,
         UnpaidWireTransferCancelHours = config.UnpaidWireTransferCancelHours,
+        StorefrontUrl = config.StorefrontUrl,
         UpdatedAt = config.UpdatedAt
     };
 }
@@ -97,6 +107,7 @@ public class UpdateB2CSystemParametersCommandHandler : IRequestHandler<UpdateB2C
         config.AllowCustomerCancelBeforeShipment = request.AllowCustomerCancelBeforeShipment;
         config.SafetyStockBuffer = request.SafetyStockBuffer;
         config.UnpaidWireTransferCancelHours = request.UnpaidWireTransferCancelHours;
+        config.StorefrontUrl = string.IsNullOrWhiteSpace(request.StorefrontUrl) ? null : request.StorefrontUrl.Trim();
         config.UpdatedAt = DateTimeOffset.UtcNow;
 
         var company = await _context.Companies.SingleAsync(item => item.Id == companyId, cancellationToken);
