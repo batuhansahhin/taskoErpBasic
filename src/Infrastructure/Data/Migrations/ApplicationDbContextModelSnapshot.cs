@@ -2573,9 +2573,23 @@ namespace Tasko.Infrastructure.Data.Migrations
                     b.Property<DateTimeOffset?>("InvoiceCancelledAt")
                         .HasColumnType("datetimeoffset");
 
+                    b.Property<string>("InvoiceError")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTimeOffset?>("InvoiceErrorAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid?>("InvoiceEttn")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("InvoiceNo")
                         .HasMaxLength(32)
                         .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("InvoicePdfUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
 
                     b.Property<DateTimeOffset?>("InvoicedAt")
                         .HasColumnType("datetimeoffset");
@@ -2617,6 +2631,10 @@ namespace Tasko.Infrastructure.Data.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("CustomerId");
+
+                    b.HasIndex("InvoiceEttn")
+                        .IsUnique()
+                        .HasFilter("[InvoiceEttn] IS NOT NULL");
 
                     b.HasIndex("SourceDocumentId");
 

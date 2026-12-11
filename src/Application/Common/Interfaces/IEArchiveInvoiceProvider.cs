@@ -6,7 +6,8 @@ public interface IEArchiveInvoiceProvider
 {
     EArchiveProvider Provider { get; }
 
-    Task<string> IssueAsync(EArchiveDraft draft, EArchiveConnection? connection, CancellationToken cancellationToken);
+    /// <summary>Faturayı keser; başarısızsa <see cref="InvalidOperationException"/>.</summary>
+    Task<EArchiveIssueResult> IssueAsync(EArchiveDraft draft, EArchiveConnection? connection, CancellationToken cancellationToken);
 
     /// <summary>Sağlayıcıda kesilmiş faturayı iptal eder; başarısızsa <see cref="InvalidOperationException"/>.</summary>
     Task CancelAsync(EArchiveCancellation cancellation, EArchiveConnection? connection, CancellationToken cancellationToken);
@@ -27,6 +28,9 @@ public record EArchiveDraft(
     IReadOnlyList<EArchiveDraftLine> Lines,
     string? ReferenceInvoiceNo = null)
 {
+    /// <summary>ERP'nin ürettiği evrensel tekil numara (UUID); aynı belgenin yeniden denemesinde değişmez.</summary>
+    public Guid Ettn { get; init; }
+
     /// <summary>Alıcının VKN (10 hane) veya TCKN (11 hane) numarası; bilinmiyorsa nihai tüketici numarası.</summary>
     public string ReceiverTaxNumber { get; init; } = EArchiveInternetSale.FinalConsumerTaxNumber;
 
@@ -55,6 +59,9 @@ public record EArchiveInternetSale(
 
     public const string IntermediaryPayment = "ODEMEARACISI";
 }
+
+/// <summary>Sağlayıcının kestiği faturanın numarası ve (döndürdüyse) PDF adresi.</summary>
+public record EArchiveIssueResult(string InvoiceNo, string? PdfUrl);
 
 public record EArchiveCancellation(string InvoiceNo, string DocumentNo, string? Reason);
 

@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Tasko.Application.Common;
 using Tasko.Application.Common.Interfaces;
 using Tasko.Application.Common.Security;
@@ -5,8 +6,47 @@ using Tasko.Domain.Enums;
 
 namespace Tasko.Application.Finance.EArchive.Queries.GetEArchivePool;
 
+/// <summary>Havuz sekmeleri: kesilmeyi bekleyen, kesilmiş, son denemesi hata veren.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter))]
+public enum EArchivePoolStatus
+{
+    Pending = 1,
+
+    Issued = 2,
+
+    Failed = 3
+}
+
 [Authorize(Roles = RoleSets.Finance)]
-public record GetEArchivePoolQuery(bool Invoiced) : IRequest<IReadOnlyList<EArchivePoolItemDto>>;
+public record GetEArchivePoolQuery(bool Invoiced) : IRequest<IReadOnlyList<EArchivePoolItemDto>>
+{
+    /// <summary>Verilirse <see cref="Invoiced"/> yerine bu sekme listelenir.</summary>
+    public EArchivePoolStatus? Status { get; init; }
+}
+
+public record EArchivePoolCountsDto(int Pending, int Issued, int Failed);
+
+[Authorize(Roles = RoleSets.Finance)]
+public record GetEArchivePoolCountsQuery : IRequest<EArchivePoolCountsDto>;
+
+public class GetEArchivePoolCountsQueryHandler : IRequestHandler<GetEArchivePoolCountsQuery, EArchivePoolCountsDto>
+{
+    private readonly IApplicationDbContext _context;
+
+    public GetEArchivePoolCountsQueryHandler(IApplicationDbContext context) => _context = context;
+
+    public async Task<EArchivePoolCountsDto> Handle(GetEArchivePoolCountsQuery request, CancellationToken cancellationToken)
+    {
+        var companyId = await CompanyScope.RequireIdAsync(_context, cancellationToken);
+        var rows = await EArchiveDocuments.Eligible(_context, companyId)
+            .Select(document => new { document.IsInvoiced, Failed = document.InvoiceError != null })
+            .ToListAsync(cancellationToken);
+        return new EArchivePoolCountsDto(
+            rows.Count(row => !row.IsInvoiced && !row.Failed),
+            rows.Count(row => row.IsInvoiced),
+            rows.Count(row => !row.IsInvoiced && row.Failed));
+    }
+}
 
 public class EArchivePoolItemDto
 {
@@ -46,6 +86,24 @@ public class EArchivePoolItemDto
 
     /// <summary>Faturalanmamış ve son fatura kesme günü geçmiş.</summary>
     public bool IsOverdue { get; init; }
+
+    /// <summary>Faturalanmamış ve son fatura kesme gününe 2 gün veya daha az kaldı.</summary>
+    public bool IsDueSoon { get; init; }
+
+    public Guid? Ettn { get; init; }
+
+    public string? PdfUrl { get; init; }
+
+    /// <summary>Son kesim denemesinin hatası ("Hata" sekmesi).</summary>
+    public string? Error { get; init; }
+
+    public DateTimeOffset? ErrorAt { get; init; }
+
+    /// <summary>Faturaya gidecek alıcı numarası: VKN, TCKN veya nihai tüketici (11111111111).</summary>
+    public string ReceiverTaxNumber { get; init; } = string.Empty;
+
+    /// <summary>Alıcının vergi/kimlik numarası kayıtlı değil; fatura nihai tüketiciye kesilir.</summary>
+    public bool ReceiverTaxNumberMissing { get; init; }
 }
 
 public class GetEArchivePoolQueryHandler : IRequestHandler<GetEArchivePoolQuery, IReadOnlyList<EArchivePoolItemDto>>
@@ -63,8 +121,15 @@ public class GetEArchivePoolQueryHandler : IRequestHandler<GetEArchivePoolQuery,
     {
         var companyId = await CompanyScope.RequireIdAsync(_context, cancellationToken);
         // SQLite APPLY desteklemez: belgeler düz okunur, sipariş, cari, kaynak ve satırlar ayrı sorgularla eşlenir.
-        var rows = await EArchiveDocuments.Eligible(_context, companyId).AsNoTracking()
-            .Where(document => document.IsInvoiced == request.Invoiced)
+        var pool = EArchiveDocuments.Eligible(_context, companyId).AsNoTracking();
+        pool = request.Status switch
+        {
+            EArchivePoolStatus.Pending => pool.Where(document => !document.IsInvoiced && document.InvoiceError == null),
+            EArchivePoolStatus.Failed => pool.Where(document => !document.IsInvoiced && document.InvoiceError != null),
+            EArchivePoolStatus.Issued => pool.Where(document => document.IsInvoiced),
+            _ => pool.Where(document => document.IsInvoiced == request.Invoiced)
+        };
+        var rows = await pool
             .OrderByDescending(document => document.DocumentDate)
             .ThenByDescending(document => document.Id)
             .Select(document => new
@@ -79,7 +144,11 @@ public class GetEArchivePoolQueryHandler : IRequestHandler<GetEArchivePoolQuery,
                 document.CancelledInvoiceNo,
                 document.CustomerId,
                 document.SourceDocumentId,
-                document.PostedAt
+                document.PostedAt,
+                document.InvoiceEttn,
+                document.InvoicePdfUrl,
+                document.InvoiceError,
+                document.InvoiceErrorAt
             })
             .ToListAsync(cancellationToken);
 
@@ -88,14 +157,14 @@ public class GetEArchivePoolQueryHandler : IRequestHandler<GetEArchivePoolQuery,
             .OfType<int>().Distinct().ToList();
         var orders = (await _context.MarketplaceOrders.AsNoTracking()
                 .Where(order => order.StockDocumentId != null && saleIds.Contains(order.StockDocumentId.Value))
-                .Select(order => new { SaleId = order.StockDocumentId!.Value, order.CustomerName, order.Channel })
+                .Select(order => new { SaleId = order.StockDocumentId!.Value, order.CustomerName, order.Channel, order.TaxId })
                 .ToListAsync(cancellationToken))
             .GroupBy(order => order.SaleId)
             .ToDictionary(group => group.Key, group => group.First());
         var customerIds = rows.Select(row => row.CustomerId).OfType<int>().Distinct().ToList();
         var customers = await _context.Customers.AsNoTracking()
             .Where(customer => customerIds.Contains(customer.Id))
-            .ToDictionaryAsync(customer => customer.Id, customer => customer.Name, cancellationToken);
+            .ToDictionaryAsync(customer => customer.Id, customer => new { customer.Name, customer.TaxNumber }, cancellationToken);
         var sourceIds = rows.Select(row => row.SourceDocumentId).OfType<int>().Distinct().ToList();
         var sources = await _context.StockDocuments.AsNoTracking()
             .Where(source => sourceIds.Contains(source.Id))
@@ -115,7 +184,9 @@ public class GetEArchivePoolQueryHandler : IRequestHandler<GetEArchivePoolQuery,
             var saleId = row.DocumentType == StockDocumentType.ReturnIn ? row.SourceDocumentId : row.Id;
             var order = saleId is int id && orders.TryGetValue(id, out var found) ? found : null;
             var source = row.SourceDocumentId is int sourceId && sources.TryGetValue(sourceId, out var linked) ? linked : null;
-            var customerName = row.CustomerId is int customerId ? customers.GetValueOrDefault(customerId) : null;
+            var customer = row.CustomerId is int customerId ? customers.GetValueOrDefault(customerId) : null;
+            var customerName = customer?.Name;
+            var receiver = EArchiveDocuments.ReceiverTaxNumber(order?.TaxId, customer?.TaxNumber);
             return new EArchivePoolItemDto
             {
                 Id = row.Id,
@@ -136,7 +207,14 @@ public class GetEArchivePoolQueryHandler : IRequestHandler<GetEArchivePoolQuery,
                 SourceInvoiceNo = source?.InvoiceNo,
                 CancelledInvoiceNo = row.CancelledInvoiceNo,
                 InvoiceDueDate = dueDate,
-                IsOverdue = !row.IsInvoiced && today > dueDate
+                IsOverdue = !row.IsInvoiced && today > dueDate,
+                IsDueSoon = !row.IsInvoiced && today <= dueDate && dueDate.DayNumber - today.DayNumber <= 2,
+                Ettn = row.InvoiceEttn,
+                PdfUrl = row.InvoicePdfUrl,
+                Error = row.InvoiceError,
+                ErrorAt = row.InvoiceErrorAt,
+                ReceiverTaxNumber = receiver,
+                ReceiverTaxNumberMissing = receiver == EArchiveInternetSale.FinalConsumerTaxNumber
             };
         }).ToList();
     }

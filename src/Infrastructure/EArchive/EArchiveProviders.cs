@@ -105,14 +105,14 @@ public abstract class EArchiveProviderBase : IEArchiveInvoiceProvider
 
     protected abstract void Authorize(HttpRequestMessage request, EArchiveAccount account);
 
-    public async Task<string> IssueAsync(EArchiveDraft draft, EArchiveConnection? connection, CancellationToken cancellationToken)
+    public async Task<EArchiveIssueResult> IssueAsync(EArchiveDraft draft, EArchiveConnection? connection, CancellationToken cancellationToken)
     {
         var account = Resolve(connection);
         if (string.IsNullOrWhiteSpace(account.ApiKey))
         {
             if (_options.AllowDemoInvoiceNumbers)
             {
-                return $"EA-DEMO-{draft.DocumentNo}";
+                return new EArchiveIssueResult($"EA-DEMO-{draft.DocumentNo}", null);
             }
 
             throw new InvalidOperationException("E-arşiv API anahtarı yok. Sağlayıcı anahtarını kaydedin.");
@@ -120,6 +120,7 @@ public abstract class EArchiveProviderBase : IEArchiveInvoiceProvider
 
         var payload = new
         {
+            ettn = draft.Ettn,
             documentNo = draft.DocumentNo,
             documentType = draft.DocumentType.ToString(),
             documentDate = draft.DocumentDate.ToString("yyyy-MM-dd"),
@@ -145,19 +146,26 @@ public abstract class EArchiveProviderBase : IEArchiveInvoiceProvider
         };
         var body = await SendAsync(account, Url(account), payload, cancellationToken);
         using var document = JsonDocument.Parse(string.IsNullOrWhiteSpace(body) ? "{}" : body);
-        foreach (var name in new[] { "invoiceNumber", "invoiceNo", "ettn" })
+        var invoiceNo = Text(document.RootElement, "invoiceNumber", "invoiceNo")
+            ?? throw new InvalidOperationException("E-arşiv fatura numarası dönmedi.");
+        // PDF adresi alan adı sağlayıcı sözleşmesine göre doğrulanmadı; yalnız https adresi kabul edilir.
+        var pdfUrl = Text(document.RootElement, "pdfUrl", "pdfLink", "invoiceUrl");
+        return new EArchiveIssueResult(
+            invoiceNo,
+            pdfUrl is not null && Uri.TryCreate(pdfUrl, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps ? pdfUrl : null);
+    }
+
+    private static string? Text(JsonElement root, params string[] names)
+    {
+        foreach (var name in names)
         {
-            if (document.RootElement.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String)
+            if (root.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(value.GetString()))
             {
-                var number = value.GetString();
-                if (!string.IsNullOrWhiteSpace(number))
-                {
-                    return number.Trim();
-                }
+                return value.GetString()!.Trim();
             }
         }
 
-        throw new InvalidOperationException("E-arşiv fatura numarası dönmedi.");
+        return null;
     }
 
     /// <summary>
