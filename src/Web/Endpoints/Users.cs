@@ -58,7 +58,7 @@ public class Users : IEndpointGroup
         {
             var reason = problem.ProblemDetails.Detail switch
             {
-                "LockedOut" => "Hesap kilitli.",
+                "LockedOut" => "Hesap pasif veya kilitli.",
                 "NotAllowed" => "Giriş izni yok.",
                 _ => "Geçersiz e-posta veya şifre."
             };

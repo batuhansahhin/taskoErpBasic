@@ -31,7 +31,6 @@ export function navigation(isDev: boolean): NavItem[] {
     systemAndIntegration.push({ id: 'simulator', title: 'Deneme Siparişi', to: panelPath('/pazaryeri/simulator'), roles: admin });
   }
   systemAndIntegration.push({ id: 'goc-dogrulama', title: 'Göç Doğrulama', to: panelPath('/ayarlar/goc-dogrulama'), roles: admin });
-  systemAndIntegration.push({ id: 'sistem-kayitlari', title: 'Sistem Kayıtları', to: panelPath('/ayarlar/sistem-kayitlari'), roles: admin });
 
   return [
     {
@@ -198,7 +197,8 @@ export function navigation(isDev: boolean): NavItem[] {
       roles: allStaff,
       children: [
         { id: 'firma-sirket', title: 'Şirket Bilgileri & Kurulum', to: panelPath('/ayarlar/sirket'), roles: admin },
-        { id: 'kullanicilar', title: 'Personel & Yetkiler', to: panelPath('/ayarlar/kullanicilar'), roles: admin },
+        { id: 'kullanicilar', title: 'Personel Yönetimi', to: panelPath('/ayarlar/kullanicilar'), roles: admin },
+        { id: 'sistem-kayitlari', title: 'Sistem Kayıtları', to: panelPath('/ayarlar/sistem-kayitlari'), roles: admin },
         { id: 'gorunum', title: 'Görünüm ve Erişilebilirlik', to: panelPath('/ayarlar/gorunum'), roles: allStaff },
       ],
     },

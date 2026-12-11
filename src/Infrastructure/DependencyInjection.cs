@@ -137,6 +137,7 @@ public static class DependencyInjection
         builder.Services.AddSingleton<ISecretProtector, SecretProtector>();
         builder.Services.AddSingleton<IStorefrontCustomerSession, StorefrontCustomerSession>();
         builder.Services.AddTransient<IIdentityService, IdentityService>();
+        builder.Services.AddScoped<IStaffAccountService, StaffAccountService>();
     }
 
     private static Task ApiAwareRedirect(RedirectContext<CookieAuthenticationOptions> context, int apiStatusCode)

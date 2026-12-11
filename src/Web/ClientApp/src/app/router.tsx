@@ -55,7 +55,7 @@ import { B2CIntegrationQueriesPage } from '../features/b2c-admin/pages/B2CIntegr
 import { B2CSettingsPage } from '../features/b2c-admin/pages/B2CSettingsPage';
 import { B2CSystemParametersPage } from '../features/b2c-admin/pages/B2CSystemParametersPage';
 import { B2CStorefrontCategoriesPage } from '../features/b2c-admin/B2CStorefrontCategoriesPage';
-import { StaffUsersPage } from '../features/staff/StaffUsersPage';
+import { StaffManagementPage } from '../features/staff/StaffManagementPage';
 import { fromLegacyMagaza, panelPath, toPanelFromLegacy } from './surfaces';
 
 function guard(page: ReactNode) {
@@ -103,7 +103,7 @@ export function AppRouter() {
       <Route path={panelPath('/firma/fis-kaliplari')} element={guard(<CompanySeriesPage kind="document" />)} />
       <Route path={panelPath('/firma/kaliplar')} element={<Navigate to={panelPath('/firma/kart-acma')} replace />} />
       <Route path={panelPath('/ayarlar/gorunum')} element={guard(<AppearancePage />)} />
-      <Route path={panelPath('/ayarlar/kullanicilar')} element={guard(<StaffUsersPage />)} />
+      <Route path={panelPath('/ayarlar/kullanicilar')} element={guard(<StaffManagementPage />)} />
       <Route path={panelPath('/stok/kategoriler')} element={guard(<CategoriesPage />)} />
       <Route path={panelPath('/stok/kartlar')} element={guard(<StockCardsPage />)} />
       <Route path={panelPath('/stok/defter')} element={guard(<StockLedgerPage />)} />

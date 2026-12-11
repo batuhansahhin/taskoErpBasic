@@ -40,3 +40,4 @@ Basic tamamlandıktan sonra ayrı ürün olarak planlanır. Satırlar yukarıdak
 | L.3 | Bağlantı / koşul / proje (4.11 cari kart sözleşmeleri ön adımdır), talep | Entegrasyon listesi |
 | L.4 | Malzeme özellik setleri, malzeme bileşen, alternatif ürün, müşteriye özel ürün ve fırsat ürünleri, indirim kartı | Entegrasyon listesi |
 | L.5 | Ödeme planı / geri ödeme planı, müşteri–ambar ilişkisi, uygun olmayan teslim tarihleri | Entegrasyon listesi |
+| L.6 | Personel yıllık izin takvimi (14 gün hak, Planlandı/Onaylandı, kendi iznini onaylayamama), özel rol ve sayfa bazlı Görür/Düzenler yetki matrisi | Personel Yönetimi spesifikasyonu (2026-12-11) |
