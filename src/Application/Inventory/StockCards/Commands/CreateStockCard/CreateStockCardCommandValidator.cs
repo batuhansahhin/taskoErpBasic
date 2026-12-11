@@ -147,6 +147,25 @@ public class CreateStockCardCommandValidator : AbstractValidator<CreateStockCard
             })
             .When(v => v.Components is not null);
 
+        RuleFor(v => v.OpeningQuantity)
+            .GreaterThanOrEqualTo(0)
+            .WithMessage("Açılış miktarı negatif olamaz.");
+
+        RuleFor(v => v.OpeningQuantity)
+            .Equal(0)
+            .When(v => !StockCardKinds.TracksStock(v.CardType) || v.IsBundle)
+            .WithMessage("Hizmet kartı ve set ürün için açılış miktarı girilmez.");
+
+        RuleFor(v => v.OpeningWarehouseId)
+            .NotNull()
+            .When(v => v.OpeningQuantity > 0)
+            .WithMessage("Açılış miktarı için depo seçin.");
+
+        RuleFor(v => v.OpeningWarehouseId)
+            .MustAsync(WarehouseExists)
+            .When(v => v.OpeningQuantity > 0 && v.OpeningWarehouseId.HasValue)
+            .WithMessage("Depo bulunamadı.");
+
         RuleFor(v => v.Components)
             .MustAsync(ComponentsArePlainCards)
             .When(v => v.IsBundle && v.Components is { Count: > 0 })
@@ -168,6 +187,15 @@ public class CreateStockCardCommandValidator : AbstractValidator<CreateStockCard
         RuleFor(v => v.SalesVatRate)
             .InclusiveBetween(0, 100)
             .WithMessage("Satış KDV oranı 0 ile 100 arasında olmalı.");
+    }
+
+    private async Task<bool> WarehouseExists(int? warehouseId, CancellationToken cancellationToken)
+    {
+        var companyId = await CompanyScope.RequireIdAsync(_context, cancellationToken);
+
+        return await _context.Warehouses.AnyAsync(
+            warehouse => warehouse.Id == warehouseId && warehouse.CompanyId == companyId,
+            cancellationToken);
     }
 
     private async Task<bool> CategoryExists(int categoryId, CancellationToken cancellationToken)

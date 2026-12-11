@@ -1,10 +1,14 @@
 using Tasko.Application.Common;
 using Tasko.Application.Common.Interfaces;
 using Tasko.Application.Common.Security;
+using Tasko.Application.Inventory.StockEntries;
 using Tasko.Application.Sales.Storefront;
 using Tasko.Domain.Entities;
 using Tasko.Domain.Enums;
+using Tasko.Domain.Exceptions;
 using Tasko.Domain.Inventory;
+using FluentValidation.Results;
+using ValidationException = Tasko.Application.Common.Exceptions.ValidationException;
 
 namespace Tasko.Application.Inventory.StockCards.Commands.CreateStockCard;
 
@@ -67,6 +71,11 @@ public record CreateStockCardCommand : IRequest<int>
 
     public bool IsPublishedOnB2C { get; init; }
 
+    /// <summary>Açılış stoğunun gireceği depo; açılış miktarı varsa zorunludur.</summary>
+    public int? OpeningWarehouseId { get; init; }
+
+    /// <summary>Kart açılırken depoya girecek miktar. 0'dan büyükse kartla aynı işlemde Devir Girişi fişi işlenir; birim maliyet alış fiyatıdır.</summary>
+    public decimal OpeningQuantity { get; init; }
 }
 
 public record BundleComponentInput
@@ -79,10 +88,12 @@ public record BundleComponentInput
 public class CreateStockCardCommandHandler : IRequestHandler<CreateStockCardCommand, int>
 {
     private readonly IApplicationDbContext _context;
+    private readonly IStockPostingService _stockPosting;
 
-    public CreateStockCardCommandHandler(IApplicationDbContext context)
+    public CreateStockCardCommandHandler(IApplicationDbContext context, IStockPostingService stockPosting)
     {
         _context = context;
+        _stockPosting = stockPosting;
     }
 
     public async Task<int> Handle(CreateStockCardCommand request, CancellationToken cancellationToken)
@@ -166,9 +177,40 @@ public class CreateStockCardCommandHandler : IRequestHandler<CreateStockCardComm
                     _context, card, B2CIsolatedStore.SourceSyncJob, ct);
                 await _context.SaveChangesAsync(ct);
             }
+
+            if (request.OpeningQuantity > 0 && request.OpeningWarehouseId is int warehouseId)
+            {
+                await PostOpeningStockAsync(companyId, card, warehouseId, request.OpeningQuantity, ct);
+            }
         }, cancellationToken);
 
         return card.Id;
+    }
+
+    /// <summary>Açılış miktarını Devir Girişi fişiyle depoya işler; ayrı tablo açılmaz, cari satırı yazılmaz.</summary>
+    private async Task PostOpeningStockAsync(int companyId, StockCard card, int warehouseId, decimal quantity, CancellationToken ct)
+    {
+        var documentNo = await DocumentNumbers.NextAsync(_context, companyId, StockDocumentType.OpeningEntry, ct);
+        var document = StockDocument.CreateDraft(
+            companyId,
+            StockDocumentType.OpeningEntry,
+            documentNo,
+            DateOnly.FromDateTime(DateTime.Today),
+            warehouseId,
+            "Stok kartı açılış miktarı");
+        document.AddLine(card.Id, quantity, card.PurchasePrice);
+        _context.StockDocuments.Add(document);
+        await _context.SaveChangesAsync(ct);
+
+        try
+        {
+            await _stockPosting.PostAsync(document, ct);
+            await _context.SaveChangesAsync(ct);
+        }
+        catch (DocumentPostingException ex)
+        {
+            throw new ValidationException([new ValidationFailure(nameof(CreateStockCardCommand.OpeningQuantity), ex.Message)]);
+        }
     }
 
     private static string? BlankToNull(string? value)

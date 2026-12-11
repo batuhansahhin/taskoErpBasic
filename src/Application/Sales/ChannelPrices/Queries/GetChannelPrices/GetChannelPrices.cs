@@ -170,19 +170,16 @@ public class GetChannelPricesQueryHandler : IRequestHandler<GetChannelPricesQuer
             .OrderBy(item => item.Code)
             .Select(item => (int?)item.Id)
             .FirstOrDefaultAsync(cancellationToken);
-        if (warehouseId is null)
-        {
-            return 0m;
-        }
-
+        // Stok maliyeti yoksa (hiç giriş olmamış kart) kartın alış fiyatı kullanılır; fiyat iki kez girilmez.
         if (!card.IsBundle)
         {
-            return await _context.StockBalances.AsNoTracking()
+            var average = warehouseId is null ? null : await _context.StockBalances.AsNoTracking()
                 .Where(balance => balance.CompanyId == companyId
                     && balance.WarehouseId == warehouseId
                     && balance.StockCardId == card.Id)
                 .Select(balance => (decimal?)balance.AverageUnitCost)
-                .SingleOrDefaultAsync(cancellationToken) ?? 0m;
+                .SingleOrDefaultAsync(cancellationToken);
+            return average is > 0 ? average.Value : card.PurchasePrice;
         }
 
         var recipe = await _context.ProductBundleItems.AsNoTracking()
@@ -194,13 +191,19 @@ public class GetChannelPricesQueryHandler : IRequestHandler<GetChannelPricesQuer
         }
 
         var componentIds = recipe.Select(item => item.ComponentStockCardId).ToList();
-        var costs = await _context.StockBalances.AsNoTracking()
+        var costs = warehouseId is null ? [] : await _context.StockBalances.AsNoTracking()
             .Where(balance => balance.CompanyId == companyId
                 && balance.WarehouseId == warehouseId
                 && componentIds.Contains(balance.StockCardId))
-            .Select(balance => new { balance.StockCardId, balance.AverageUnitCost })
-            .ToListAsync(cancellationToken);
+            .ToDictionaryAsync(balance => balance.StockCardId, balance => balance.AverageUnitCost, cancellationToken);
+        var purchasePrices = await _context.StockCards.AsNoTracking()
+            .Where(item => componentIds.Contains(item.Id))
+            .ToDictionaryAsync(item => item.Id, item => item.PurchasePrice, cancellationToken);
 
-        return recipe.Sum(item => item.Quantity * (costs.SingleOrDefault(cost => cost.StockCardId == item.ComponentStockCardId)?.AverageUnitCost ?? 0m));
+        return recipe.Sum(item =>
+        {
+            var cost = costs.GetValueOrDefault(item.ComponentStockCardId);
+            return item.Quantity * (cost > 0 ? cost : purchasePrices.GetValueOrDefault(item.ComponentStockCardId));
+        });
     }
 }

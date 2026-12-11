@@ -31,17 +31,19 @@ import {
   FileSpreadsheet,
   FileText,
   Layers,
+  List,
   Package,
   Pencil,
   Percent,
   Plus,
   Tag,
   Trash2,
+  X,
 } from 'lucide-react';
 import { useUiPreferences } from '../../components/UiPreferencesContext';
 import { panelPath } from '../../app/surfaces';
-import { AdornedSelect } from '../../shared/components/AdornedSelect';
-import { EntityLookupModal, categoryLookupColumns, partyLookupColumns } from '../../shared/components/EntityLookupModal';
+import { AdornedSelect, InsetIconButton } from '../../shared/components/AdornedSelect';
+import { EntityLookupModal, type LookupColumn, categoryLookupColumns, partyLookupColumns, productLookupColumns } from '../../shared/components/EntityLookupModal';
 import {
   type ErpActiveFilterChip,
   type ErpFormExtraAction,
@@ -59,16 +61,17 @@ import {
   type StockCardListItem,
   type StockCardType,
   type SupplierLookupItem,
+  type Warehouse,
   addProductImage,
   createStockCard,
   getStockCard,
   getStockCardForm,
   listStockCards,
   listSuppliers,
+  listWarehouses,
   setProductCover,
   updateStockCard,
 } from './api/inventoryApi';
-import { ChannelPricesPage } from './ChannelPricesPage';
 
 const cardTypeLabels: Record<StockCardType, string> = {
   Commercial: 'Ticari mal',
@@ -102,7 +105,7 @@ type EditorMode = 'view' | 'edit';
 const cardTabs: { id: CardTab; label: string; icon: typeof FileText }[] = [
   { id: 'general', label: 'Genel Bilgiler', icon: FileText },
   { id: 'stock', label: 'Stok & Miktar Özeti', icon: Boxes },
-  { id: 'prices', label: 'Fiyatlar & Kanallar', icon: Tag },
+  { id: 'prices', label: 'Fiyatlar', icon: Tag },
   { id: 'variants', label: 'Varyant & Setler', icon: Layers },
   { id: 'rates', label: 'Oranlar', icon: Percent },
 ];
@@ -145,7 +148,16 @@ type StockCardDraft = {
   imageCover: boolean;
   packagingCost: number;
   commissionRate: number;
+  openingWarehouseId: string;
+  openingQuantity: string;
 };
+
+const warehouseLookupColumns: LookupColumn<Warehouse>[] = [
+  { key: 'code', title: 'Depo Kodu', value: row => row.code },
+  { key: 'name', title: 'Depo Adı', value: row => row.name },
+];
+
+type CardPicker = 'parent' | 'component' | 'warehouse' | null;
 
 function slugify(value: string) {
   const map: Record<string, string> = { ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u', î: 'i', â: 'a', û: 'u' };
@@ -212,6 +224,8 @@ function blankDraft(category?: StockCardFormCategory): StockCardDraft {
     imageCover: false,
     packagingCost: category?.defaultPackagingCost ?? 0,
     commissionRate: category?.defaultCommissionRate ?? 0,
+    openingWarehouseId: '',
+    openingQuantity: '',
   };
 }
 
@@ -255,6 +269,8 @@ function draftFromDetail(detail: StockCardDetailDto): StockCardDraft {
     imageCover: false,
     packagingCost: detail.defaultPackagingCost ?? 0,
     commissionRate: detail.defaultCommissionRate ?? 0,
+    openingWarehouseId: '',
+    openingQuantity: '',
   };
 }
 
@@ -314,6 +330,43 @@ function SectionHead({
 
 const isCardStatusFilter = oneOf<'all' | 'active' | 'passive'>('all', 'active', 'passive');
 
+/** Listeden açılan popup ile seçilen alan: seçim select box yerine arama penceresinden yapılır. */
+function PickerField({ id, value, placeholder, browseLabel, onBrowse, onClear }: {
+  id: string;
+  value: string;
+  placeholder: string;
+  browseLabel: string;
+  onBrowse: () => void;
+  onClear?: () => void;
+}) {
+  return (
+    <CInputGroup size="sm" className="inset-control">
+      <InsetIconButton id={`${id}-browse`} label={browseLabel} onClick={onBrowse}>
+        <List size={15} aria-hidden="true" />
+      </InsetIconButton>
+      {onClear && (
+        <InsetIconButton id={`${id}-clear`} label="Temizle" onClick={onClear}>
+          <X size={15} aria-hidden="true" />
+        </InsetIconButton>
+      )}
+      <CFormInput
+        id={id}
+        readOnly
+        value={value}
+        placeholder={placeholder}
+        style={{ cursor: 'pointer' }}
+        onClick={onBrowse}
+        onKeyDown={event => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            onBrowse();
+          }
+        }}
+      />
+    </CInputGroup>
+  );
+}
+
 export function StockCardsPage() {
   const { formDisplayMode } = useUiPreferences();
   const navigate = useNavigate();
@@ -333,17 +386,22 @@ export function StockCardsPage() {
   const [saving, setSaving] = useState(false);
   const [categoryLookup, setCategoryLookup] = useState(false);
   const [supplierLookup, setSupplierLookup] = useState(false);
+  const [picker, setPicker] = useState<CardPicker>(null);
+  const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
   const [searchParams] = useSearchParams();
 
   const load = async () => {
-    const [form, list, supplierList] = await Promise.all([
+    const [form, list, supplierList, warehouseList] = await Promise.all([
       getStockCardForm(),
       listStockCards(),
       listSuppliers(),
+      // Depo listesini görmeyen rol için açılış stoğu alanı boş kalır; ekranın geri kalanı açılır.
+      listWarehouses().catch(() => [] as Warehouse[]),
     ]);
     setCategories(form.categories);
     setRows(list);
     setSuppliers(supplierList);
+    setWarehouses(warehouseList);
     return { categories: form.categories, list };
   };
 
@@ -379,6 +437,17 @@ export function StockCardsPage() {
   const category = categories.find(item => String(item.id) === draft.categoryId);
   const parentOptions = rows.filter(row => !row.parentProductId && !row.isBundle && row.id !== editor);
   const componentOptions = rows.filter(row => !row.isBundle && row.id !== editor);
+  const cardLabel = (id: string) => {
+    const row = rows.find(item => String(item.id) === id);
+    return row ? `${row.code} — ${row.name}` : '';
+  };
+  const warehouseLabel = (id: string) => {
+    const row = warehouses.find(item => String(item.id) === id);
+    return row ? `${row.code} — ${row.name}` : '';
+  };
+  const tracksOpeningStock = draft.cardType !== 'Service' && !draft.isBundle;
+  // Açılış deposu seçilmezse ilk depo (Merkez Depo) ön değerdir.
+  const openingWarehouseId = draft.openingWarehouseId || String(warehouses[0]?.id ?? '');
 
   const visibleRows = rows.filter(row => {
     if (categoryFilter && row.categoryCode !== categoryFilter) return false;
@@ -483,6 +552,11 @@ export function StockCardsPage() {
   };
 
   const changeCategory = (categoryId: string) => {
+    // Kayıtlı kartta yalnız kategori değişir; kart tipi, birim ve KDV kartta kalır (stok kodu da korunur).
+    if (editor !== 'new') {
+      setDraft(current => ({ ...current, categoryId }));
+      return;
+    }
     const next = categories.find(item => String(item.id) === categoryId);
     setDraft(current => ({
       ...blankDraft(next),
@@ -542,6 +616,7 @@ export function StockCardsPage() {
   };
 
   const payload = () => ({
+    categoryId: Number(draft.categoryId),
     name: draft.name,
     barcode: draft.barcode,
     extraBarcodes: draft.extraBarcodes,
@@ -580,7 +655,12 @@ export function StockCardsPage() {
     try {
       let cardId: number;
       if (editor === 'new') {
-        cardId = await createStockCard({ categoryId: Number(draft.categoryId), ...payload() });
+        const openingQuantity = tracksOpeningStock ? Number(draft.openingQuantity || 0) : 0;
+        cardId = await createStockCard({
+          ...payload(),
+          openingWarehouseId: openingQuantity > 0 && openingWarehouseId ? Number(openingWarehouseId) : null,
+          openingQuantity,
+        });
       } else if (typeof editor === 'number') {
         await updateStockCard(editor, payload());
         cardId = editor;
@@ -769,10 +849,9 @@ export function StockCardsPage() {
                             <AdornedSelect
                               id="stock-card-category"
                               value={draft.categoryId}
-                              disabled={!isNew}
                               required
                               onChange={changeCategory}
-                              onBrowse={isNew ? () => setCategoryLookup(true) : undefined}
+                              onBrowse={() => setCategoryLookup(true)}
                               browseLabel="Kategori Seç"
                             >
                               {categories.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
@@ -980,6 +1059,37 @@ export function StockCardsPage() {
                 </>
               )}
 
+              {picker === 'warehouse' && (
+                <EntityLookupModal
+                  title="Depo Seçiniz"
+                  dialogId="stock-card-warehouse-picker"
+                  rows={warehouses}
+                  columns={warehouseLookupColumns}
+                  rowKey={row => row.id}
+                  searchText={row => `${row.code} ${row.name}`}
+                  onClose={() => setPicker(null)}
+                  onConfirm={row => { setDraft(current => ({ ...current, openingWarehouseId: String(row.id) })); setPicker(null); }}
+                />
+              )}
+              {(picker === 'parent' || picker === 'component') && (
+                <EntityLookupModal
+                  title={picker === 'parent' ? 'Ana Ürün Seçiniz' : 'Set Kalemi Seçiniz'}
+                  dialogId="stock-card-product-picker"
+                  rows={picker === 'parent' ? parentOptions : componentOptions}
+                  columns={productLookupColumns}
+                  rowKey={row => row.id}
+                  searchText={row => [row.code, row.name, row.barcode].filter(Boolean).join(' ')}
+                  onClose={() => setPicker(null)}
+                  onConfirm={row => {
+                    const id = String(row.id);
+                    setDraft(current => (picker === 'parent'
+                      ? { ...current, parentProductId: id, isBundle: false }
+                      : { ...current, componentId: id }));
+                    setPicker(null);
+                  }}
+                />
+              )}
+
               {tab === 'stock' && (
                 <div className="d-flex flex-column gap-3">
                   <SectionHead
@@ -1034,9 +1144,44 @@ export function StockCardsPage() {
                   )}
 
                   {isNew ? (
-                    <CAlert color="info" className="mb-0 py-2 small">
-                      Depo miktarları ve hareketler, kart kaydedilip mal kabul işlendikten sonra görünür.
-                    </CAlert>
+                    tracksOpeningStock ? (
+                      <div id="stock-card-opening">
+                        <h4 className="h6 fw-semibold mb-2">Açılış Stoğu</h4>
+                        <CRow className="g-2">
+                          <CCol md={6}>
+                            <CFormLabel htmlFor="stock-card-opening-warehouse">Depo</CFormLabel>
+                            <PickerField
+                              id="stock-card-opening-warehouse"
+                              value={warehouseLabel(openingWarehouseId)}
+                              placeholder="Depo seçin"
+                              browseLabel="Depo Seç"
+                              onBrowse={() => setPicker('warehouse')}
+                            />
+                          </CCol>
+                          <CCol md={3}>
+                            <CFormLabel htmlFor="stock-card-opening-qty">Miktar ({draft.unitCode || 'AD'})</CFormLabel>
+                            <CFormInput
+                              size="sm"
+                              id="stock-card-opening-qty"
+                              type="number"
+                              min="0"
+                              step="0.0001"
+                              placeholder="0"
+                              value={draft.openingQuantity}
+                              onChange={event => setDraft(current => ({ ...current, openingQuantity: event.target.value }))}
+                            />
+                          </CCol>
+                        </CRow>
+                        <div className="small text-body-secondary mt-1">
+                          Miktar girilirse kart kaydedilirken seçilen depoya Devir Girişi fişi işlenir; birim maliyet alış fiyatıdır ({money(draft.purchasePrice)} TL).
+                          Sonraki girişler mal kabul ve stok fişleriyle yapılır.
+                        </div>
+                      </div>
+                    ) : (
+                      <CAlert color="info" className="mb-0 py-2 small">
+                        Set ürün stoğu kalemlerinden izlenir; açılış miktarı girilmez.
+                      </CAlert>
+                    )
                   ) : (
                     <>
                       <div>
@@ -1104,7 +1249,7 @@ export function StockCardsPage() {
               {tab === 'prices' && (
                 <div className="d-flex flex-column gap-3">
                   <SectionHead
-                    title="Fiyatlar & Kanallar"
+                    title="Fiyatlar"
                     mode={mode}
                     isNew={isNew}
                     onEdit={() => setMode('edit')}
@@ -1181,13 +1326,6 @@ export function StockCardsPage() {
                       </CRow>
                     </div>
                   )}
-
-                  <div>
-                    <h4 className="h6 fw-semibold mb-2">Satış Kanalları (B2C, Pazaryeri)</h4>
-                    {isNew
-                      ? <CAlert color="info" className="mb-0 py-2 small">Kanal fiyatları, kart kaydedildikten sonra açılır.</CAlert>
-                      : <ChannelPricesPage fixedStockCardId={String(editor)} />}
-                  </div>
 
                   {!isNew && (
                     <div>
@@ -1277,19 +1415,14 @@ export function StockCardsPage() {
                       <CRow className="g-2">
                         <CCol md={4}>
                           <CFormLabel htmlFor="stock-card-parent">Ana Ürün</CFormLabel>
-                          <CFormSelect
-                            size="sm"
+                          <PickerField
                             id="stock-card-parent"
-                            value={draft.parentProductId}
-                            onChange={event => setDraft(current => ({
-                              ...current,
-                              parentProductId: event.target.value,
-                              isBundle: event.target.value ? false : current.isBundle,
-                            }))}
-                          >
-                            <option value="">Yok (Bağımsız)</option>
-                            {parentOptions.map(row => <option key={row.id} value={row.id}>{row.code} — {row.name}</option>)}
-                          </CFormSelect>
+                            value={cardLabel(draft.parentProductId)}
+                            placeholder="Yok (Bağımsız)"
+                            browseLabel="Ana Ürün Seç"
+                            onBrowse={() => setPicker('parent')}
+                            onClear={draft.parentProductId ? () => setDraft(current => ({ ...current, parentProductId: '' })) : undefined}
+                          />
                         </CCol>
                         <CCol md={3}>
                           <CFormLabel htmlFor="stock-card-color">Renk</CFormLabel>
@@ -1318,10 +1451,13 @@ export function StockCardsPage() {
                               <CRow className="g-2 align-items-end mb-2">
                                 <CCol md={6}>
                                   <CFormLabel htmlFor="stock-card-component">Kalem</CFormLabel>
-                                  <CFormSelect size="sm" id="stock-card-component" value={draft.componentId} onChange={event => setDraft(current => ({ ...current, componentId: event.target.value }))}>
-                                    <option value="">Seçin</option>
-                                    {componentOptions.map(row => <option key={row.id} value={row.id}>{row.code} — {row.name}</option>)}
-                                  </CFormSelect>
+                                  <PickerField
+                                    id="stock-card-component"
+                                    value={cardLabel(draft.componentId)}
+                                    placeholder="Kalem seçin"
+                                    browseLabel="Kalem Seç"
+                                    onBrowse={() => setPicker('component')}
+                                  />
                                 </CCol>
                                 <CCol md={3}>
                                   <CFormLabel htmlFor="stock-card-component-qty">Miktar</CFormLabel>

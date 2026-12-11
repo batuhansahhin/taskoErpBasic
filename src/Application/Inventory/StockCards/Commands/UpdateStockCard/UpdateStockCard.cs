@@ -15,6 +15,9 @@ public record UpdateStockCardCommand : IRequest
 {
     public int StockCardId { get; init; }
 
+    /// <summary>Yeni kategori; boşsa kategori değişmez. Stok kodu kategori değişse de korunur (belge ve entegrasyonlar koda bağlıdır).</summary>
+    public int? CategoryId { get; init; }
+
     public string Name { get; init; } = string.Empty;
 
     public string? Barcode { get; init; }
@@ -118,6 +121,16 @@ public class UpdateStockCardCommandValidator : AbstractValidator<UpdateStockCard
             .WithMessage("Ana ürün bulunamadı, kendisi varyant ya da bir set.");
         RuleFor(v => v.PreferredSupplierId).MustAsync(SupplierExists).When(v => v.PreferredSupplierId is > 0)
             .WithMessage("Tedarikçi bulunamadı.");
+        RuleFor(v => v.CategoryId).MustAsync(CategoryExists).When(v => v.CategoryId is > 0)
+            .WithMessage("Kategori bulunamadı.");
+    }
+
+    private async Task<bool> CategoryExists(int? categoryId, CancellationToken cancellationToken)
+    {
+        var companyId = await CompanyScope.RequireIdAsync(_context, cancellationToken);
+        return await _context.StockCategories.AnyAsync(
+            category => category.Id == categoryId && category.CompanyId == companyId,
+            cancellationToken);
     }
 
     private static bool BarcodesAreDistinct(UpdateStockCardCommand command)
@@ -213,6 +226,11 @@ public class UpdateStockCardCommandHandler : IRequestHandler<UpdateStockCardComm
         if (hasMovement && request.CardType != card.CardType)
         {
             throw new ValidationException([new ValidationFailure(nameof(request.CardType), "Hareket görmüş kartın tipi değiştirilemez. Bağlı belgeler silinince kilit açılır.")]);
+        }
+
+        if (request.CategoryId is > 0)
+        {
+            card.CategoryId = request.CategoryId.Value;
         }
 
         card.Name = request.Name.Trim();
