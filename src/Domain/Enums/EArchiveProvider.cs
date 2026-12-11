@@ -9,5 +9,8 @@ public enum EArchiveProvider
 
     Qnb = 2,
 
-    Parasut = 3
+    Parasut = 3,
+
+    /// <summary>Fatura entegratör portalında kesilir; Tasko'ya fatura no ve PDF yüklenir.</summary>
+    Manual = 4
 }

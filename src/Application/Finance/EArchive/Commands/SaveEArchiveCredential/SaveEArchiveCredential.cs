@@ -43,14 +43,23 @@ public class SaveEArchiveCredentialCommandHandler : IRequestHandler<SaveEArchive
 
     private readonly ISecretProtector _secrets;
 
-    public SaveEArchiveCredentialCommandHandler(IApplicationDbContext context, ISecretProtector secrets)
+    private readonly IEArchiveProviderCatalog _catalog;
+
+    public SaveEArchiveCredentialCommandHandler(IApplicationDbContext context, ISecretProtector secrets, IEArchiveProviderCatalog catalog)
     {
+        _catalog = catalog;
         _secrets = secrets;
         _context = context;
     }
 
     public async Task Handle(SaveEArchiveCredentialCommand request, CancellationToken cancellationToken)
     {
+        if (!_catalog.Automatic.Contains(request.Provider))
+        {
+            throw new Tasko.Application.Common.Exceptions.ValidationException(
+                [new FluentValidation.Results.ValidationFailure(nameof(request.Provider), EArchiveDocuments.UnverifiedProvider)]);
+        }
+
         var companyId = await CompanyScope.RequireIdAsync(_context, cancellationToken);
         var existing = await _context.EArchiveCredentials
             .SingleOrDefaultAsync(item => item.CompanyId == companyId && item.Provider == request.Provider, cancellationToken);

@@ -59,6 +59,12 @@ public class StockDocument : BaseAuditableEntity
 
     public DateTimeOffset? InvoiceErrorAt { get; set; }
 
+    /// <summary>Faturanın düzenlenme tarihi (manuel yüklemede kullanıcı girer).</summary>
+    public DateOnly? InvoiceDate { get; set; }
+
+    /// <summary>Yüklenen fatura PDF'inin rastgele erişim anahtarı; link bu anahtarla açılır.</summary>
+    public string? InvoicePdfToken { get; set; }
+
     public Company Company { get; set; } = null!;
 
     public Warehouse Warehouse { get; set; } = null!;

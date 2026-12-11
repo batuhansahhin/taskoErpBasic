@@ -46,6 +46,8 @@ internal static class EArchiveDocuments
         return string.IsNullOrWhiteSpace(customer) ? "Perakende" : customer;
     }
 
+    public const string UnverifiedProvider = "Bu sağlayıcı henüz doğrulanmadı. Faturayı entegratör portalınızda kesip PDF'ini yükleyin.";
+
     /// <summary>Fatura kesme süresi (VUK 231/5): teslimden (belgenin işlendiği gün) itibaren 7 gün.</summary>
     public const int InvoiceDueDays = 7;
 

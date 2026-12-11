@@ -20,7 +20,7 @@ public class SystemLogApiTests
     private SqliteApiFactory _factory = null!;
 
     [SetUp]
-    public void SetUp() => _factory = new SqliteApiFactory();
+    public void SetUp() => _factory = new EArchiveEnabledFactory();
 
     [TearDown]
     public async Task TearDown() => await _factory.DisposeAsync();

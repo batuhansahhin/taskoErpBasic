@@ -22,6 +22,8 @@ public class RequestAuthorizationTests
         "GetStorefrontProductsQuery", "GetStorefrontShippingQuery", "ApplyStorefrontCouponCommand",
         "CheckoutStorefrontCommand", "CompleteCardPaymentCommand", "ReceiveCardPaymentNotificationCommand", "TrackStorefrontOrderQuery",
         "CancelStorefrontOrderCommand",
+        // E-arşiv fatura PDF'i: 256 bit rastgele anahtarlı link (vitrin müşterisi ve pazaryeri oturumsuz açar)
+        "GetEArchiveInvoicePdfQuery",
         // B2C entegrasyonu (X-B2C-Api-Key uçta doğrulanır)
         "SyncB2CProductsExternalCommand", "GetB2CIntegrationSchemaInfoQuery",
     ];

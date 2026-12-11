@@ -240,6 +240,49 @@ export type EArchiveCredential = {
   hasApiKey: boolean;
 };
 
+/** Faturayı entegratör portalında kesmek için gereken veriler. */
+export type EArchiveInvoiceDetails = {
+  documentId: number;
+  documentNo: string;
+  documentDate: string;
+  channel: string;
+  orderNumber?: string | null;
+  receiverKind: 'Bireysel' | 'Kurumsal';
+  receiverName: string;
+  receiverTaxNumber: string;
+  receiverTaxNumberMissing: boolean;
+  address?: string | null;
+  phone?: string | null;
+  lines: { name: string; quantity: number; unitPrice: number; vatRate: number; amount: number }[];
+  total: number;
+  referenceInvoiceNo?: string | null;
+  internetSale?: {
+    webAddress: string;
+    paymentMethod: string;
+    paymentDate: string;
+    carrierName?: string | null;
+    carrierTaxNumber?: string | null;
+    despatchDate: string;
+  } | null;
+  /** Eksik zorunlu bilgi; doluysa fatura bu haliyle kesilmemeli. */
+  warning?: string | null;
+};
+
+export type ExternalInvoiceInput = { invoiceNo: string; invoiceDate: string; ettn: string; file: File };
+
+export function getEArchiveInvoiceDetails(documentId: number) {
+  return http<EArchiveInvoiceDetails>(`/api/e-archive-invoices/${documentId}/details`);
+}
+
+export function attachExternalInvoice(documentId: number, input: ExternalInvoiceInput) {
+  const body = new FormData();
+  body.append('invoiceNo', input.invoiceNo.trim());
+  body.append('invoiceDate', input.invoiceDate);
+  if (input.ettn.trim()) body.append('ettn', input.ettn.trim());
+  body.append('file', input.file);
+  return http<{ documentId: number; invoiceNo: string; pdfUrl: string }>(`/api/e-archive-invoices/${documentId}/external-invoice`, { method: 'POST', body });
+}
+
 export function listParties(resource: PartyResource) {
   return http<PartyListItem[]>(`/api/${resource}`);
 }

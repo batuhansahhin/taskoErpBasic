@@ -84,6 +84,11 @@ export function AccountOrdersPage() {
               </ol>
             )}
             {order.cargoTrackingCode && <p>Kargo: {order.cargoTrackingCode}</p>}
+            {order.invoicePdfUrl && (
+              <p>
+                Fatura: <a href={order.invoicePdfUrl} target="_blank" rel="noreferrer">Faturayı görüntüle{order.invoiceNo ? ` (${order.invoiceNo})` : ''}</a>
+              </p>
+            )}
             {(order.wantGiftPackage || order.giftNote) && (
               <p className="store-account-gift">
                 {order.wantGiftPackage ? 'Hediye paketi' : 'Hediye notu'}

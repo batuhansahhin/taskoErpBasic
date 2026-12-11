@@ -7,6 +7,12 @@ public class EArchiveOptions
     /// </summary>
     public bool AllowDemoInvoiceNumbers { get; set; }
 
+    /// <summary>
+    /// Otomatik kesime açılan sağlayıcılar. Yalnız gerçek test ortamında uçtan uca doğrulanan sağlayıcı eklenir;
+    /// boşken fatura entegratör portalında kesilip PDF olarak yüklenir.
+    /// </summary>
+    public List<Tasko.Domain.Enums.EArchiveProvider> EnabledProviders { get; set; } = [];
+
     public EArchiveAccount Trendyol { get; set; } = new() { BaseUrl = "https://apigw.trendyol.com" };
 
     public EArchiveAccount Qnb { get; set; } = new() { BaseUrl = "https://earsiv.qnbesolutions.com.tr" };
