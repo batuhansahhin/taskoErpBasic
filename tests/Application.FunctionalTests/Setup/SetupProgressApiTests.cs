@@ -34,7 +34,7 @@ public class SetupProgressApiTests
         progress.Steps.Select(step => step.Order).ShouldBe(Enumerable.Range(1, 9));
         var company = progress.Steps.Single(step => step.Key == "firma");
         company.IsDone.ShouldBeFalse();
-        company.Path.ShouldBe("/firma/sirket");
+        company.Path.ShouldBe("/ayarlar/sirket");
 
         // Kurulum demo kartları ve carileri tohumlar: firma bilgisi eksikken bu adımlar sıra dışıdır.
         var cards = progress.Steps.Single(step => step.Key == "stok-karti");

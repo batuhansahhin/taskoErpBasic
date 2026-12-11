@@ -13,11 +13,14 @@ import {
   BarChart3,
   Building2,
   ChevronRight,
+  FileText,
   Inbox,
   Layers,
   LayoutDashboard,
   Package,
   Search,
+  Settings,
+  ShoppingCart,
   Store,
   Wallet,
 } from 'lucide-react';
@@ -34,6 +37,9 @@ const topIcons: Record<string, LucideIcon> = {
   Wallet,
   BarChart3,
   Building2,
+  FileText,
+  ShoppingCart,
+  Settings,
 };
 
 function TopIcon({ name }: { name?: string }) {

@@ -1,3 +1,4 @@
+using Tasko.Application.Common.Logging;
 using Tasko.Application.Common.Interfaces;
 using MediatR.Pipeline;
 using Microsoft.Extensions.Logging;
@@ -29,7 +30,7 @@ public class LoggingBehaviour<TRequest> : IRequestPreProcessor<TRequest>
             userName = await _identityService.GetUserNameAsync(userId);
         }
 
-        _logger.LogInformation("Tasko Request: {Name} {@UserId} {@UserName} {@Request}",
-            requestName, userId, userName, request);
+        _logger.LogInformation("Tasko Request: {Name} {@UserId} {@UserName} {Request}",
+            requestName, userId, userName, RequestFormatter.Describe(request));
     }
 }

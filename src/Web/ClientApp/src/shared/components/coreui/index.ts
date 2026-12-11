@@ -7,3 +7,4 @@ export { ErpPaginationBar } from './ErpPaginationBar';
 export { ErpQuickModal } from './ErpQuickModal';
 export { ErpRowActions, type ErpRowActionItem } from './ErpRowActions';
 export { ErpStatusBadge } from './ErpStatusBadge';
+export { ErpTabbedPage, type ErpPageTab } from './ErpTabbedPage';

@@ -1,3 +1,4 @@
+using Tasko.Application.Common.Logging;
 using System.Diagnostics;
 using Tasko.Application.Common.Interfaces;
 using Microsoft.Extensions.Logging;
@@ -45,8 +46,8 @@ public class PerformanceBehaviour<TRequest, TResponse> : IPipelineBehavior<TRequ
                 userName = await _identityService.GetUserNameAsync(userId);
             }
 
-            _logger.LogWarning("Tasko Long Running Request: {Name} ({ElapsedMilliseconds} milliseconds) {@UserId} {@UserName} {@Request}",
-                requestName, elapsedMilliseconds, userId, userName, request);
+            _logger.LogWarning("Tasko Long Running Request: {Name} ({ElapsedMilliseconds} milliseconds) {@UserId} {@UserName} {Request}",
+                requestName, elapsedMilliseconds, userId, userName, RequestFormatter.Describe(request));
         }
 
         return response;

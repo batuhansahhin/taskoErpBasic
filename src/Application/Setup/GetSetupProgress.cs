@@ -91,7 +91,7 @@ public class GetSetupProgressQueryHandler : IRequestHandler<GetSetupProgressQuer
 
         var drafts = new List<(string Key, string Title, string Description, string Path, bool Done, bool Optional, string Summary)>
         {
-            ("firma", "Firma bilgileri", "Unvan, vergi dairesi, vergi no ve adres; e-arşiv faturası bu bilgilerle kesilir.", "/firma/sirket",
+            ("firma", "Firma bilgileri", "Unvan, vergi dairesi, vergi no ve adres; e-arşiv faturası bu bilgilerle kesilir.", "/ayarlar/sirket",
                 companyDone, false, companyDone ? "Firma bilgileri tamam" : "Vergi dairesi, vergi no veya adres eksik"),
             ("personel", "Personel ve yetkiler", "Kasa, depo ve finans çalışanlarına rol verin. Tek kişilik işletmede atlanabilir.", "/ayarlar/kullanicilar",
                 users > 1, true, $"{users} kullanıcı"),
